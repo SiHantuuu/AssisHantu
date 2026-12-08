@@ -38,27 +38,10 @@ jobs:
         run: python -m compileall -q app alembic
 
   deploy:
-    name: Deploy to Tailscale Server
+    name: Deploy on Self-Hosted Server
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
-      - name: Connect to Tailscale Private Network
-        uses: tailscale/github-action@v3
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-
-      - name: Deploy via SSH over Tailscale
-        env:
-          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-          SERVER_HOST: ${{ secrets.SERVER_TAILSCALE_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          APP_DIR: ${{ secrets.SERVER_APP_DIR }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          TARGET_DIR="${APP_DIR:-~/apps/AssistHantu}"
-          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "${SERVER_USER}@${SERVER_HOST}" "cd ${TARGET_DIR} && bash deploy.sh"
+      - name: Run deploy.sh
+        run: cd ~/apps/AssistHantu && bash deploy.sh
