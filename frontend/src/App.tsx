@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from '@/components/Layout';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { CalendarPage } from '@/features/calendar/CalendarPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { MoneyPage } from '@/features/money/MoneyPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { StocksPage } from '@/features/stocks/StocksPage';
+import { WorkspacePage } from '@/features/workspace/WorkspacePage';
+import { useAuthStore } from '@/stores/authStore';
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const token = useAuthStore((s) => s.token);
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Layout>{children}</Layout>;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/money"
+        element={
+          <ProtectedRoute>
+            <MoneyPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/stocks"
+        element={
+          <ProtectedRoute>
+            <StocksPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/calendar"
+        element={
+          <ProtectedRoute>
+            <CalendarPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workspace"
+        element={
+          <ProtectedRoute>
+            <WorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
