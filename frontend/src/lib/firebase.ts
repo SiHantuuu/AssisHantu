@@ -39,23 +39,10 @@ function getFirebaseAuthInstance(): Auth {
   return cachedAuth;
 }
 
-function isStandalonePWA(): boolean {
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    Boolean(nav.standalone) ||
-    window.matchMedia('(display-mode: standalone)').matches
-  );
-}
-
 export async function signInWithGoogle(): Promise<string | null> {
   const auth = getFirebaseAuthInstance();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-
-  if (isStandalonePWA()) {
-    await signInWithRedirect(auth, provider);
-    return null;
-  }
 
   try {
     const result = await signInWithPopup(auth, provider);
@@ -76,9 +63,15 @@ export async function signInWithGoogle(): Promise<string | null> {
 export async function consumeGoogleRedirectToken(): Promise<string | null> {
   if (!isFirebaseConfigured()) return null;
   const auth = getFirebaseAuthInstance();
+  await auth.authStateReady();
   const result = await getRedirectResult(auth);
-  if (!result) return null;
-  return await result.user.getIdToken();
+  if (result) {
+    return await result.user.getIdToken();
+  }
+  if (auth.currentUser) {
+    return await auth.currentUser.getIdToken();
+  }
+  return null;
 }
 
 export async function signOutFirebase(): Promise<void> {
