@@ -258,3 +258,60 @@ async def import_career_excel(
         skipped_count=skipped,
         sheets_processed=sheets_processed,
     )
+
+
+def build_career_excel_template() -> bytes:
+    """Generate a ready-to-fill .xlsx template for Career Tracker Excel import."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "Daftar_Lowongan"
+
+    headers = [
+        "Pilih",
+        "Perusahaan",
+        "Judul Posisi",
+        "Portal",
+        "Lokasi",
+        "Tipe Kerja",
+        "Status Lamaran",
+        "Link Lamar",
+        "Kecocokan",
+        "Skill Cocok",
+        "Catatan Pribadi",
+    ]
+    ws.append(headers)
+    ws.append(
+        [
+            "ya",
+            "PT Contoh Teknologi Indonesia",
+            "Backend Engineer",
+            "LinkedIn",
+            "Jakarta Selatan",
+            "Hybrid",
+            "Wishlist",
+            "https://linkedin.com/jobs/view/123456",
+            "85%",
+            "Python, FastAPI, PostgreSQL",
+            "Kirim CV versi terbaru",
+        ]
+    )
+    ws.append(
+        [
+            "ya",
+            "PT Maju Bersama",
+            "Frontend Developer",
+            "JobStreet",
+            "Remote",
+            "Remote",
+            "Sudah Lamar",
+            "https://jobstreet.co.id/job/987654",
+            "90%",
+            "React, TypeScript, Tailwind",
+            "Follow up HR minggu depan",
+        ]
+    )
+
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

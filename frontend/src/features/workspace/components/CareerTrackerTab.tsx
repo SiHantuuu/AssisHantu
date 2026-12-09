@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
+import { useAuthStore } from '@/stores/authStore';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
@@ -270,6 +271,21 @@ export function CareerTrackerTab() {
     if (!file) return;
     const res = await importExcel.mutateAsync({ file, onlySelected });
     setImportResult(res);
+  };
+
+  const handleDownloadTemplate = async () => {
+    const token = useAuthStore.getState().token;
+    const res = await fetch('/api/v1/career/template-excel', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'template_import_loker.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSave = async (e: FormEvent) => {
@@ -747,6 +763,20 @@ export function CareerTrackerTab() {
               label="Hanya baris tercentang (Pilih ☑ = 1)"
               description="Nonaktifkan jika ingin mengimpor seluruh baris lowongan"
             />
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-500 dark:text-zinc-400">
+              Belum punya format Excel-nya?
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleDownloadTemplate()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Download Template (.xlsx)
+            </button>
           </div>
 
           <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 p-7 text-center cursor-pointer hover:border-emerald-500 transition-colors">

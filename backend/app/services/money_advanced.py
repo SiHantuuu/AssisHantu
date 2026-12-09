@@ -33,6 +33,7 @@ from app.schemas.money_advanced import (
     SplitBillCreate,
 )
 from app.services.local_ocr import (
+    extract_json_with_gemini_vision,
     extract_text_from_image,
     parse_receipt_text_heuristic,
     structure_ocr_text_with_llm,
@@ -311,22 +312,23 @@ async def scan_receipt_image(file: UploadFile) -> ReceiptScanResponse:
     (upload_dir / filename).write_bytes(raw)
     receipt_url = f"/uploads/{filename}"
 
-    ocr_text = await extract_text_from_image(raw)
-    if not ocr_text.strip():
-        return ReceiptScanResponse(
-            receipt_image_url=receipt_url,
-            ocr_status="failed",
-            message="Teks tidak terbaca dari gambar. Silakan isi data struk secara manual.",
-        )
-
     prompt = (
-        "Extract this receipt OCR text into strict JSON only: "
+        "Extract this receipt into strict JSON only: "
         '{"merchant": "string", "date": "YYYY-MM-DD", "total": 0, "tax_and_fee": 0, '
         '"items": [{"name": "string", "price": 0}]}. Use numeric values without currency symbols.'
     )
-    parsed = await structure_ocr_text_with_llm(ocr_text, prompt)
+    parsed = await extract_json_with_gemini_vision(raw, file.content_type or "image/jpeg", prompt)
     if parsed is None:
-        parsed = parse_receipt_text_heuristic(ocr_text)
+        ocr_text = await extract_text_from_image(raw)
+        if not ocr_text.strip():
+            return ReceiptScanResponse(
+                receipt_image_url=receipt_url,
+                ocr_status="failed",
+                message="Teks tidak terbaca dari gambar. Silakan isi data struk secara manual.",
+            )
+        parsed = await structure_ocr_text_with_llm(ocr_text, prompt)
+        if parsed is None:
+            parsed = parse_receipt_text_heuristic(ocr_text)
 
     items = [
         ReceiptScanItem(name=str(i.get("name", "")), price=Decimal(str(i.get("price", 0))))

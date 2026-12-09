@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import re
 from decimal import Decimal
@@ -38,6 +39,38 @@ def _run_ocr_sync(image_bytes: bytes) -> str:
 async def extract_text_from_image(image_bytes: bytes) -> str:
     """Run local Python RapidOCR in a worker thread to extract raw text from an image."""
     return await asyncio.to_thread(_run_ocr_sync, image_bytes)
+
+
+async def extract_json_with_gemini_vision(
+    image_bytes: bytes, mime_type: str, schema_instruction: str
+) -> dict[str, Any] | None:
+    """Send image directly to Gemini Vision (primary when AI_VISION_API_KEY is configured)."""
+    settings = get_settings()
+    if not settings.AI_VISION_API_KEY:
+        return None
+    b64 = base64.b64encode(image_bytes).decode("ascii")
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={settings.AI_VISION_API_KEY}",
+                json={
+                    "contents": [
+                        {
+                            "parts": [
+                                {"text": schema_instruction},
+                                {"inline_data": {"mime_type": mime_type, "data": b64}},
+                            ]
+                        }
+                    ],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                },
+            )
+            resp.raise_for_status()
+            text_out = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text_out)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
 
 
 async def structure_ocr_text_with_llm(ocr_text: str, schema_instruction: str) -> dict[str, Any] | None:

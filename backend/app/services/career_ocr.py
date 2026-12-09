@@ -7,6 +7,7 @@ from fastapi import HTTPException, UploadFile, status
 from app.core.config import get_settings
 from app.schemas.career import CareerScreenshotScanResponse
 from app.services.local_ocr import (
+    extract_json_with_gemini_vision,
     extract_text_from_image,
     parse_job_text_heuristic,
     structure_ocr_text_with_llm,
@@ -44,16 +45,8 @@ async def scan_job_screenshot(file: UploadFile) -> CareerScreenshotScanResponse:
     (upload_dir / filename).write_bytes(raw)
     screenshot_url = f"/uploads/{filename}"
 
-    ocr_text = await extract_text_from_image(raw)
-    if not ocr_text.strip():
-        return CareerScreenshotScanResponse(
-            screenshot_url=screenshot_url,
-            ocr_status="failed",
-            message="Teks tidak terbaca dari screenshot. Silakan isi detail lowongan secara manual.",
-        )
-
     prompt = (
-        "Extract this job posting OCR text into strict JSON only: "
+        "Extract this job posting into strict JSON only: "
         '{"company_name": "string", "role_title": "string", '
         '"work_mode": "onsite" | "hybrid" | "remote" | null, '
         '"location": "string", "salary_min": number | null, "salary_max": number | null, '
@@ -61,9 +54,18 @@ async def scan_job_screenshot(file: UploadFile) -> CareerScreenshotScanResponse:
         '"notes": "short summary of key requirements"}. '
         "Use null or empty string if a field is not visible."
     )
-    parsed = await structure_ocr_text_with_llm(ocr_text, prompt)
+    parsed = await extract_json_with_gemini_vision(raw, file.content_type or "image/jpeg", prompt)
     if parsed is None:
-        parsed = parse_job_text_heuristic(ocr_text)
+        ocr_text = await extract_text_from_image(raw)
+        if not ocr_text.strip():
+            return CareerScreenshotScanResponse(
+                screenshot_url=screenshot_url,
+                ocr_status="failed",
+                message="Teks tidak terbaca dari screenshot. Silakan isi detail lowongan secara manual.",
+            )
+        parsed = await structure_ocr_text_with_llm(ocr_text, prompt)
+        if parsed is None:
+            parsed = parse_job_text_heuristic(ocr_text)
 
     raw_mode = parsed.get("work_mode")
     work_mode = raw_mode if raw_mode in ("onsite", "hybrid", "remote") else None

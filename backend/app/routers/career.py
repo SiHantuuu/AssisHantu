@@ -3,6 +3,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -20,7 +21,7 @@ from app.schemas.career import (
     JobApplicationResponse,
     JobApplicationUpdate,
 )
-from app.services.career_import import import_career_excel
+from app.services.career_import import build_career_excel_template, import_career_excel
 from app.services.career_ocr import scan_job_screenshot
 
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -203,6 +204,16 @@ def delete_application(
 @router.post("/scan-screenshot", response_model=CareerScreenshotScanResponse)
 async def scan_screenshot(file: UploadFile = File(...)) -> CareerScreenshotScanResponse:
     return await scan_job_screenshot(file)
+
+
+@router.get("/template-excel")
+def download_template_excel() -> Response:
+    content = build_career_excel_template()
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="template_import_loker.xlsx"'},
+    )
 
 
 @router.post("/import-excel", response_model=CareerExcelImportResponse)
