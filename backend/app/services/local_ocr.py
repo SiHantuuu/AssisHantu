@@ -49,28 +49,32 @@ async def extract_json_with_gemini_vision(
     if not settings.AI_VISION_API_KEY:
         return None
     b64 = base64.b64encode(image_bytes).decode("ascii")
-    try:
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            resp = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={settings.AI_VISION_API_KEY}",
-                json={
-                    "contents": [
-                        {
-                            "parts": [
-                                {"text": schema_instruction},
-                                {"inline_data": {"mime_type": mime_type, "data": b64}},
-                            ]
-                        }
-                    ],
-                    "generationConfig": {"responseMimeType": "application/json"},
-                },
-            )
-            resp.raise_for_status()
-            text_out = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(text_out)
-        return parsed if isinstance(parsed, dict) else None
-    except Exception:
-        return None
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for model_name in ("gemini-3.5-flash-lite", "gemini-2.5-flash"):
+            try:
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={settings.AI_VISION_API_KEY}",
+                    json={
+                        "contents": [
+                            {
+                                "parts": [
+                                    {"text": schema_instruction},
+                                    {"inline_data": {"mime_type": mime_type, "data": b64}},
+                                ]
+                            }
+                        ],
+                        "generationConfig": {"responseMimeType": "application/json"},
+                    },
+                )
+                resp.raise_for_status()
+                text_out = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = json.loads(text_out)
+                if isinstance(parsed, dict):
+                    parsed["_ocr_engine"] = f"Gemini AI ({model_name})"
+                    return parsed
+            except Exception:
+                continue
+    return None
 
 
 async def structure_ocr_text_with_llm(ocr_text: str, schema_instruction: str) -> dict[str, Any] | None:
@@ -96,7 +100,7 @@ async def structure_ocr_text_with_llm(ocr_text: str, schema_instruction: str) ->
                 text_out = resp.json()["choices"][0]["message"]["content"]
             else:
                 resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={settings.AI_VISION_API_KEY}",
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={settings.AI_VISION_API_KEY}",
                     json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {"responseMimeType": "application/json"},
