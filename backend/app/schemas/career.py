@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ApplicationStage = Literal[
     "wishlist",
@@ -142,6 +142,18 @@ class JobListingCreate(BaseModel):
     deadline_date: date | None = None
     notes: str = ""
 
+    @field_validator("job_url", mode="before")
+    @classmethod
+    def normalize_job_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = str(v).strip()
+        if not cleaned:
+            return None
+        if not cleaned.startswith(("http://", "https://")):
+            return f"https://{cleaned}"
+        return cleaned
+
 
 class JobListingUpdate(BaseModel):
     company_name: str | None = Field(default=None, min_length=1, max_length=150)
@@ -155,6 +167,18 @@ class JobListingUpdate(BaseModel):
     salary_max: Decimal | None = Field(default=None, ge=0)
     deadline_date: date | None = None
     notes: str | None = None
+
+    @field_validator("job_url", mode="before")
+    @classmethod
+    def normalize_job_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = str(v).strip()
+        if not cleaned:
+            return None
+        if not cleaned.startswith(("http://", "https://")):
+            return f"https://{cleaned}"
+        return cleaned
 
 
 class JobListingResponse(BaseModel):

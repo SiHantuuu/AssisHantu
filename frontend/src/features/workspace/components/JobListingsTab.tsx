@@ -17,6 +17,81 @@ import { formatDateID, formatIDR } from '@/lib/formatters';
 
 export type JobListingStatus = 'new' | 'saved' | 'applied' | 'dismissed';
 
+function normalizeJobUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return '#';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+const SECTION_LABEL_REGEX =
+  /\s+(?=(?:Kualifikasi|Deskripsi|Penempatan|Cara melamar|Persyaratan|Tanggung Jawab|Benefit|Fasilitas|Lokasi|Catatan)\s*:)/gi;
+
+function renderTextWithLinks(text: string) {
+  const urlRegex = /(https?:\/\/[^\s,)]+|(?:[a-zA-Z0-9-]+\.)+(?:com|id|co\.id|org|net|io|dev|app)(?:\/[^\s,)]*)?)/gi;
+  const parts = text.split(urlRegex);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (urlRegex.test(part)) {
+      urlRegex.lastIndex = 0;
+      return (
+        <a
+          key={idx}
+          href={normalizeJobUrl(part)}
+          target="_blank"
+          rel="noreferrer"
+          className="text-indigo-600 dark:text-indigo-400 underline hover:opacity-80 break-all"
+        >
+          {part}
+        </a>
+      );
+    }
+    urlRegex.lastIndex = 0;
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function FormattedNotes({ notes }: { notes: string }) {
+  const normalized = notes.replace(SECTION_LABEL_REGEX, '\n');
+  const lines = normalized
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-950/60 rounded-xl p-3 border border-slate-100 dark:border-zinc-800">
+      {lines.map((line, index) => {
+        const labelMatch = line.match(/^([A-Za-zÀ-ÿ0-9\s/]+):\s*(.*)$/);
+        if (labelMatch) {
+          const [, label, rest] = labelMatch;
+          return (
+            <div key={index} className="leading-relaxed">
+              <span className="font-semibold text-slate-800 dark:text-zinc-100">{label}:</span>
+              {rest ? <> {renderTextWithLinks(rest)}</> : null}
+            </div>
+          );
+        }
+
+        if (/^[•\-*]\s*/.test(line)) {
+          const content = line.replace(/^[•\-*]\s*/, '');
+          return (
+            <div key={index} className="flex items-start gap-1.5 pl-1 leading-relaxed">
+              <span className="text-indigo-500 mt-0.5">•</span>
+              <span>{renderTextWithLinks(content)}</span>
+            </div>
+          );
+        }
+
+        return (
+          <p key={index} className="leading-relaxed">
+            {renderTextWithLinks(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 interface JobListing {
   id: number;
   company_name: string;
@@ -191,7 +266,7 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
 
                   {item.job_url && (
                     <a
-                      href={item.job_url}
+                      href={normalizeJobUrl(item.job_url)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10"
@@ -216,11 +291,7 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                   </div>
                 )}
 
-                {item.notes && (
-                  <p className="text-xs text-slate-600 dark:text-zinc-300 whitespace-pre-line bg-slate-50 dark:bg-zinc-950/60 rounded-xl p-2.5 border border-slate-100 dark:border-zinc-800">
-                    {item.notes}
-                  </p>
-                )}
+                {item.notes && <FormattedNotes notes={item.notes} />}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-zinc-800">
                   <div className="flex flex-wrap gap-1.5">
