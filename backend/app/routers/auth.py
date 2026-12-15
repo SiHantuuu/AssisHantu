@@ -24,6 +24,7 @@ from app.schemas.auth import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 _firebase_initialized = False
+_google_request: Any = None
 
 
 def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
@@ -49,12 +50,16 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
         return fb_auth.verify_id_token(id_token)
 
     if settings.FIREBASE_PROJECT_ID:
+        global _google_request
         from google.auth.transport import requests as google_requests
         from google.oauth2 import id_token as google_id_token
 
+        if _google_request is None:
+            _google_request = google_requests.Request()
+
         decoded = google_id_token.verify_firebase_token(
             id_token,
-            google_requests.Request(),
+            _google_request,
             audience=settings.FIREBASE_PROJECT_ID,
             clock_skew_in_seconds=60,
         )

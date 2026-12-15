@@ -6,6 +6,7 @@ import { apiFetch } from '@/api/client';
 import { Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { CareerTrackerTab } from '@/features/workspace/components/CareerTrackerTab';
+import { JobListingsTab } from '@/features/workspace/components/JobListingsTab';
 import { useUIStore } from '@/stores/uiStore';
 
 interface NoteItem {
@@ -501,12 +502,23 @@ export function WorkspacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const activeQuickAction = useUIStore((s) => s.activeQuickAction);
-  const [tab, setTab] = useState<'notes' | 'ideas' | 'career'>(
-    tabParam === 'career' ? 'career' : tabParam === 'ideas' ? 'ideas' : 'notes',
+  const [tab, setTab] = useState<'notes' | 'ideas' | 'career' | 'listings'>(
+    tabParam === 'career'
+      ? 'career'
+      : tabParam === 'listings'
+        ? 'listings'
+        : tabParam === 'ideas'
+          ? 'ideas'
+          : 'notes',
   );
 
   useEffect(() => {
-    if (tabParam === 'career' || tabParam === 'ideas' || tabParam === 'notes') {
+    if (
+      tabParam === 'career' ||
+      tabParam === 'listings' ||
+      tabParam === 'ideas' ||
+      tabParam === 'notes'
+    ) {
       setTab(tabParam);
     }
   }, [tabParam]);
@@ -516,7 +528,7 @@ export function WorkspacePage() {
     if (activeQuickAction === 'note') setTab('notes');
   }, [activeQuickAction]);
 
-  const switchTab = (next: 'notes' | 'ideas' | 'career') => {
+  const switchTab = (next: 'notes' | 'ideas' | 'career' | 'listings') => {
     setTab(next);
     setSearchParams(next === 'notes' ? {} : { tab: next });
   };
@@ -564,12 +576,25 @@ export function WorkspacePage() {
         >
           Career Tracker
         </button>
+        <button
+          type="button"
+          onClick={() => switchTab('listings')}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+            tab === 'listings'
+              ? 'bg-emerald-600 text-white'
+              : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
+          }`}
+        >
+          List Loker
+        </button>
       </div>
 
       {tab === 'notes' ? (
         <NotesTab />
       ) : tab === 'ideas' ? (
         <IdeasTab />
+      ) : tab === 'listings' ? (
+        <JobListingsTab onMovedToTracker={() => switchTab('career')} />
       ) : (
         <CareerTrackerTab />
       )}

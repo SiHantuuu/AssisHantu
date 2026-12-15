@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.productivity import JobApplication
+from app.models.productivity import JobApplication, JobListing
 from app.models.system import User
 from app.schemas.career import (
     ApplicationStage,
@@ -20,6 +20,12 @@ from app.schemas.career import (
     JobApplicationCreate,
     JobApplicationResponse,
     JobApplicationUpdate,
+    JobListingCreate,
+    JobListingListResponse,
+    JobListingResponse,
+    JobListingStatus,
+    JobListingSummary,
+    JobListingUpdate,
 )
 from app.services.career_import import build_career_excel_template, import_career_excel
 from app.services.career_ocr import scan_job_screenshot
@@ -224,3 +230,143 @@ async def import_excel(
     only_selected: bool = Query(default=False),
 ) -> CareerExcelImportResponse:
     return await import_career_excel(db, current_user.id, file, only_selected=only_selected)
+
+
+# --- Job Listings (n8n Job Inbox) ---
+@router.get("/job-listings", response_model=JobListingListResponse)
+def list_job_listings(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    q: str | None = None,
+    status_filter: JobListingStatus | None = Query(default=None, alias="status"),
+    source: str | None = None,
+) -> JobListingListResponse:
+    all_rows = list(
+        db.scalars(
+            select(JobListing)
+            .where(JobListing.user_id == current_user.id)
+            .order_by(JobListing.created_at.desc(), JobListing.id.desc())
+        ).all()
+    )
+    summary = JobListingSummary(
+        total=len(all_rows),
+        new=sum(1 for r in all_rows if r.status == "new"),
+        saved=sum(1 for r in all_rows if r.status == "saved"),
+        applied=sum(1 for r in all_rows if r.status == "applied"),
+        dismissed=sum(1 for r in all_rows if r.status == "dismissed"),
+    )
+
+    filtered = all_rows
+    if status_filter is not None:
+        filtered = [r for r in filtered if r.status == status_filter]
+    if source and source.strip():
+        src_l = source.strip().lower()
+        filtered = [r for r in filtered if r.source and src_l in r.source.lower()]
+    if q and q.strip():
+        needle = q.strip().lower()
+        filtered = [
+            r
+            for r in filtered
+            if needle in r.company_name.lower()
+            or needle in r.role_title.lower()
+            or (r.notes and needle in r.notes.lower())
+        ]
+
+    return JobListingListResponse(
+        items=[JobListingResponse.model_validate(r) for r in filtered],
+        summary=summary,
+    )
+
+
+@router.post("/job-listings", response_model=JobListingResponse, status_code=status.HTTP_201_CREATED)
+def create_job_listing(
+    payload: JobListingCreate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> JobListing:
+    listing = JobListing(user_id=current_user.id, **payload.model_dump())
+    db.add(listing)
+    db.commit()
+    db.refresh(listing)
+    return listing
+
+
+@router.patch("/job-listings/{listing_id}", response_model=JobListingResponse)
+def update_job_listing(
+    listing_id: int,
+    payload: JobListingUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> JobListing:
+    listing = db.scalar(
+        select(JobListing).where(JobListing.id == listing_id, JobListing.user_id == current_user.id)
+    )
+    if listing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Lowongan tidak ditemukan"
+        )
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        setattr(listing, k, v)
+    db.commit()
+    db.refresh(listing)
+    return listing
+
+
+@router.post("/job-listings/{listing_id}/move-to-tracker", response_model=JobApplicationResponse)
+def move_listing_to_tracker(
+    listing_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> JobApplicationResponse:
+    listing = db.scalar(
+        select(JobListing).where(JobListing.id == listing_id, JobListing.user_id == current_user.id)
+    )
+    if listing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Lowongan tidak ditemukan"
+        )
+
+    now_utc = datetime.now(UTC)
+    today_jkt = datetime.now(JAKARTA_TZ).date()
+    app = JobApplication(
+        user_id=current_user.id,
+        company_name=listing.company_name,
+        role_title=listing.role_title,
+        application_stage="applied",
+        work_mode=listing.work_mode,
+        location=listing.location,
+        salary_min=listing.salary_min,
+        salary_max=listing.salary_max,
+        source=listing.source,
+        job_url=listing.job_url,
+        applied_date=today_jkt,
+        deadline_date=listing.deadline_date,
+        notes=listing.notes,
+        last_activity_at=now_utc,
+        last_followup_milestone=0,
+    )
+    db.add(app)
+    db.flush()
+
+    listing.status = "applied"
+    listing.application_id = app.id
+    db.commit()
+    db.refresh(app)
+    return _to_response(app)
+
+
+@router.delete("/job-listings/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_job_listing(
+    listing_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    listing = db.scalar(
+        select(JobListing).where(JobListing.id == listing_id, JobListing.user_id == current_user.id)
+    )
+    if listing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Lowongan tidak ditemukan"
+        )
+    db.delete(listing)
+    db.commit()

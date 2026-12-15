@@ -124,3 +124,67 @@ class CareerExcelImportResponse(BaseModel):
     updated_count: int
     skipped_count: int
     sheets_processed: list[str]
+
+
+JobListingStatus = Literal["new", "saved", "applied", "dismissed"]
+
+
+class JobListingCreate(BaseModel):
+    company_name: str = Field(min_length=1, max_length=150)
+    role_title: str = Field(min_length=1, max_length=150)
+    status: JobListingStatus = "new"
+    work_mode: WorkMode | None = None
+    location: str | None = Field(default=None, max_length=150)
+    source: str | None = Field(default=None, max_length=80)
+    job_url: str | None = None
+    salary_min: Decimal | None = Field(default=None, ge=0)
+    salary_max: Decimal | None = Field(default=None, ge=0)
+    deadline_date: date | None = None
+    notes: str = ""
+
+
+class JobListingUpdate(BaseModel):
+    company_name: str | None = Field(default=None, min_length=1, max_length=150)
+    role_title: str | None = Field(default=None, min_length=1, max_length=150)
+    status: JobListingStatus | None = None
+    work_mode: WorkMode | None = None
+    location: str | None = Field(default=None, max_length=150)
+    source: str | None = Field(default=None, max_length=80)
+    job_url: str | None = None
+    salary_min: Decimal | None = Field(default=None, ge=0)
+    salary_max: Decimal | None = Field(default=None, ge=0)
+    deadline_date: date | None = None
+    notes: str | None = None
+
+
+class JobListingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_name: str
+    role_title: str
+    status: str
+    work_mode: str | None
+    location: str | None
+    source: str | None
+    job_url: str | None
+    salary_min: Decimal | None
+    salary_max: Decimal | None
+    deadline_date: date | None
+    notes: str
+    application_id: int | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class JobListingSummary(BaseModel):
+    total: int
+    new: int
+    saved: int
+    applied: int
+    dismissed: int
+
+
+class JobListingListResponse(BaseModel):
+    items: list[JobListingResponse]
+    summary: JobListingSummary
