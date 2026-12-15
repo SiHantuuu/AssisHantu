@@ -70,49 +70,6 @@ class StockPriceCache(Base):
     )
 
 
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
 class IdxEmiten(Base):
     __tablename__ = "idx_emiten"
     __table_args__ = (
@@ -128,49 +85,6 @@ class IdxEmiten(Base):
     is_syariah: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     is_lq45: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
@@ -215,94 +129,6 @@ class CalendarEvent(Base):
     )
 
 
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
-
-
 class PeriodCycle(Base):
     __tablename__ = "period_cycles"
     __table_args__ = (
@@ -335,51 +161,6 @@ class PeriodCycle(Base):
     )
 
 
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
-
-
 class Note(Base):
     __tablename__ = "notes"
     __table_args__ = (Index("idx_notes_user", "user_id"),)
@@ -405,51 +186,6 @@ class Note(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
-
-
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
 
 
 class Idea(Base):
@@ -488,51 +224,6 @@ class Idea(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
-
-
-class JobListing(Base):
-    __tablename__ = "job_listings"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('new', 'saved', 'applied', 'dismissed')",
-            name="chk_job_listings_status",
-        ),
-        CheckConstraint(
-            "work_mode IS NULL OR work_mode IN ('onsite', 'hybrid', 'remote')",
-            name="chk_job_listings_work_mode",
-        ),
-        Index("idx_job_listings_user", "user_id"),
-        Index("idx_job_listings_status", "status"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    role_title: Mapped[str] = mapped_column(String(150), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="new", server_default="new"
-    )
-    work_mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    source: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    salary_min: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    salary_max: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
-    deadline_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
-    application_id: Mapped[int | None] = mapped_column(
-        ForeignKey("job_applications.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
 
 
 class JobApplication(Base):
