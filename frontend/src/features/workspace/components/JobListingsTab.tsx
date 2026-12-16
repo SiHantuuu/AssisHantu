@@ -141,6 +141,7 @@ const STATUS_BADGE: Record<JobListingStatus, { label: string; cls: string }> = {
 export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => void }) {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<'all' | JobListingStatus>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | '1d' | '7d' | '30d'>('all');
   const [sourceFilter, setSourceFilter] = useState('');
   const [search, setSearch] = useState('');
 
@@ -181,7 +182,14 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
   if (isLoading) return <CardSkeleton />;
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
 
-  const { items, summary } = data;
+  const { items: rawItems, summary } = data;
+  const items = rawItems.filter((item) => {
+    if (dateFilter === 'all') return true;
+    const createdMs = new Date(item.created_at).getTime();
+    if (Number.isNaN(createdMs)) return true;
+    const days = dateFilter === '1d' ? 1 : dateFilter === '7d' ? 7 : 30;
+    return Date.now() - createdMs <= days * 24 * 60 * 60 * 1000;
+  });
 
   return (
     <div className="space-y-4">
@@ -203,6 +211,34 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
             className={`rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
               statusFilter === pill.id
                 ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Date Filter Pills */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mr-1">
+          Diterima:
+        </span>
+        {(
+          [
+            { id: 'all', label: 'Semua' },
+            { id: '1d', label: '1 Hari' },
+            { id: '7d', label: '7 Hari' },
+            { id: '30d', label: '30 Hari' },
+          ] as const
+        ).map((pill) => (
+          <button
+            key={pill.id}
+            type="button"
+            onClick={() => setDateFilter(pill.id)}
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+              dateFilter === pill.id
+                ? 'bg-slate-800 dark:bg-zinc-200 text-white dark:text-zinc-900'
                 : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
             }`}
           >
