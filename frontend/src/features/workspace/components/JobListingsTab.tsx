@@ -4,6 +4,7 @@ import {
   ArrowRightCircle,
   Bookmark,
   Briefcase,
+  Calendar,
   ExternalLink,
   Inbox,
   MapPin,
@@ -22,6 +23,16 @@ function normalizeJobUrl(url: string): string {
   if (!trimmed) return '#';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+}
+
+function extractDepartment(notes: string): string | null {
+  if (!notes) return null;
+  const match = notes.match(
+    /(?:Penempatan(?:\s+di)?|Divisi|Bagian|Department)\s*[:\-]?\s*([^\n.,;]+)/i
+  );
+  if (!match?.[1]) return null;
+  const value = match[1].trim();
+  return value.length > 0 && value.length <= 50 ? value : null;
 }
 
 const SECTION_LABEL_REGEX =
@@ -232,6 +243,7 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
         <div className="space-y-3">
           {items.map((item) => {
             const badge = STATUS_BADGE[item.status] ?? STATUS_BADGE.new;
+            const department = extractDepartment(item.notes);
             return (
               <div
                 key={item.id}
@@ -249,6 +261,15 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                           {item.source}
                         </span>
                       )}
+                      {department && (
+                        <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-400">
+                          {department}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] text-slate-500 dark:text-zinc-400">
+                        <Calendar className="h-3 w-3" />
+                        {formatDateID(item.created_at)}
+                      </span>
                     </div>
                     <p className="text-xs font-medium text-slate-700 dark:text-zinc-300 mt-0.5 flex items-center gap-1.5">
                       <Briefcase className="h-3.5 w-3.5 text-slate-400" />
