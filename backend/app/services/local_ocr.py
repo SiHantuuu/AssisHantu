@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import logging
 import re
 from decimal import Decimal
 from io import BytesIO
@@ -11,7 +12,27 @@ from PIL import Image
 
 from app.core.config import get_settings
 
+logger = logging.getLogger(__name__)
 _ocr_engine: Any = None
+
+
+def _extract_json_object(text_out: str) -> dict[str, Any] | None:
+    cleaned = text_out.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        m = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if m:
+            try:
+                parsed = json.loads(m.group(0))
+                return parsed if isinstance(parsed, dict) else None
+            except Exception:
+                return None
+        return None
 
 
 def _get_ocr_engine() -> Any:
@@ -78,7 +99,8 @@ def _run_ocr_sync(image_bytes: bytes) -> str:
         if not result:
             return ""
         return _reconstruct_rows_from_ocr(result)
-    except Exception:
+    except Exception as exc:
+        logger.exception("RapidOCR gagal memproses gambar: %s", exc)
         return ""
 
 
@@ -93,12 +115,46 @@ GEMINI_VISION_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flas
 async def extract_json_with_gemini_vision(
     image_bytes: bytes, mime_type: str, schema_instruction: str
 ) -> dict[str, Any] | None:
-    """Send image directly to Gemini Vision (primary when AI_VISION_API_KEY is configured)."""
+    """Send image directly to configured Vision AI (Gemini or OpenAI) when AI_VISION_API_KEY is set."""
     settings = get_settings()
     if not settings.AI_VISION_API_KEY:
         return None
     b64 = base64.b64encode(image_bytes).decode("ascii")
+
     async with httpx.AsyncClient(timeout=30.0) as client:
+        if settings.AI_VISION_PROVIDER == "openai":
+            try:
+                resp = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.AI_VISION_API_KEY}"},
+                    json={
+                        "model": "gpt-4o-mini",
+                        "temperature": 0.1,
+                        "response_format": {"type": "json_object"},
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": [
+                                    {"type": "text", "text": schema_instruction},
+                                    {
+                                        "type": "image_url",
+                                        "image_url": {"url": f"data:{mime_type};base64,{b64}"},
+                                    },
+                                ],
+                            }
+                        ],
+                    },
+                )
+                resp.raise_for_status()
+                text_out = resp.json()["choices"][0]["message"]["content"]
+                parsed = _extract_json_object(text_out)
+                if parsed is not None:
+                    parsed["_ocr_engine"] = "OpenAI Vision (gpt-4o-mini)"
+                    return parsed
+            except Exception as exc:
+                logger.warning("OpenAI Vision gagal: %s", exc)
+            return None
+
         for model_name in GEMINI_VISION_MODELS:
             try:
                 resp = await client.post(
@@ -120,11 +176,12 @@ async def extract_json_with_gemini_vision(
                 )
                 resp.raise_for_status()
                 text_out = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(text_out)
-                if isinstance(parsed, dict):
+                parsed = _extract_json_object(text_out)
+                if parsed is not None:
                     parsed["_ocr_engine"] = f"Gemini Vision ({model_name})"
                     return parsed
-            except Exception:
+            except Exception as exc:
+                logger.warning("Gemini Vision (%s) gagal: %s", model_name, exc)
                 continue
     return None
 

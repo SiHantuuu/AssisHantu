@@ -40,6 +40,38 @@ interface ReceiptScanModalProps {
   onProceedToSplitBill?: (data: SplitBillPrefillData) => void;
 }
 
+async function normalizeImageForUpload(file: File): Promise<File> {
+  // Resize/re-encode large camera photos or unusual mobile MIME types into crisp JPEG
+  if (typeof window === 'undefined' || !file.type.startsWith('image/')) {
+    return file;
+  }
+  const needsConvert =
+    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+    file.size > 2.5 * 1024 * 1024;
+  if (!needsConvert) return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.88),
+    );
+    if (!blob) return file;
+    return new File([blob], 'receipt.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export function ReceiptScanModal({
   open,
   onClose,
@@ -80,11 +112,12 @@ export function ReceiptScanModal({
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const rawFile = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!rawFile) return;
     setScanError('');
     try {
+      const file = await normalizeImageForUpload(rawFile);
       const res = await scan.mutateAsync(file);
       setResult(res);
       setManualMode(true);
