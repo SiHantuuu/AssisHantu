@@ -35,12 +35,23 @@ html.dark {
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  max-width: 100%;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+#root {
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 @layer base {

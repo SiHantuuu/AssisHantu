@@ -398,9 +398,16 @@ async def scan_receipt_image(file: UploadFile) -> ReceiptScanResponse:
     def _safe_dec(val: object) -> Decimal:
         if val is None or val == "":
             return Decimal("0")
+        if isinstance(val, Decimal):
+            return val
+        if isinstance(val, (int, float)):
+            return Decimal(str(val))
         try:
             cleaned = str(val).strip()
-            if cleaned.endswith(".00") or cleaned.endswith(",00"):
+            # Keep decimal values like "54.50" while stripping thousand-dot formatting like "25.000"
+            if cleaned.count(".") == 1 and len(cleaned.split(".")[1]) == 2 and cleaned.replace(".", "").isdigit():
+                return Decimal(cleaned)
+            if cleaned.endswith(",00"):
                 cleaned = cleaned[:-3]
             digits = "".join(ch for ch in cleaned if ch.isdigit() or ch == "-")
             return Decimal(digits) if digits and digits != "-" else Decimal("0")

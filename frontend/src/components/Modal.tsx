@@ -22,6 +22,8 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const [rendered, setRendered] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -63,17 +65,20 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const focusTimer = setTimeout(() => {
-      dialogRef.current?.focus();
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(document.activeElement)) {
+        dialog.focus();
+      }
     }, 20);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!rendered || typeof document === 'undefined') return null;
 

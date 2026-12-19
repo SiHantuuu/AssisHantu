@@ -563,7 +563,7 @@ export function SplitDebtsTab({ prefillData, onConsumePrefill }: SplitDebtsTabPr
       <Modal
         open={payTarget !== null}
         onClose={() => setPayTarget(null)}
-        title={payTarget ? `Pelunasan — ${payTarget.person}` : 'Catat Pelunasan'}
+        title={payTarget ? `Pelunasan: ${payTarget.person}` : 'Catat Pelunasan'}
       >
         <form onSubmit={(e) => void handlePayDebt(e)} className="space-y-4">
           <div>

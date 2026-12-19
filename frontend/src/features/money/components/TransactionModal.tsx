@@ -5,10 +5,7 @@ import {
   PieChart,
   Plus,
   Receipt,
-  Repeat,
-  Target,
   Trash2,
-  Users,
 } from 'lucide-react';
 import { CurrencyInput, SelectField, ToggleSwitch } from '@/components/FormControls';
 import { Modal } from '@/components/Modal';
@@ -35,13 +32,9 @@ import {
 } from '@/features/money/hooks/useMoneyCore';
 import { currentMonthYear, formatDateID, formatIDR } from '@/lib/formatters';
 
-type IntegratedFlowMode =
-  | 'expense'
-  | 'income'
-  | 'transfer'
-  | 'debt'
-  | 'subscription'
-  | 'goal';
+type MainTxType = 'expense' | 'income' | 'transfer';
+type ExpensePurpose = 'regular' | 'subscription' | 'debt' | 'goal';
+type IncomePurpose = 'regular' | 'receivable';
 
 const CATEGORY_COLORS = [
   '#2563EB',
@@ -75,12 +68,12 @@ export function TransactionModal({
   defaultDigitalReceipt = null,
 }: TransactionModalProps) {
   const { data: walletsData } = useWallets();
-  const [flow, setFlow] = useState<IntegratedFlowMode>('expense');
+  const [mainType, setMainType] = useState<MainTxType>('expense');
+  const [expensePurpose, setExpensePurpose] = useState<ExpensePurpose>('regular');
+  const [incomePurpose, setIncomePurpose] = useState<IncomePurpose>('regular');
 
-  const categoryType = flow === 'income' ? 'income' : 'expense';
-  const { data: categories } = useCategories(
-    flow === 'expense' || flow === 'income' ? categoryType : undefined,
-  );
+  const categoryType = mainType === 'income' ? 'income' : 'expense';
+  const { data: categories } = useCategories(mainType === 'transfer' ? undefined : categoryType);
   const currentMonth = currentMonthYear();
   const { data: budgets } = useBudgets(currentMonth);
   const { data: debts } = useDebts();
@@ -113,7 +106,7 @@ export function TransactionModal({
   const [newCatName, setNewCatName] = useState('');
   const [newCatColor, setNewCatColor] = useState(CATEGORY_COLORS[0]);
 
-  // Inline budget setup while recording expense
+  // Inline budget setup while recording regular expense
   const [setBudgetInline, setSetBudgetInline] = useState(false);
   const [inlineBudgetLimit, setInlineBudgetLimit] = useState('');
 
@@ -121,29 +114,27 @@ export function TransactionModal({
   const [allocateToGoalId, setAllocateToGoalId] = useState('');
   const [allocateGoalAmount, setAllocateGoalAmount] = useState('');
 
-  // Debt sub-flow
-  const [debtAction, setDebtAction] = useState<'pay_existing' | 'create_new'>('pay_existing');
+  // Linked targets
   const [selectedDebtId, setSelectedDebtId] = useState('');
-  const [newDebtType, setNewDebtType] = useState<'payable' | 'receivable'>('payable');
+  const [createNewDebtInline, setCreateNewDebtInline] = useState(false);
   const [newDebtPerson, setNewDebtPerson] = useState('');
   const [newDebtDueDate, setNewDebtDueDate] = useState('');
-  const [recordWalletForNewDebt, setRecordWalletForNewDebt] = useState(true);
 
-  // Subscription sub-flow
-  const [subAction, setSubAction] = useState<'pay_existing' | 'create_new'>('pay_existing');
   const [selectedSubId, setSelectedSubId] = useState('');
+  const [createNewSubInline, setCreateNewSubInline] = useState(false);
   const [newSubName, setNewSubName] = useState('');
   const [newSubCycle, setNewSubCycle] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
-  const [payNewSubNow, setPayNewSubNow] = useState(true);
 
-  // Goal sub-flow
   const [selectedGoalId, setSelectedGoalId] = useState('');
-
   const [error, setError] = useState('');
 
   const wallets = walletsData?.items ?? [];
-  const activeDebts = useMemo(
-    () => (debts ?? []).filter((d) => d.status !== 'paid'),
+  const activePayables = useMemo(
+    () => (debts ?? []).filter((d) => d.status !== 'paid' && d.type === 'payable'),
+    [debts],
+  );
+  const activeReceivables = useMemo(
+    () => (debts ?? []).filter((d) => d.status !== 'paid' && d.type === 'receivable'),
     [debts],
   );
   const activeSubs = useMemo(
@@ -158,7 +149,9 @@ export function TransactionModal({
   useEffect(() => {
     if (!open) return;
     setError('');
-    setFlow('expense');
+    setMainType('expense');
+    setExpensePurpose('regular');
+    setIncomePurpose('regular');
     setAmount(defaultAmount || '');
     setNote(defaultNote || '');
     setTxDate(defaultDate || new Date().toISOString().slice(0, 10));
@@ -168,6 +161,8 @@ export function TransactionModal({
     setShowNewCat(false);
     setAllocateToGoalId('');
     setAllocateGoalAmount('');
+    setCreateNewDebtInline(false);
+    setCreateNewSubInline(false);
     if (wallets.length > 0 && !walletId) {
       setWalletId(String(wallets[0].id));
     }
@@ -204,9 +199,9 @@ export function TransactionModal({
   }, [defaultDigitalReceipt, note]);
 
   const selectedBudget = useMemo(() => {
-    if (flow !== 'expense' || !categoryId) return null;
+    if (mainType !== 'expense' || expensePurpose !== 'regular' || !categoryId) return null;
     return (budgets ?? []).find((b) => String(b.category_id) === categoryId) ?? null;
-  }, [flow, categoryId, budgets]);
+  }, [mainType, expensePurpose, categoryId, budgets]);
 
   const handleCreateCustomCategory = async () => {
     if (!newCatName.trim()) return;
@@ -270,7 +265,7 @@ export function TransactionModal({
       setError('Nominal Rupiah harus lebih dari 0');
       return;
     }
-    if (!walletId && !(flow === 'debt' && debtAction === 'create_new' && !recordWalletForNewDebt)) {
+    if (!walletId) {
       setError('Pilih dompet terlebih dahulu');
       return;
     }
@@ -280,57 +275,114 @@ export function TransactionModal({
         ? new Date(`${txDate}T${new Date().toTimeString().slice(0, 8)}`).toISOString()
         : undefined;
 
-      if (flow === 'expense' || flow === 'income' || flow === 'transfer') {
-        if (flow === 'transfer' && (!targetWalletId || targetWalletId === walletId)) {
-          setError('Pilih dompet tujuan yang berbeda');
-          return;
-        }
-
-        if (
-          flow === 'expense' &&
-          setBudgetInline &&
-          categoryId &&
-          Number(inlineBudgetLimit) > 0
-        ) {
-          const budgetMonth = txDate ? txDate.slice(0, 7) : currentMonth;
-          await upsertBudget.mutateAsync({
-            category_id: Number(categoryId),
-            month_year: budgetMonth,
-            limit_amount: Number(inlineBudgetLimit),
-          });
-        }
-
-        await createTx.mutateAsync({
-          type: flow,
-          amount: numAmount,
-          admin_fee: flow === 'income' ? 0 : Number(adminFee) || 0,
-          wallet_id: Number(walletId),
-          target_wallet_id: flow === 'transfer' ? Number(targetWalletId) : null,
-          category_id: flow !== 'transfer' && categoryId ? Number(categoryId) : null,
-          is_recurring_salary: flow === 'income' ? isSalary : false,
-          transaction_date: isoTxDate,
-          note: note || null,
-          location_name: locationName || null,
-          latitude: coords?.lat ?? null,
-          longitude: coords?.lng ?? null,
-          receipt_image_url: defaultReceiptUrl,
-        });
-
-        if (
-          flow === 'income' &&
-          allocateToGoalId &&
-          Number(allocateGoalAmount) > 0
-        ) {
+      // 1. EXPENSE FLOW
+      if (mainType === 'expense') {
+        if (expensePurpose === 'subscription') {
+          if (createNewSubInline || activeSubs.length === 0) {
+            if (!newSubName.trim()) {
+              setError('Masukkan nama layanan langganan');
+              return;
+            }
+            const createdSub = await createSub.mutateAsync({
+              name: newSubName.trim(),
+              amount: numAmount,
+              billing_cycle: newSubCycle,
+              next_billing_date: txDate || new Date().toISOString().slice(0, 10),
+              wallet_id: Number(walletId),
+            });
+            await paySub.mutateAsync({
+              id: createdSub.id,
+              wallet_id: Number(walletId),
+              amount: numAmount,
+              note: note || `Bayar Langganan: ${createdSub.name}`,
+              advance_billing_date: true,
+            });
+          } else {
+            if (!selectedSubId) {
+              setError('Pilih langganan yang ingin dibayar');
+              return;
+            }
+            await paySub.mutateAsync({
+              id: Number(selectedSubId),
+              wallet_id: Number(walletId),
+              amount: numAmount,
+              note: note || undefined,
+              advance_billing_date: true,
+            });
+          }
+        } else if (expensePurpose === 'debt') {
+          if (createNewDebtInline || activePayables.length === 0) {
+            if (!newDebtPerson.trim()) {
+              setError('Masukkan nama penerima / pihak piutang');
+              return;
+            }
+            // Pengeluaran untuk meminjamkan dana -> catat piutang + potong dompet
+            await createDebt.mutateAsync({
+              type: 'receivable',
+              person_name: newDebtPerson.trim(),
+              amount: numAmount,
+              due_date: newDebtDueDate || null,
+              note: note || null,
+            });
+            await createTx.mutateAsync({
+              type: 'expense',
+              amount: numAmount,
+              wallet_id: Number(walletId),
+              transaction_date: isoTxDate,
+              note: note || `Pinjamkan Dana (Piutang): ${newDebtPerson.trim()}`,
+            });
+          } else {
+            if (!selectedDebtId) {
+              setError('Pilih utang yang ingin dibayar');
+              return;
+            }
+            await payDebt.mutateAsync({
+              id: Number(selectedDebtId),
+              amount: numAmount,
+              wallet_id: Number(walletId),
+              note: note || undefined,
+            });
+          }
+        } else if (expensePurpose === 'goal') {
+          if (!selectedGoalId) {
+            setError('Pilih target tabungan terlebih dahulu');
+            return;
+          }
           await contributeGoal.mutateAsync({
-            id: Number(allocateToGoalId),
-            amount: Number(allocateGoalAmount),
+            id: Number(selectedGoalId),
+            amount: numAmount,
             wallet_id: Number(walletId),
           });
+        } else {
+          // Regular expense + optional inline budget
+          if (setBudgetInline && categoryId && Number(inlineBudgetLimit) > 0) {
+            const budgetMonth = txDate ? txDate.slice(0, 7) : currentMonth;
+            await upsertBudget.mutateAsync({
+              category_id: Number(categoryId),
+              month_year: budgetMonth,
+              limit_amount: Number(inlineBudgetLimit),
+            });
+          }
+          await createTx.mutateAsync({
+            type: 'expense',
+            amount: numAmount,
+            admin_fee: Number(adminFee) || 0,
+            wallet_id: Number(walletId),
+            category_id: categoryId ? Number(categoryId) : null,
+            transaction_date: isoTxDate,
+            note: note || null,
+            location_name: locationName || null,
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+            receipt_image_url: defaultReceiptUrl,
+          });
         }
-      } else if (flow === 'debt') {
-        if (debtAction === 'pay_existing') {
+      }
+      // 2. INCOME FLOW
+      else if (mainType === 'income') {
+        if (incomePurpose === 'receivable') {
           if (!selectedDebtId) {
-            setError('Pilih catatan utang/piutang yang ingin dibayar');
+            setError('Pilih piutang yang dibayarkan');
             return;
           }
           await payDebt.mutateAsync({
@@ -340,76 +392,44 @@ export function TransactionModal({
             note: note || undefined,
           });
         } else {
-          if (!newDebtPerson.trim()) {
-            setError('Masukkan nama orang terlebih dahulu');
-            return;
-          }
-          await createDebt.mutateAsync({
-            type: newDebtType,
-            person_name: newDebtPerson.trim(),
+          await createTx.mutateAsync({
+            type: 'income',
             amount: numAmount,
-            due_date: newDebtDueDate || null,
+            admin_fee: 0,
+            wallet_id: Number(walletId),
+            category_id: categoryId ? Number(categoryId) : null,
+            is_recurring_salary: isSalary,
+            transaction_date: isoTxDate,
             note: note || null,
+            location_name: locationName || null,
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+            receipt_image_url: defaultReceiptUrl,
           });
-          if (recordWalletForNewDebt && walletId) {
-            // Pinjam uang (payable) -> uang masuk ke dompet; Meminjamkan uang (receivable) -> uang keluar dari dompet
-            await createTx.mutateAsync({
-              type: newDebtType === 'payable' ? 'income' : 'expense',
-              amount: numAmount,
+
+          if (allocateToGoalId && Number(allocateGoalAmount) > 0) {
+            await contributeGoal.mutateAsync({
+              id: Number(allocateToGoalId),
+              amount: Number(allocateGoalAmount),
               wallet_id: Number(walletId),
-              transaction_date: isoTxDate,
-              note:
-                note ||
-                (newDebtType === 'payable'
-                  ? `Terima Pinjaman (Utang): ${newDebtPerson.trim()}`
-                  : `Pinjamkan Dana (Piutang): ${newDebtPerson.trim()}`),
             });
           }
         }
-      } else if (flow === 'subscription') {
-        if (subAction === 'pay_existing') {
-          if (!selectedSubId) {
-            setError('Pilih layanan langganan yang ingin dibayar');
-            return;
-          }
-          await paySub.mutateAsync({
-            id: Number(selectedSubId),
-            wallet_id: Number(walletId),
-            amount: numAmount,
-            note: note || undefined,
-            advance_billing_date: true,
-          });
-        } else {
-          if (!newSubName.trim()) {
-            setError('Masukkan nama layanan langganan');
-            return;
-          }
-          const createdSub = await createSub.mutateAsync({
-            name: newSubName.trim(),
-            amount: numAmount,
-            billing_cycle: newSubCycle,
-            next_billing_date: txDate || new Date().toISOString().slice(0, 10),
-            wallet_id: Number(walletId),
-          });
-          if (payNewSubNow) {
-            await paySub.mutateAsync({
-              id: createdSub.id,
-              wallet_id: Number(walletId),
-              amount: numAmount,
-              note: note || `Bayar Langganan: ${createdSub.name}`,
-              advance_billing_date: true,
-            });
-          }
-        }
-      } else if (flow === 'goal') {
-        if (!selectedGoalId) {
-          setError('Pilih target tabungan terlebih dahulu');
+      }
+      // 3. TRANSFER FLOW
+      else {
+        if (!targetWalletId || targetWalletId === walletId) {
+          setError('Pilih dompet tujuan yang berbeda');
           return;
         }
-        await contributeGoal.mutateAsync({
-          id: Number(selectedGoalId),
+        await createTx.mutateAsync({
+          type: 'transfer',
           amount: numAmount,
+          admin_fee: Number(adminFee) || 0,
           wallet_id: Number(walletId),
+          target_wallet_id: Number(targetWalletId),
+          transaction_date: isoTxDate,
+          note: note || null,
         });
       }
 
@@ -424,15 +444,6 @@ export function TransactionModal({
     }
   };
 
-  const FLOW_TABS: Array<{ id: IntegratedFlowMode; label: string; icon?: typeof Receipt }> = [
-    { id: 'expense', label: 'Pengeluaran' },
-    { id: 'income', label: 'Pemasukan' },
-    { id: 'debt', label: 'Utang / Piutang', icon: Users },
-    { id: 'subscription', label: 'Bayar Langganan', icon: Repeat },
-    { id: 'goal', label: 'Setor Goal', icon: Target },
-    { id: 'transfer', label: 'Transfer' },
-  ];
-
   const projectedBudgetSpent = selectedBudget
     ? Number(selectedBudget.spent_amount) + (Number(amount) || 0) + (Number(adminFee) || 0)
     : 0;
@@ -440,244 +451,271 @@ export function TransactionModal({
     ? Number(selectedBudget.limit_amount) - projectedBudgetSpent
     : 0;
 
+  const isRegularExpense = mainType === 'expense' && expensePurpose === 'regular';
+  const isRegularIncome = mainType === 'income' && incomePurpose === 'regular';
+
   return (
-    <Modal open={open} onClose={onClose} title="Catat Transaksi Terintegrasi" maxWidthClass="md:max-w-xl">
+    <Modal open={open} onClose={onClose} title="Catat Transaksi" maxWidthClass="md:max-w-lg">
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div>
-          <label className="block text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1.5">
-            Pilih Jenis Transaksi / Alokasi
-          </label>
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F7F7F5] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] p-1.5">
-            {FLOW_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setFlow(t.id);
-                  setError('');
-                  if (t.id === 'debt' && activeDebts.length === 0) {
-                    setDebtAction('create_new');
-                  } else if (t.id === 'debt' && activeDebts.length > 0 && !selectedDebtId) {
-                    const first = activeDebts[0];
-                    setSelectedDebtId(String(first.id));
-                    setAmount(String(Math.max(0, Math.round(Number(first.amount) - Number(first.paid_amount)))));
-                  }
-                  if (t.id === 'subscription') {
-                    if (activeSubs.length === 0) {
-                      setSubAction('create_new');
-                    } else if (!selectedSubId) {
-                      const firstSub = activeSubs[0];
-                      setSelectedSubId(String(firstSub.id));
-                      setAmount(String(Math.round(Number(firstSub.amount))));
-                      if (firstSub.wallet_id) setWalletId(String(firstSub.wallet_id));
-                    }
-                  }
-                  if (t.id === 'goal' && activeGoals.length > 0 && !selectedGoalId) {
-                    setSelectedGoalId(String(activeGoals[0].id));
-                  }
-                }}
-                className={`min-h-[36px] rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-                  flow === t.id
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        {/* Clean 3-Tab Main Switcher */}
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F7F7F5] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] p-1">
+          {(
+            [
+              { id: 'expense', label: 'Pengeluaran' },
+              { id: 'income', label: 'Pemasukan' },
+              { id: 'transfer', label: 'Transfer' },
+            ] as Array<{ id: MainTxType; label: string }>
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setMainType(t.id);
+                setCategoryId('');
+                setError('');
+              }}
+              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
+                mainType === t.id
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
-        {/* Special Target Picker for Debt */}
-        {flow === 'debt' && (
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-3">
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDebtAction('pay_existing')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  debtAction === 'pay_existing'
-                    ? 'bg-[#FFFFFF] dark:bg-[#252525] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97]'
-                }`}
-              >
-                Bayar / Lunasi ({activeDebts.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDebtAction('create_new')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  debtAction === 'create_new'
-                    ? 'bg-[#FFFFFF] dark:bg-[#252525] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97]'
-                }`}
-              >
-                + Utang/Piutang Baru
-              </button>
-            </div>
-
-            {debtAction === 'pay_existing' ? (
-              activeDebts.length === 0 ? (
-                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-                  Belum ada utang/piutang aktif. Pilih &ldquo;+ Utang/Piutang Baru&rdquo; di atas.
-                </p>
-              ) : (
-                <SelectField
-                  value={selectedDebtId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setSelectedDebtId(id);
-                    const found = activeDebts.find((d) => String(d.id) === id);
-                    if (found) {
-                      const rem = Math.max(0, Math.round(Number(found.amount) - Number(found.paid_amount)));
-                      setAmount(String(rem));
+        {/* Sub-purpose inside Pengeluaran */}
+        {mainType === 'expense' && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+              Arah Pengeluaran
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {(
+                [
+                  { id: 'regular', label: 'Biasa / Budget' },
+                  { id: 'subscription', label: 'Langganan' },
+                  { id: 'debt', label: 'Bayar Utang' },
+                  { id: 'goal', label: 'Setor Goal' },
+                ] as Array<{ id: ExpensePurpose; label: string }>
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setExpensePurpose(p.id);
+                    setError('');
+                    if (p.id === 'subscription') {
+                      if (activeSubs.length > 0 && !selectedSubId) {
+                        const first = activeSubs[0];
+                        setSelectedSubId(String(first.id));
+                        setAmount(String(Math.round(Number(first.amount))));
+                        if (first.wallet_id) setWalletId(String(first.wallet_id));
+                      }
+                      setCreateNewSubInline(activeSubs.length === 0);
+                    }
+                    if (p.id === 'debt') {
+                      if (activePayables.length > 0) {
+                        const first = activePayables[0];
+                        setSelectedDebtId(String(first.id));
+                        setAmount(
+                          String(
+                            Math.max(0, Math.round(Number(first.amount) - Number(first.paid_amount))),
+                          ),
+                        );
+                        setCreateNewDebtInline(false);
+                      } else {
+                        setCreateNewDebtInline(true);
+                      }
+                    }
+                    if (p.id === 'goal' && activeGoals.length > 0 && !selectedGoalId) {
+                      setSelectedGoalId(String(activeGoals[0].id));
                     }
                   }}
+                  className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    expensePurpose === p.id
+                      ? 'border-[#2563EB] bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]'
+                      : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97]'
+                  }`}
                 >
-                  <option value="">Pilih Utang / Piutang...</option>
-                  {activeDebts.map((d) => {
-                    const rem = Math.max(0, Number(d.amount) - Number(d.paid_amount));
-                    return (
-                      <option key={d.id} value={d.id}>
-                        {d.type === 'payable' ? '[Utang]' : '[Piutang]'} {d.person_name} — Sisa {formatIDR(rem)}
-                      </option>
-                    );
-                  })}
-                </SelectField>
-              )
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Sub-purpose inside Pemasukan */}
+        {mainType === 'income' && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+              Jenis Pemasukan
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'regular', label: 'Pemasukan Biasa' },
+                  { id: 'receivable', label: `Terima Piutang (${activeReceivables.length})` },
+                ] as Array<{ id: IncomePurpose; label: string }>
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setIncomePurpose(p.id);
+                    setError('');
+                    if (p.id === 'receivable' && activeReceivables.length > 0) {
+                      const first = activeReceivables[0];
+                      setSelectedDebtId(String(first.id));
+                      setAmount(
+                        String(
+                          Math.max(0, Math.round(Number(first.amount) - Number(first.paid_amount))),
+                        ),
+                      );
+                    }
+                  }}
+                  className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    incomePurpose === p.id
+                      ? 'border-[#2563EB] bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]'
+                      : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Linked Target Panel: Subscription */}
+        {mainType === 'expense' && expensePurpose === 'subscription' && (
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold">Pilih Layanan Langganan</span>
+              {activeSubs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCreateNewSubInline((v) => !v)}
+                  className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                >
+                  {createNewSubInline ? 'Pilih dari Daftar' : '+ Langganan Baru'}
+                </button>
+              )}
+            </div>
+            {!createNewSubInline && activeSubs.length > 0 ? (
+              <SelectField
+                value={selectedSubId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedSubId(id);
+                  const sub = activeSubs.find((s) => String(s.id) === id);
+                  if (sub) {
+                    setAmount(String(Math.round(Number(sub.amount))));
+                    if (sub.wallet_id) setWalletId(String(sub.wallet_id));
+                  }
+                }}
+              >
+                <option value="">Pilih Langganan...</option>
+                {activeSubs.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({formatIDR(s.amount)}, tagih {formatDateID(s.next_billing_date)})
+                  </option>
+                ))}
+              </SelectField>
             ) : (
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <SelectField
-                    value={newDebtType}
-                    onChange={(e) => setNewDebtType(e.target.value as 'payable' | 'receivable')}
-                  >
-                    <option value="payable">Utang Saya</option>
-                    <option value="receivable">Piutang Teman</option>
-                  </SelectField>
-                  <input
-                    type="text"
-                    placeholder="Nama orang..."
-                    value={newDebtPerson}
-                    onChange={(e) => setNewDebtPerson(e.target.value)}
-                    className="min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-                  <div>
-                    <label className="block text-[11px] text-[#5C5C57] dark:text-[#9B9B97] mb-0.5">
-                      Jatuh Tempo ( tampil di Kalender )
-                    </label>
-                    <input
-                      type="date"
-                      value={newDebtDueDate}
-                      onChange={(e) => setNewDebtDueDate(e.target.value)}
-                      className="w-full min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="pt-3">
-                    <ToggleSwitch
-                      checked={recordWalletForNewDebt}
-                      onChange={setRecordWalletForNewDebt}
-                      label="Sesuaikan saldo dompet"
-                    />
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Nama (Spotify, Netflix...)"
+                  value={newSubName}
+                  onChange={(e) => setNewSubName(e.target.value)}
+                  className="min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-2 text-sm"
+                />
+                <SelectField
+                  value={newSubCycle}
+                  onChange={(e) => setNewSubCycle(e.target.value as 'weekly' | 'monthly' | 'yearly')}
+                >
+                  <option value="weekly">Mingguan</option>
+                  <option value="monthly">Bulanan</option>
+                  <option value="yearly">Tahunan</option>
+                </SelectField>
               </div>
             )}
           </div>
         )}
 
-        {/* Special Target Picker for Subscription */}
-        {flow === 'subscription' && (
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-3">
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSubAction('pay_existing')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  subAction === 'pay_existing'
-                    ? 'bg-[#FFFFFF] dark:bg-[#252525] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97]'
-                }`}
-              >
-                Bayar Langganan ({activeSubs.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSubAction('create_new')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  subAction === 'create_new'
-                    ? 'bg-[#FFFFFF] dark:bg-[#252525] text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97]'
-                }`}
-              >
-                + Langganan Baru
-              </button>
-            </div>
-
-            {subAction === 'pay_existing' ? (
-              activeSubs.length === 0 ? (
-                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-                  Belum ada langganan terdaftar. Buat langsung lewat tombol &ldquo;+ Langganan Baru&rdquo;.
-                </p>
-              ) : (
-                <SelectField
-                  value={selectedSubId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setSelectedSubId(id);
-                    const sub = activeSubs.find((s) => String(s.id) === id);
-                    if (sub) {
-                      setAmount(String(Math.round(Number(sub.amount))));
-                      if (sub.wallet_id) setWalletId(String(sub.wallet_id));
-                    }
-                  }}
+        {/* Linked Target Panel: Expense -> Pay Debt / Lend */}
+        {mainType === 'expense' && expensePurpose === 'debt' && (
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold">
+                {createNewDebtInline ? 'Pinjamkan Dana (Catat Piutang)' : 'Bayar Utang Aktif'}
+              </span>
+              {activePayables.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCreateNewDebtInline((v) => !v)}
+                  className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
                 >
-                  <option value="">Pilih Langganan...</option>
-                  {activeSubs.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} — {formatIDR(s.amount)} (Tagih: {formatDateID(s.next_billing_date)})
+                  {createNewDebtInline ? 'Bayar Utang Terdaftar' : '+ Pinjamkan ke Teman'}
+                </button>
+              )}
+            </div>
+            {!createNewDebtInline && activePayables.length > 0 ? (
+              <SelectField
+                value={selectedDebtId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedDebtId(id);
+                  const found = activePayables.find((d) => String(d.id) === id);
+                  if (found) {
+                    setAmount(
+                      String(
+                        Math.max(0, Math.round(Number(found.amount) - Number(found.paid_amount))),
+                      ),
+                    );
+                  }
+                }}
+              >
+                <option value="">Pilih Utang...</option>
+                {activePayables.map((d) => {
+                  const rem = Math.max(0, Number(d.amount) - Number(d.paid_amount));
+                  return (
+                    <option key={d.id} value={d.id}>
+                      {d.person_name} (Sisa {formatIDR(rem)})
                     </option>
-                  ))}
-                </SelectField>
-              )
+                  );
+                })}
+              </SelectField>
             ) : (
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Nama (Spotify, Netflix...)"
-                    value={newSubName}
-                    onChange={(e) => setNewSubName(e.target.value)}
-                    className="min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
-                  />
-                  <SelectField
-                    value={newSubCycle}
-                    onChange={(e) => setNewSubCycle(e.target.value as 'weekly' | 'monthly' | 'yearly')}
-                  >
-                    <option value="weekly">Mingguan</option>
-                    <option value="monthly">Bulanan</option>
-                    <option value="yearly">Tahunan</option>
-                  </SelectField>
-                </div>
-                <ToggleSwitch
-                  checked={payNewSubNow}
-                  onChange={setPayNewSubNow}
-                  label="Sekalian bayar tagihan pertama hari ini"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Nama teman penerima..."
+                  value={newDebtPerson}
+                  onChange={(e) => setNewDebtPerson(e.target.value)}
+                  className="min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-2 text-sm"
+                />
+                <input
+                  type="date"
+                  value={newDebtDueDate}
+                  onChange={(e) => setNewDebtDueDate(e.target.value)}
+                  aria-label="Jatuh tempo"
+                  className="min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-2 text-sm"
                 />
               </div>
             )}
           </div>
         )}
 
-        {/* Special Target Picker for Saving Goal */}
-        {flow === 'goal' && (
+        {/* Linked Target Panel: Expense -> Saving Goal */}
+        {mainType === 'expense' && expensePurpose === 'goal' && (
           <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2">
-            <label className="block text-xs font-semibold">Pilih Target Tabungan (Goal Planner)</label>
+            <label className="block text-xs font-semibold">Setor ke Target Tabungan (Goal)</label>
             {activeGoals.length === 0 ? (
               <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-                Belum ada target tabungan aktif. Buat target baru di tab Goals &amp; Planner.
+                Belum ada target tabungan aktif. Buat target di tab Goals &amp; Planner.
               </p>
             ) : (
               <>
@@ -690,7 +728,7 @@ export function TransactionModal({
                     const rem = Math.max(0, Number(g.target_amount) - Number(g.current_amount));
                     return (
                       <option key={g.id} value={g.id}>
-                        {g.name} ({g.progress_percent}% • Kurang {formatIDR(rem)})
+                        {g.name} ({g.progress_percent}%, kurang {formatIDR(rem)})
                       </option>
                     );
                   })}
@@ -718,15 +756,53 @@ export function TransactionModal({
           </div>
         )}
 
+        {/* Linked Target Panel: Income -> Receivable */}
+        {mainType === 'income' && incomePurpose === 'receivable' && (
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2">
+            <label className="block text-xs font-semibold">Pilih Piutang yang Dibayarkan</label>
+            {activeReceivables.length === 0 ? (
+              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                Tidak ada piutang aktif saat ini.
+              </p>
+            ) : (
+              <SelectField
+                value={selectedDebtId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedDebtId(id);
+                  const found = activeReceivables.find((d) => String(d.id) === id);
+                  if (found) {
+                    setAmount(
+                      String(
+                        Math.max(0, Math.round(Number(found.amount) - Number(found.paid_amount))),
+                      ),
+                    );
+                  }
+                }}
+              >
+                <option value="">Pilih Piutang...</option>
+                {activeReceivables.map((d) => {
+                  const rem = Math.max(0, Number(d.amount) - Number(d.paid_amount));
+                  return (
+                    <option key={d.id} value={d.id}>
+                      {d.person_name} (Sisa {formatIDR(rem)})
+                    </option>
+                  );
+                })}
+              </SelectField>
+            )}
+          </div>
+        )}
+
         {/* Attached Digital Receipt Preview */}
         {parsedReceipt.receipt && (
           <div className="rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/[0.05] p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
               <span className="inline-flex items-center gap-1.5">
                 <Receipt className="h-3.5 w-3.5" />
-                Struk Digital Terlampir: {parsedReceipt.receipt.merchant}
+                Struk Digital: {parsedReceipt.receipt.merchant}
               </span>
-              <span>{parsedReceipt.receipt.items.length} baris barang</span>
+              <span>{parsedReceipt.receipt.items.length} item</span>
             </div>
             <div className="max-h-24 overflow-y-auto text-[11px] text-[#5C5C57] dark:text-[#9B9B97] space-y-0.5">
               {parsedReceipt.receipt.items.map((it, idx) => (
@@ -760,13 +836,9 @@ export function TransactionModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">
-              {flow === 'transfer' ? 'Dari Dompet' : 'Dompet'}
+              {mainType === 'transfer' ? 'Dari Dompet' : 'Dompet'}
             </label>
-            <SelectField
-              required={!(flow === 'debt' && debtAction === 'create_new' && !recordWalletForNewDebt)}
-              value={walletId}
-              onChange={(e) => setWalletId(e.target.value)}
-            >
+            <SelectField required value={walletId} onChange={(e) => setWalletId(e.target.value)}>
               <option value="">Pilih Dompet</option>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -776,7 +848,7 @@ export function TransactionModal({
             </SelectField>
           </div>
 
-          {flow === 'transfer' ? (
+          {mainType === 'transfer' ? (
             <div>
               <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">
                 Ke Dompet
@@ -796,7 +868,7 @@ export function TransactionModal({
                   ))}
               </SelectField>
             </div>
-          ) : flow === 'expense' || flow === 'income' ? (
+          ) : isRegularExpense || isRegularIncome ? (
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
@@ -807,7 +879,7 @@ export function TransactionModal({
                     <button
                       type="button"
                       onClick={() => void handleDeleteSelectedCategory()}
-                      title="Hapus kategori terpilih"
+                      aria-label="Hapus kategori terpilih"
                       className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -848,17 +920,17 @@ export function TransactionModal({
         </div>
 
         {/* Inline Custom Category Creator */}
-        {showNewCat && (flow === 'expense' || flow === 'income') && (
+        {showNewCat && (isRegularExpense || isRegularIncome) && (
           <div className="rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/[0.05] p-3 space-y-2.5">
             <p className="text-xs font-semibold">
-              Tambah Kategori {flow === 'income' ? 'Pemasukan' : 'Pengeluaran'} Baru
+              Tambah Kategori {mainType === 'income' ? 'Pemasukan' : 'Pengeluaran'} Baru
             </p>
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="Nama kategori (mis. Skincare, Hobi, Freelance...)"
+                placeholder="Nama kategori baru..."
                 className="flex-1 min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-1.5 text-xs"
               />
               <button
@@ -889,15 +961,15 @@ export function TransactionModal({
           </div>
         )}
 
-        {/* Integrated Live Budget Card for Expense */}
-        {flow === 'expense' && categoryId && (
+        {/* Live Budget Card for Regular Expense */}
+        {isRegularExpense && categoryId && (
           <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2">
             {selectedBudget ? (
               <>
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <PieChart className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
-                    Budget {selectedBudget.category_name} ({currentMonth})
+                    Budget {selectedBudget.category_name}
                   </span>
                   <span
                     className={`font-semibold tabular-nums ${
@@ -937,15 +1009,14 @@ export function TransactionModal({
                 <ToggleSwitch
                   checked={setBudgetInline}
                   onChange={setSetBudgetInline}
-                  label="Sekalian atur batas Budget kategori ini"
-                  description="Langsung aktif di Budget Bulanan tanpa pindah tab"
+                  label="Sekalian pasang batas Budget kategori ini"
                 />
                 {setBudgetInline && (
                   <CurrencyInput
                     size="sm"
                     value={inlineBudgetLimit}
                     onValueChange={setInlineBudgetLimit}
-                    placeholder="Batas budget bulanan (mis. 1.500.000)"
+                    placeholder="Batas bulanan (mis. 1.500.000)"
                   />
                 )}
               </div>
@@ -953,8 +1024,8 @@ export function TransactionModal({
           </div>
         )}
 
-        {/* Date & Admin Fee row for standard flows */}
-        {(flow === 'expense' || flow === 'income' || flow === 'transfer') && (
+        {/* Date & Admin Fee row */}
+        {(isRegularExpense || isRegularIncome || mainType === 'transfer') && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">
@@ -968,7 +1039,7 @@ export function TransactionModal({
               />
             </div>
 
-            {flow !== 'income' ? (
+            {mainType !== 'income' ? (
               <div>
                 <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">
                   Biaya Admin (Opsional)
@@ -977,18 +1048,14 @@ export function TransactionModal({
               </div>
             ) : (
               <div className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-3 py-1 flex items-center">
-                <ToggleSwitch
-                  checked={isSalary}
-                  onChange={setIsSalary}
-                  label="Gaji Rutin"
-                />
+                <ToggleSwitch checked={isSalary} onChange={setIsSalary} label="Gaji Rutin" />
               </div>
             )}
           </div>
         )}
 
         {/* Optional Auto-Allocate Income to Goal */}
-        {flow === 'income' && activeGoals.length > 0 && (
+        {isRegularIncome && activeGoals.length > 0 && (
           <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2">
             <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
               Sisihkan Sebagian ke Goal Tabungan? (Opsional)
@@ -1017,8 +1084,8 @@ export function TransactionModal({
           </div>
         )}
 
-        {/* Note & Location */}
-        {flow !== 'goal' && (
+        {/* Note */}
+        {!(mainType === 'expense' && expensePurpose === 'goal') && (
           <div>
             <label className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">
               Catatan
@@ -1041,7 +1108,7 @@ export function TransactionModal({
           </div>
         )}
 
-        {(flow === 'expense' || flow === 'income') && (
+        {(isRegularExpense || isRegularIncome) && (
           <div className="flex gap-2">
             <input
               type="text"
@@ -1070,15 +1137,17 @@ export function TransactionModal({
         >
           {isSubmitting
             ? 'Menyimpan...'
-            : flow === 'debt'
-              ? debtAction === 'pay_existing'
-                ? 'Konfirmasi Pembayaran Utang/Piutang'
-                : 'Simpan Utang/Piutang'
-              : flow === 'subscription'
-                ? 'Bayar Langganan Sekarang'
-                : flow === 'goal'
-                  ? 'Setor ke Target Tabungan'
-                  : 'Simpan Transaksi'}
+            : mainType === 'expense' && expensePurpose === 'subscription'
+              ? 'Bayar Langganan'
+              : mainType === 'expense' && expensePurpose === 'goal'
+                ? 'Setor ke Target Goal'
+                : mainType === 'expense' && expensePurpose === 'debt'
+                  ? createNewDebtInline
+                    ? 'Simpan Piutang & Potong Dompet'
+                    : 'Bayar Utang'
+                  : mainType === 'income' && incomePurpose === 'receivable'
+                    ? 'Terima Pelunasan Piutang'
+                    : 'Simpan Transaksi'}
         </button>
       </form>
     </Modal>

@@ -264,8 +264,9 @@ export function PwaTutorialContent() {
                 <p className="font-semibold">Ketuk &ldquo;Tambah&rdquo; (Add) &amp; Buka dari Home Screen</p>
                 <p className="text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
                   Ketuk <strong>Tambah</strong> di pojok kanan atas. Ikon{' '}
-                  <strong>AssistHantu</strong> kini muncul di *Home Screen* iPhone Anda — buka dari
-                  ikon tersebut agar tampilan *full-screen* dan notifikasi iPhone bisa diaktifkan!
+                  <strong>AssistHantu</strong> kini muncul di <em>Home Screen</em> iPhone Anda,
+                  buka dari ikon tersebut agar tampilan layar penuh dan notifikasi iPhone bisa
+                  diaktifkan.
                 </p>
               </div>
             </div>

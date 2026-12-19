@@ -85,7 +85,6 @@ function InteractiveTableEditor({
   const colSums = useMemo(() => {
     return block.headers.map((header, colIdx) => {
       if (colIdx === 0 && !/\d/.test(header)) {
-        // Check if column 0 is purely text labels
         const nums = block.rows
           .map((r) => evaluateTableCellValue(r[0] ?? ''))
           .filter((v): v is number => v !== null);
@@ -107,11 +106,11 @@ function InteractiveTableEditor({
   const hasAnyNumericCol = colSums.some((s) => s !== null);
 
   return (
-    <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2.5">
+    <div className="w-full max-w-full rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
           <TableIcon className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
-          Tabel Interaktif #{tableNumber}
+          Tabel #{tableNumber}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -120,7 +119,7 @@ function InteractiveTableEditor({
               const emptyRow = Array.from({ length: block.headers.length }, () => '');
               onChangeTable(block.headers, [...block.rows, emptyRow]);
             }}
-            className="rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2 py-1 text-[11px] font-semibold hover:border-[#2563EB]"
+            className="min-h-[34px] rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2.5 py-1 text-[11px] font-semibold hover:border-[#2563EB]"
           >
             + Baris
           </button>
@@ -131,7 +130,7 @@ function InteractiveTableEditor({
               const nextRows = block.rows.map((r) => [...r, '']);
               onChangeTable(nextHeaders, nextRows);
             }}
-            className="rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2 py-1 text-[11px] font-semibold hover:border-[#2563EB]"
+            className="min-h-[34px] rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2.5 py-1 text-[11px] font-semibold hover:border-[#2563EB]"
           >
             + Kolom
           </button>
@@ -143,7 +142,7 @@ function InteractiveTableEditor({
                 const nextRows = block.rows.map((r) => r.slice(0, -1));
                 onChangeTable(nextHeaders, nextRows);
               }}
-              className="rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2 py-1 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600"
+              className="min-h-[34px] rounded-md border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-2 py-1 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600"
             >
               - Kolom
             </button>
@@ -151,33 +150,34 @@ function InteractiveTableEditor({
           <button
             type="button"
             onClick={onRemoveTable}
-            className="rounded-md px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+            className="min-h-[34px] rounded-md px-2 py-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
           >
-            Hapus Tabel
+            Hapus
           </button>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525]">
+      <div className="w-full max-w-full overflow-x-auto rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525]">
         <table className="w-full text-xs border-collapse">
           <thead>
             <tr className="bg-[#F7F7F5] dark:bg-[#202020] border-b border-[#E9E9E7] dark:border-[#2F2F2F]">
               {block.headers.map((h, cIdx) => (
-                <th key={cIdx} className="p-1.5 min-w-[110px]">
+                <th key={cIdx} className="p-1.5 min-w-[96px]">
                   <input
                     type="text"
                     value={h}
+                    aria-label={`Judul kolom ${cIdx + 1}`}
                     onChange={(e) => {
                       const nextHeaders = block.headers.map((item, idx) =>
                         idx === cIdx ? e.target.value : item,
                       );
                       onChangeTable(nextHeaders, block.rows);
                     }}
-                    className="w-full rounded px-2 py-1 font-bold bg-transparent focus:bg-white dark:focus:bg-zinc-900 border border-transparent focus:border-[#2563EB]"
+                    className="w-full min-h-[36px] rounded px-2 py-1 font-bold bg-transparent focus:bg-white dark:focus:bg-zinc-900 border border-transparent focus:border-[#2563EB]"
                   />
                 </th>
               ))}
-              <th className="w-8 p-1" />
+              <th className="w-9 p-1" />
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
@@ -193,7 +193,8 @@ function InteractiveTableEditor({
                       <input
                         type="text"
                         value={rawCell}
-                        placeholder="..."
+                        placeholder="Isi..."
+                        aria-label={`Baris ${rIdx + 1} kolom ${block.headers[cIdx] || cIdx + 1}`}
                         onChange={(e) => {
                           const nextRows = block.rows.map((r, ri) =>
                             ri === rIdx
@@ -202,7 +203,7 @@ function InteractiveTableEditor({
                           );
                           onChangeTable(block.headers, nextRows);
                         }}
-                        className="w-full rounded px-2 py-1 bg-transparent focus:bg-[#F7F7F5] dark:focus:bg-[#191919] border border-transparent focus:border-[#2563EB] tabular-nums"
+                        className="w-full min-h-[36px] rounded px-2 py-1 bg-transparent focus:bg-[#F7F7F5] dark:focus:bg-[#191919] border border-transparent focus:border-[#2563EB] tabular-nums"
                       />
                       {formulaVal !== null && (
                         <span className="block px-2 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
@@ -221,7 +222,7 @@ function InteractiveTableEditor({
                         onChangeTable(block.headers, nextRows);
                       }}
                       aria-label="Hapus baris"
-                      className="rounded p-1 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -234,7 +235,7 @@ function InteractiveTableEditor({
             <tfoot>
               <tr className="bg-[#2563EB]/[0.06] border-t border-[#E9E9E7] dark:border-[#2F2F2F] font-bold tabular-nums">
                 {colSums.map((sum, cIdx) => (
-                  <td key={cIdx} className="px-3.5 py-2">
+                  <td key={cIdx} className="px-3.5 py-2.5 whitespace-nowrap">
                     {cIdx === 0 && sum === null ? (
                       <span className="text-[#2563EB] dark:text-[#60A5FA]">Σ Total Otomatis</span>
                     ) : sum !== null ? (
@@ -265,6 +266,7 @@ function NotesTab() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [deleteTarget, setDeleteTarget] = useState<NoteItem | null>(null);
   const [showSumDetails, setShowSumDetails] = useState(false);
+  const [rawMode, setRawMode] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -321,6 +323,9 @@ function NotesTab() {
     }
   }, [activeQuickAction, openQuickAction, createNote]);
 
+  const updateNoteRef = useRef(updateNote.mutateAsync);
+  updateNoteRef.current = updateNote.mutateAsync;
+
   // Debounced auto-save
   useEffect(() => {
     if (selectedId === null) return;
@@ -330,17 +335,24 @@ function NotesTab() {
 
     setSaveState('saving');
     const timer = setTimeout(() => {
-      void updateNote.mutateAsync({
+      void updateNoteRef.current({
         id: selectedId,
         title: draftTitle.trim() || 'Tanpa Judul',
         content: draftContent,
       });
-    }, 800);
+    }, 900);
     return () => clearTimeout(timer);
-  }, [draftTitle, draftContent, selectedId, notes, updateNote]);
+  }, [draftTitle, draftContent, selectedId, notes]);
 
-  const parsedTables = useMemo(() => parseNoteSegments(draftContent).tables, [draftContent]);
+  const parsedDoc = useMemo(() => parseNoteSegments(draftContent), [draftContent]);
   const autoSum = useMemo(() => computeNoteAutoSum(draftContent), [draftContent]);
+
+  const updateTextSegment = (startLine: number, endLine: number, nextValue: string) => {
+    const lines = draftContent.split('\n');
+    const replacementLines = nextValue.split('\n');
+    lines.splice(startLine, endLine - startLine + 1, ...replacementLines);
+    setDraftContent(lines.join('\n'));
+  };
 
   const checklistLines = useMemo(() => {
     const lines = draftContent.split('\n');
@@ -409,14 +421,18 @@ function NotesTab() {
   };
 
   // Smart Enter continuation for lists/checklists & inline "=" math evaluation!
-  const handleEditorKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const applySmartKeyDown = (
+    e: KeyboardEvent<HTMLTextAreaElement>,
+    value: string,
+    onChangeValue: (next: string) => void,
+  ) => {
     if (e.key === 'Tab') {
       e.preventDefault();
       const el = e.currentTarget;
       const start = el.selectionStart;
       const end = el.selectionEnd;
-      const next = `${draftContent.slice(0, start)}  ${draftContent.slice(end)}`;
-      setDraftContent(next);
+      const next = `${value.slice(0, start)}  ${value.slice(end)}`;
+      onChangeValue(next);
       requestAnimationFrame(() => {
         el.setSelectionRange(start + 2, start + 2);
       });
@@ -429,12 +445,12 @@ function NotesTab() {
     const pos = el.selectionStart;
     if (pos !== el.selectionEnd) return;
 
-    const before = draftContent.slice(0, pos);
-    const after = draftContent.slice(pos);
+    const before = value.slice(0, pos);
+    const after = value.slice(pos);
     const lastNl = before.lastIndexOf('\n');
     const currentLine = before.slice(lastNl + 1);
 
-    // 1. Check inline math ending with "=" e.g. "25.000 + 15.000 =" or "- Belanja 2 * 15rb ="
+    // 1. Check inline math ending with "=" e.g. "25.000 + 15.000 ="
     if (currentLine.trimEnd().endsWith('=')) {
       const cleanExpr = currentLine
         .trim()
@@ -446,7 +462,7 @@ function NotesTab() {
         e.preventDefault();
         const formatted = computed.toLocaleString('id-ID');
         const nextBefore = `${before.trimEnd()} ${formatted}\n`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
@@ -459,16 +475,15 @@ function NotesTab() {
     if (checkMatch) {
       e.preventDefault();
       if (!checkMatch[2].trim()) {
-        // Empty checklist item -> exit list cleanly
         const nextBefore = `${before.slice(0, lastNl + 1)}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
       } else {
         const prefix = `${checkMatch[1]}[ ] `;
         const nextBefore = `${before}\n${prefix}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
@@ -482,13 +497,13 @@ function NotesTab() {
       e.preventDefault();
       if (!bulletMatch[2].trim()) {
         const nextBefore = `${before.slice(0, lastNl + 1)}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
       } else {
         const nextBefore = `${before}\n${bulletMatch[1]}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
@@ -502,7 +517,7 @@ function NotesTab() {
       e.preventDefault();
       if (!numMatch[4].trim()) {
         const nextBefore = `${before.slice(0, lastNl + 1)}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
@@ -510,7 +525,7 @@ function NotesTab() {
         const nextNum = Number(numMatch[2]) + 1;
         const prefix = `${numMatch[1]}${nextNum}${numMatch[3]}`;
         const nextBefore = `${before}\n${prefix}`;
-        setDraftContent(`${nextBefore}${after}`);
+        onChangeValue(`${nextBefore}${after}`);
         requestAnimationFrame(() => {
           el.setSelectionRange(nextBefore.length, nextBefore.length);
         });
@@ -671,62 +686,136 @@ function NotesTab() {
             </div>
 
             {/* Formatting & Block Insert Toolbar */}
-            <div className="flex flex-wrap items-center gap-1.5 border-y border-[#E9E9E7] dark:border-[#2F2F2F] py-2">
-              <button
-                type="button"
-                onClick={() => appendOrInsertBlock('- [ ] ')}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
-              >
-                <CheckSquare className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
-                Checklist
-              </button>
-              <button
-                type="button"
-                onClick={() => appendOrInsertBlock('- ')}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
-              >
-                <List className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
-                Bullet List
-              </button>
-              <button
-                type="button"
-                onClick={() => appendOrInsertBlock('1. ')}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
-              >
-                <ListOrdered className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
-                Nomor
-              </button>
-              <button
-                type="button"
-                onClick={handleInsertTable}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
-              >
-                <TableIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                + Tabel
-              </button>
-              {autoSum.entries.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[#E9E9E7] dark:border-[#2F2F2F] py-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleInsertTotalLine}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/10 hover:bg-[#2563EB]/20 px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                  onClick={() => appendOrInsertBlock('- [ ] ')}
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
                 >
-                  <Calculator className="h-3.5 w-3.5" />
-                  Tulis Total ({autoSum.total >= 1000 ? formatIDR(autoSum.total) : autoSum.total})
+                  <CheckSquare className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                  Checklist
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => appendOrInsertBlock('- ')}
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
+                >
+                  <List className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
+                  Bullet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => appendOrInsertBlock('1. ')}
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#2563EB] px-2.5 py-1.5 text-xs font-medium transition-colors"
+                >
+                  <ListOrdered className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
+                  Nomor
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInsertTable}
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors"
+                >
+                  <TableIcon className="h-3.5 w-3.5" />
+                  + Tabel
+                </button>
+                {autoSum.entries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleInsertTotalLine}
+                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/10 hover:bg-[#2563EB]/20 px-2.5 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                  >
+                    <Calculator className="h-3.5 w-3.5" />
+                    Tulis Total ({autoSum.total >= 1000 ? formatIDR(autoSum.total) : autoSum.total})
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRawMode((v) => !v)}
+                className="min-h-[32px] rounded-md px-2 py-1 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                {rawMode ? 'Mode Visual' : 'Teks Mentah'}
+              </button>
             </div>
 
-            <textarea
-              ref={textareaRef}
-              value={draftContent}
-              onChange={(e) => setDraftContent(e.target.value)}
-              onKeyDown={handleEditorKeyDown}
-              rows={11}
-              placeholder={
-                'Tulis bebas: list, checklist, tabel, atau penjumlahan otomatis!\nContoh:\n- Kopi susu 25.000\n- Makan siang 35rb\n- 15.000 + 25.000 = (tekan Enter untuk hitung otomatis)'
-              }
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed font-mono focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
+            {/* Direct Visual Block Editor (Tables render directly as visual tables; zero raw pipe syntax!) */}
+            {rawMode ? (
+              <textarea
+                ref={textareaRef}
+                value={draftContent}
+                onChange={(e) => setDraftContent(e.target.value)}
+                onKeyDown={(e) => applySmartKeyDown(e, draftContent, setDraftContent)}
+                rows={12}
+                placeholder="Tulis teks bebas atau Markdown..."
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed font-mono focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              />
+            ) : (
+              <div className="space-y-3">
+                {parsedDoc.segments.length === 0 ? (
+                  <textarea
+                    ref={textareaRef}
+                    value={draftContent}
+                    onChange={(e) => setDraftContent(e.target.value)}
+                    onKeyDown={(e) => applySmartKeyDown(e, draftContent, setDraftContent)}
+                    rows={8}
+                    placeholder={
+                      'Tulis catatan atau daftar bebas di sini...\nContoh:\n- Kopi susu 25.000\n- Makan siang 35rb\nAtau tekan "+ Tabel" di atas untuk langsung membuat tabel.'
+                    }
+                    className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                  />
+                ) : (
+                  parsedDoc.segments.map((seg, segIdx) => {
+                    if (seg.kind === 'table') {
+                      return (
+                        <InteractiveTableEditor
+                          key={`tbl-${seg.tableIndex}`}
+                          block={seg.block}
+                          tableNumber={seg.tableIndex + 1}
+                          onChangeTable={(nextHeaders, nextRows) => {
+                            setDraftContent((prev) =>
+                              replaceTableInContent(prev, seg.block, nextHeaders, nextRows),
+                            );
+                          }}
+                          onRemoveTable={() => {
+                            setDraftContent((prev) => removeTableFromContent(prev, seg.block));
+                          }}
+                        />
+                      );
+                    }
+                    const textVal = seg.lines.join('\n');
+                    const rowsCount = Math.max(
+                      parsedDoc.tables.length === 0 ? 8 : 3,
+                      Math.min(18, seg.lines.length + 1),
+                    );
+                    return (
+                      <textarea
+                        key={`txt-${segIdx}`}
+                        ref={segIdx === parsedDoc.segments.length - 1 ? textareaRef : undefined}
+                        value={textVal}
+                        onChange={(e) =>
+                          updateTextSegment(seg.startLine, seg.endLine, e.target.value)
+                        }
+                        onKeyDown={(e) =>
+                          applySmartKeyDown(e, textVal, (next) =>
+                            updateTextSegment(seg.startLine, seg.endLine, next),
+                          )
+                        }
+                        rows={rowsCount}
+                        placeholder={
+                          segIdx === 0
+                            ? 'Tulis catatan, list (- item 25.000), atau tekan "+ Tabel" di atas...'
+                            : 'Tulis lanjutan catatan di bawah tabel...'
+                        }
+                        className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                      />
+                    );
+                  })
+                )}
+              </div>
+            )}
 
             {/* Interactive Checklists Quick Toggle */}
             {checklistLines.length > 0 && (
@@ -741,7 +830,7 @@ function NotesTab() {
                       key={item.lineIdx}
                       type="button"
                       onClick={() => toggleChecklistLine(item.lineIdx)}
-                      className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
+                      className="w-full min-h-[38px] flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
                     >
                       {item.checked ? (
                         <CheckSquare className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
@@ -750,7 +839,9 @@ function NotesTab() {
                       )}
                       <span
                         className={
-                          item.checked ? 'line-through text-[#5C5C57] dark:text-[#9B9B97]' : 'font-medium'
+                          item.checked
+                            ? 'line-through text-[#5C5C57] dark:text-[#9B9B97]'
+                            : 'font-medium'
                         }
                       >
                         {item.text}
@@ -760,23 +851,6 @@ function NotesTab() {
                 </div>
               </div>
             )}
-
-            {/* Live Interactive Tables */}
-            {parsedTables.map((tbl, idx) => (
-              <InteractiveTableEditor
-                key={`${tbl.startLine}-${idx}`}
-                block={tbl}
-                tableNumber={idx + 1}
-                onChangeTable={(nextHeaders, nextRows) => {
-                  setDraftContent((prev) =>
-                    replaceTableInContent(prev, tbl, nextHeaders, nextRows),
-                  );
-                }}
-                onRemoveTable={() => {
-                  setDraftContent((prev) => removeTableFromContent(prev, tbl));
-                }}
-              />
-            ))}
 
             {/* Automatic Summation Panel */}
             {autoSum.entries.length > 0 && (
@@ -1015,7 +1089,7 @@ function IdeasTab() {
           onAction={openCreateModal}
         />
       ) : viewMode === 'kanban' ? (
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        <div className="w-full max-w-full flex gap-4 overflow-x-auto pb-2">
           {IDEA_STATUSES.map((col) => {
             const colIdeas = ideas.filter((i) => i.status === col.id);
             return (

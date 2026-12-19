@@ -80,7 +80,7 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#1F1F1F] dark:bg-[#191919] dark:text-[#ECECEC] flex">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#FFFFFF] text-[#1F1F1F] dark:bg-[#191919] dark:text-[#ECECEC] flex">
       <aside
         aria-label="Navigasi utama"
         className={`hidden md:flex flex-col justify-between border-r border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] transition-[width] duration-200 sticky top-0 h-screen shrink-0 ${
@@ -299,7 +299,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-5 md:px-10 md:py-8 pb-[calc(7.5rem_+_max(0.75rem,env(safe-area-inset-bottom)))] md:pb-10 max-w-5xl w-full mx-auto">
+        <main className="flex-1 min-w-0 max-w-5xl w-full mx-auto overflow-x-clip px-4 py-5 md:px-10 md:py-8 pb-[calc(7.5rem_+_max(0.75rem,env(safe-area-inset-bottom)))] md:pb-10">
           {children}
         </main>
       </div>

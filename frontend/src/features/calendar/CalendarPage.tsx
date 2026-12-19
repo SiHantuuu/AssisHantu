@@ -215,6 +215,7 @@ export function CalendarPage() {
   const [description, setDescription] = useState('');
   const [deleteEventTarget, setDeleteEventTarget] = useState<CalendarEvent | null>(null);
 
+  const [periodModalMode, setPeriodModalMode] = useState<'start' | 'end' | 'edit'>('start');
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [editingCycle, setEditingCycle] = useState<PeriodCycle | null>(null);
   const [startDate, setStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
@@ -364,6 +365,7 @@ export function CalendarPage() {
   };
 
   const openNewPeriodModal = () => {
+    setPeriodModalMode('start');
     setEditingCycle(null);
     setStartDate(selectedKey);
     setEndDate('');
@@ -371,13 +373,14 @@ export function CalendarPage() {
     setPeriodModalOpen(true);
   };
 
-  const openFinishOrEditCycle = (cycle: PeriodCycle, prefillEndToday = false) => {
+  const openFinishOrEditCycle = (cycle: PeriodCycle, finishOnly = false) => {
+    setPeriodModalMode(finishOnly ? 'end' : 'edit');
     setEditingCycle(cycle);
     setStartDate(cycle.start_date);
     setEndDate(
       cycle.end_date
         ? cycle.end_date
-        : prefillEndToday
+        : finishOnly
           ? todayIso >= cycle.start_date
             ? todayIso
             : cycle.start_date
@@ -510,10 +513,12 @@ export function CalendarPage() {
             onClick={() =>
               openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
             }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 px-3 py-2 text-xs font-semibold text-white transition-colors"
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition-colors ${
+              openCycle ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-600 hover:bg-rose-700'
+            }`}
           >
-            <Heart className="h-4 w-4" />
-            {openCycle ? 'Selesai Haid' : 'Mulai Haid'}
+            {openCycle ? <Check className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
+            {openCycle ? 'Berhenti Haid' : 'Mulai Haid'}
           </button>
         </div>
       </div>
@@ -554,19 +559,19 @@ export function CalendarPage() {
             <button
               type="button"
               onClick={() => openFinishOrEditCycle(openCycle, true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
             >
               <Check className="h-3.5 w-3.5" />
-              Tandai Selesai Haid
+              Berhenti Haid
             </button>
           ) : (
             <button
               type="button"
               onClick={openNewPeriodModal}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
-              Catat Mulai Haid
+              Mulai Haid
             </button>
           )}
         </div>
@@ -712,11 +717,17 @@ export function CalendarPage() {
             </button>
             <button
               type="button"
-              onClick={openNewPeriodModal}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors"
+              onClick={() =>
+                openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
+              }
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                openCycle
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
+              }`}
             >
-              <Heart className="h-3.5 w-3.5" />
-              Mulai Haid di Sini
+              {openCycle ? <Check className="h-3.5 w-3.5" /> : <Heart className="h-3.5 w-3.5" />}
+              {openCycle ? 'Berhenti Haid' : 'Mulai Haid di Sini'}
             </button>
           </div>
         </div>
@@ -890,9 +901,9 @@ export function CalendarPage() {
                       <button
                         type="button"
                         onClick={() => openFinishOrEditCycle(c, true)}
-                        className="rounded-lg bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors"
+                        className="rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors"
                       >
-                        Selesai Haid
+                        Berhenti Haid
                       </button>
                     )}
                     <button
@@ -970,63 +981,62 @@ export function CalendarPage() {
         </form>
       </Modal>
 
-      {/* Simplified Period Modal: Mulai Haid & Selesai Haid Only */}
+      {/* Simplified Period Modal: Start-only on Mulai Haid, End-only on Berhenti Haid */}
       <Modal
         open={periodModalOpen}
         onClose={() => setPeriodModalOpen(false)}
-        title={editingCycle ? 'Ubah Tanggal Haid' : 'Catat Tanggal Haid'}
+        title={
+          periodModalMode === 'start'
+            ? 'Mulai Haid'
+            : periodModalMode === 'end'
+              ? 'Berhenti Haid'
+              : 'Ubah Tanggal Haid'
+        }
         maxWidthClass="md:max-w-md"
       >
         <form onSubmit={(e) => void handleSaveCycle(e)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
-              Tanggal Mulai Haid
-            </label>
-            <input
-              type="date"
-              required
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                Tanggal Selesai Haid
+          {periodModalMode !== 'end' && (
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Tanggal Mulai Haid
               </label>
-              <div className="flex items-center gap-2">
-                {!endDate ? (
-                  <button
-                    type="button"
-                    onClick={() => setEndDate(todayIso >= startDate ? todayIso : startDate)}
-                    className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline"
-                  >
-                    Selesai Hari Ini
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setEndDate('')}
-                    className="text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:underline"
-                  >
-                    Masih Berlangsung
-                  </button>
-                )}
-              </div>
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full min-h-[44px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+              />
             </div>
-            <input
-              type="date"
-              min={startDate}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
-            />
-            <p className="mt-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
-              Kosongkan tanggal selesai jika haid baru dimulai / masih berlangsung.
+          )}
+
+          {periodModalMode === 'start' && (
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+              Setelah dimulai, tombol akan otomatis berubah menjadi{' '}
+              <strong>Berhenti Haid</strong> sampai Anda menandainya selesai.
             </p>
-          </div>
+          )}
+
+          {periodModalMode !== 'start' && (
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Tanggal Berhenti Haid
+              </label>
+              <input
+                type="date"
+                required={periodModalMode === 'end'}
+                min={startDate}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full min-h-[44px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+              />
+              {periodModalMode === 'end' && editingCycle && (
+                <p className="mt-1.5 text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                  Siklus dimulai pada <strong>{formatDateID(editingCycle.start_date)}</strong>.
+                </p>
+              )}
+            </div>
+          )}
 
           {cycleError && (
             <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{cycleError}</p>
@@ -1035,9 +1045,19 @@ export function CalendarPage() {
           <button
             type="submit"
             disabled={createCycle.isPending || updateCycle.isPending}
-            className="w-full min-h-[44px] rounded-xl bg-rose-500 hover:bg-rose-600 py-2.5 text-sm font-semibold text-white transition-colors"
+            className={`w-full min-h-[44px] rounded-xl py-2.5 text-sm font-semibold text-white transition-colors ${
+              periodModalMode === 'end'
+                ? 'bg-emerald-700 hover:bg-emerald-800'
+                : 'bg-rose-600 hover:bg-rose-700'
+            }`}
           >
-            {createCycle.isPending || updateCycle.isPending ? 'Menyimpan...' : 'Simpan Siklus'}
+            {createCycle.isPending || updateCycle.isPending
+              ? 'Menyimpan...'
+              : periodModalMode === 'start'
+                ? 'Mulai Haid Sekarang'
+                : periodModalMode === 'end'
+                  ? 'Konfirmasi Berhenti Haid'
+                  : 'Simpan Perubahan'}
           </button>
         </form>
       </Modal>

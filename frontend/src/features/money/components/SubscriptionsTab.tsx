@@ -310,7 +310,7 @@ export function SubscriptionsTab() {
       <Modal
         open={payTarget !== null}
         onClose={() => setPayTarget(null)}
-        title={payTarget ? `Bayar Langganan — ${payTarget.name}` : 'Bayar Langganan'}
+        title={payTarget ? `Bayar Langganan: ${payTarget.name}` : 'Bayar Langganan'}
       >
         <form onSubmit={(e) => void handlePayNow(e)} className="space-y-4">
           <div>
