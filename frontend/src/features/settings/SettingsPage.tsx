@@ -1,6 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, Check, Lock, LogOut, Moon, Plus, SlidersHorizontal, Sun } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Lock,
+  LogOut,
+  Moon,
+  Plus,
+  SlidersHorizontal,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
 import { apiFetch } from '@/api/client';
+import { PwaTutorialContent } from '@/components/PwaInstallGuide';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -381,10 +392,20 @@ export function SettingsPage() {
         </form>
       </section>
 
+      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">
+            Panduan Pasang Aplikasi PWA (Android &amp; iPhone)
+          </h2>
+        </div>
+        <PwaTutorialContent />
+      </section>
+
       <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Notifikasi Web Push (iPhone dan Desktop)</h2>
+          <h2 className="text-sm font-semibold">Notifikasi Web Push (Android, iPhone &amp; Desktop)</h2>
         </div>
 
         {isIOS && !isStandalone ? (

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Smartphone } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { apiFetch } from '@/api/client';
+import { PwaInstallModal, usePwaInstallState } from '@/components/PwaInstallGuide';
 import {
   consumeGoogleRedirectToken,
   isFirebaseConfigured,
@@ -27,6 +29,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pwaGuideOpen, setPwaGuideOpen] = useState(false);
+  const { isStandalone } = usePwaInstallState();
 
   const exchangeFirebaseToken = async (idToken: string) => {
     const data = await apiFetch<LoginResponse>('/auth/firebase', {
@@ -211,7 +215,20 @@ export function LoginPage() {
             {error}
           </p>
         )}
+
+        {!isStandalone && (
+          <button
+            type="button"
+            onClick={() => setPwaGuideOpen(true)}
+            className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-3 py-2 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:border-[#2563EB]/40 transition-colors"
+          >
+            <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+            Cara Pasang Jadi Aplikasi (Android &amp; iPhone)
+          </button>
+        )}
       </div>
+
+      <PwaInstallModal open={pwaGuideOpen} onClose={() => setPwaGuideOpen(false)} />
     </main>
   );
 }

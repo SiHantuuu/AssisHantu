@@ -77,7 +77,7 @@ export const QUICK_ACTION_META: Record<
     shortLabel: 'Ide',
     desc: 'Simpan ide baru ke Idea Vault',
     icon: Lightbulb,
-    route: '/workspace',
+    route: '/workspace?tab=ideas',
   },
   note: {
     id: 'note',
@@ -110,6 +110,7 @@ export function QuickActionSheet({ actions }: { actions?: QuickActionKey[] }) {
               key={key}
               type="button"
               onClick={() => {
+                setOpen(false);
                 openQuickAction(item.id);
                 navigate(item.route);
               }}

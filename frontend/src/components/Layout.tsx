@@ -299,7 +299,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-5 md:px-10 md:py-8 pb-28 md:pb-10 max-w-5xl w-full mx-auto">
+        <main className="flex-1 px-4 py-5 md:px-10 md:py-8 pb-[calc(7.5rem_+_max(0.75rem,env(safe-area-inset-bottom)))] md:pb-10 max-w-5xl w-full mx-auto">
           {children}
         </main>
       </div>
@@ -313,7 +313,7 @@ export function Layout({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => triggerAction(meta.id)}
               aria-label={meta.label}
-              className="md:hidden fixed right-4 bottom-20 z-40 h-12 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center gap-2 text-xs font-semibold transition-colors"
+              className="md:hidden fixed right-4 bottom-[calc(4.375rem_+_max(0.75rem,env(safe-area-inset-bottom)))] z-40 h-12 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center gap-2 text-xs font-semibold transition-colors"
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{meta.shortLabel}</span>
@@ -322,7 +322,7 @@ export function Layout({ children }: { children: ReactNode }) {
         })()}
 
       {mobileActions.length === 2 && fabLayout !== 'sheet' && (
-        <div className="md:hidden fixed right-4 bottom-20 z-40 flex items-center gap-2">
+        <div className="md:hidden fixed right-4 bottom-[calc(4.375rem_+_max(0.75rem,env(safe-area-inset-bottom)))] z-40 flex items-center gap-2">
           {mobileActions.map((key) => {
             const meta = QUICK_ACTION_META[key];
             const Icon = meta.icon;
@@ -347,7 +347,7 @@ export function Layout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setQuickActionMenuOpen(true)}
           aria-label="Aksi Cepat"
-          className="md:hidden fixed right-4 bottom-20 z-40 h-12 w-12 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center justify-center transition-colors"
+          className="md:hidden fixed right-4 bottom-[calc(4.375rem_+_max(0.75rem,env(safe-area-inset-bottom)))] z-40 h-12 w-12 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center justify-center transition-colors"
         >
           <Plus className="h-5 w-5" aria-hidden="true" />
         </button>

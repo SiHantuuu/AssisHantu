@@ -1,8 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Camera, FileText, Heart, Lightbulb, Receipt, TrendingUp } from 'lucide-react';
+import {
+  CalendarDays,
+  Camera,
+  FileText,
+  Heart,
+  Lightbulb,
+  Receipt,
+  TrendingUp,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch } from '@/api/client';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
+import { PwaInstallBanner } from '@/components/PwaInstallGuide';
 import { CardSkeleton, ErrorState } from '@/components/StateViews';
 import { formatDateID, formatIDR, formatUSD } from '@/lib/formatters';
 import { useUIStore } from '@/stores/uiStore';
@@ -68,6 +77,8 @@ export function DashboardPage() {
         </p>
       </header>
 
+      <PwaInstallBanner />
+
       <section
         aria-label="Ringkasan kekayaan bersih"
         className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] p-5 sm:p-6 space-y-5"
@@ -81,48 +92,66 @@ export function DashboardPage() {
               <PrivacyBlur>{formatIDR(data.net_worth)}</PrivacyBlur>
             </p>
           </div>
-          <div className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium tabular-nums">
+          <Link
+            to="/money?tab=reports"
+            className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] hover:border-[#2563EB]/40 px-3 py-1.5 text-xs font-medium tabular-nums transition-colors"
+          >
             Rasio Tabungan:{' '}
             <span className="font-semibold">
               <PrivacyBlur>{data.savings_rate_percent}%</PrivacyBlur>
             </span>
-          </div>
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#E9E9E7] dark:border-[#2F2F2F] text-sm">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#E9E9E7] dark:border-[#2F2F2F] text-sm">
+          <Link
+            to="/money"
+            className="rounded-lg p-2 -m-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+          >
             <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Saldo Likuid</p>
             <p className="mt-0.5 font-semibold tabular-nums">
               <PrivacyBlur>{formatIDR(data.liquid_balance)}</PrivacyBlur>
             </p>
-          </div>
-          <div>
+          </Link>
+          <Link
+            to="/money?tab=investments"
+            className="rounded-lg p-2 -m-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+          >
             <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Aset Tetap</p>
             <p className="mt-0.5 font-semibold tabular-nums">
               <PrivacyBlur>{formatIDR(data.fixed_investment_total)}</PrivacyBlur>
             </p>
-          </div>
-          <div>
+          </Link>
+          <Link
+            to="/stocks"
+            className="rounded-lg p-2 -m-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+          >
             <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Portofolio Saham</p>
             <p className="mt-0.5 font-semibold tabular-nums">
               <PrivacyBlur>{formatIDR(data.stock_portfolio_idr)}</PrivacyBlur>
             </p>
-          </div>
+          </Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-[#E9E9E7] dark:border-[#2F2F2F]">
-          <div className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <Link
+            to="/money?tab=transactions"
+            className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] hover:border-emerald-500/40 px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors"
+          >
             <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Pemasukan Bulan Ini</span>
             <span className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
               <PrivacyBlur>+{formatIDR(data.monthly_income)}</PrivacyBlur>
             </span>
-          </div>
-          <div className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          </Link>
+          <Link
+            to="/money?tab=transactions"
+            className="rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] hover:border-rose-500/40 px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors"
+          >
             <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Pengeluaran Bulan Ini</span>
             <span className="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">
               <PrivacyBlur>-{formatIDR(data.monthly_expense)}</PrivacyBlur>
             </span>
-          </div>
+          </Link>
         </div>
       </section>
 
@@ -157,7 +186,7 @@ export function DashboardPage() {
                 type="button"
                 onClick={() => {
                   openQuickAction('idea');
-                  navigate('/workspace');
+                  navigate('/workspace?tab=ideas');
                 }}
                 className="min-h-[44px] flex items-center justify-center sm:justify-start gap-2 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-3 py-2.5 text-xs font-medium hover:border-[#D4D4D0] dark:hover:border-[#404040] transition-colors"
               >
@@ -198,7 +227,11 @@ export function DashboardPage() {
             ) : (
               <div className="divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
                 {data.upcoming_events.map((ev) => (
-                  <div key={ev.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-xs">
+                  <Link
+                    key={ev.id}
+                    to={`/calendar?date=${ev.start_time.slice(0, 10)}`}
+                    className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-xs hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  >
                     <div className="min-w-0">
                       <p className="font-medium truncate">{ev.title}</p>
                       <p className="text-[#5C5C57] dark:text-[#9B9B97]">
@@ -208,7 +241,7 @@ export function DashboardPage() {
                     <span className="shrink-0 rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2 py-0.5 font-semibold tabular-nums">
                       {ev.days_left === 0 ? 'Hari Ini' : `H-${ev.days_left}`}
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -238,10 +271,14 @@ export function DashboardPage() {
                 {data.mini_watchlist.map((s) => {
                   const pct = Number(s.change_percent);
                   return (
-                    <div key={s.symbol} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
+                    <Link
+                      key={s.symbol}
+                      to={`/stocks?symbol=${encodeURIComponent(s.symbol)}`}
+                      className="py-2 first:pt-0 last:pb-0 flex items-center justify-between text-xs hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                    >
                       <span className="font-semibold">{s.symbol}</span>
                       <div className="text-right tabular-nums">
-                        <span className="font-medium mr-2">
+                        <span className="font-medium mr-2 text-[#1F1F1F] dark:text-[#ECECEC]">
                           {s.current_price
                             ? s.currency === 'USD'
                               ? formatUSD(s.current_price)
@@ -259,7 +296,7 @@ export function DashboardPage() {
                           {pct.toFixed(2)}%
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

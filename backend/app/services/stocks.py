@@ -184,8 +184,8 @@ async def refresh_all_stocks(db: Session) -> int:
 
 async def _fetch_history_async(symbol: str, range_key: HistoryRange) -> list[StockHistoryPoint]:
     mapping = {
-        "1D": ("5d", "1h"),
-        "1W": ("1mo", "1d"),
+        "1D": ("5d", "15m"),
+        "1W": ("5d", "1h"),
         "1M": ("1mo", "1d"),
         "3M": ("3mo", "1d"),
         "1Y": ("1y", "1d"),
@@ -212,6 +212,7 @@ async def _fetch_history_async(symbol: str, range_key: HistoryRange) -> list[Sto
             closes = quote0.get("close") or []
 
             points: list[StockHistoryPoint] = []
+            point_dates: list[str] = []
             for idx, ts in enumerate(timestamps):
                 c_val = closes[idx] if idx < len(closes) else None
                 if c_val is None:
@@ -220,11 +221,10 @@ async def _fetch_history_async(symbol: str, range_key: HistoryRange) -> list[Sto
                 o_val = opens[idx] if idx < len(opens) else None
                 h_val = highs[idx] if idx < len(highs) else None
                 l_val = lows[idx] if idx < len(lows) else None
-                time_str = (
-                    datetime.fromtimestamp(int(ts), tz=UTC).strftime("%Y-%m-%d")
-                    if interval == "1d"
-                    else str(int(ts))
-                )
+                dt_utc = datetime.fromtimestamp(int(ts), tz=UTC)
+                day_key = dt_utc.strftime("%Y-%m-%d")
+                time_str = day_key if interval == "1d" else str(int(ts))
+                point_dates.append(day_key)
                 points.append(
                     StockHistoryPoint(
                         time=time_str,
@@ -234,6 +234,11 @@ async def _fetch_history_async(symbol: str, range_key: HistoryRange) -> list[Sto
                         close=c_f,
                     )
                 )
+            if range_key == "1D" and len(points) > 1 and point_dates:
+                last_day = point_dates[-1]
+                same_day_pts = [pt for pt, d in zip(points, point_dates) if d == last_day]
+                if len(same_day_pts) >= 4:
+                    return same_day_pts
             return points
     except Exception:
         return []

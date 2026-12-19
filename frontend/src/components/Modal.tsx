@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, X } from 'lucide-react';
+
+let openModalCount = 0;
 
 interface ModalProps {
   open: boolean;
@@ -45,6 +48,19 @@ export function Modal({
   }, [open, rendered]);
 
   useEffect(() => {
+    if (!rendered) return;
+    openModalCount += 1;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      openModalCount = Math.max(0, openModalCount - 1);
+      if (openModalCount === 0) {
+        document.body.style.overflow = prevOverflow === 'hidden' ? '' : prevOverflow;
+      }
+    };
+  }, [rendered]);
+
+  useEffect(() => {
     if (!open) return;
     const focusTimer = setTimeout(() => {
       dialogRef.current?.focus();
@@ -59,7 +75,7 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!rendered) return null;
+  if (!rendered || typeof document === 'undefined') return null;
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     startYRef.current = e.clientY;
@@ -86,9 +102,9 @@ export function Modal({
 
   const backdropOpacity = closing ? 0 : Math.max(0.15, 1 - dragY / 360);
 
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-xs transition-opacity duration-200 ${
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/55 backdrop-blur-xs transition-opacity duration-200 ${
         closing ? 'opacity-0' : 'animate-ios-fade'
       }`}
       style={{ opacity: isDragging ? backdropOpacity : undefined }}
@@ -100,9 +116,9 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-t-2xl md:rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] px-5 pb-5 pt-3 md:p-5 pb-safe shadow-xl ${
+        className={`w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-t-2xl md:rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] text-[#1F1F1F] dark:text-[#ECECEC] px-5 pb-5 pt-3 md:p-5 pb-safe shadow-xl ${
           !isDragging ? 'transition-all duration-200 ease-out' : ''
-        } ${closing ? 'translate-y-6 opacity-0' : 'animate-ios-sheet'}`}
+        } ${closing ? 'translate-y-6 opacity-0' : dragY === 0 && !isDragging ? 'animate-ios-sheet' : ''}`}
         style={{
           transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
         }}
@@ -134,6 +150,58 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
+  );
+}
+
+interface ConfirmModalProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void | Promise<void>;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  loading?: boolean;
+}
+
+export function ConfirmModal({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel = 'Ya, Hapus',
+  cancelLabel = 'Batal',
+  loading = false,
+}: ConfirmModalProps) {
+  return (
+    <Modal open={open} onClose={onClose} title={title} maxWidthClass="md:max-w-md">
+      <div className="space-y-4">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-500/20 bg-rose-500/[0.06] p-3.5">
+          <AlertTriangle className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-[#1F1F1F] dark:text-[#ECECEC] leading-relaxed">{message}</p>
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="min-h-[42px] px-4 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => void onConfirm()}
+            disabled={loading}
+            className="min-h-[42px] px-4 rounded-lg bg-[#E11D48] hover:bg-[#BE123C] text-white text-sm font-semibold transition-colors disabled:opacity-50"
+          >
+            {loading ? 'Memproses...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   createChart,
   ColorType,
+  CrosshairMode,
   type AreaData,
   type CandlestickData,
   type HistogramData,
+  type IChartApi,
   type ISeriesApi,
-  type MouseEventParams,
-  type SeriesMarker,
   type Time,
 } from 'lightweight-charts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,8 +32,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
-import { ToggleSwitch } from '@/components/FormControls';
-import { Modal } from '@/components/Modal';
+import { CurrencyInput, ToggleSwitch } from '@/components/FormControls';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { formatIDR, formatUSD } from '@/lib/formatters';
@@ -114,21 +115,30 @@ type StatusFilter = 'all' | 'syariah' | 'non_syariah' | 'lq45' | 'healthy' | 'ut
 
 interface InspectedPoint extends HistoryPoint {
   prevClose: number;
+  baseClose: number;
 }
 
 function StockChart({
   symbol,
   onLatestSummary,
+  onScrubPoint,
 }: {
   symbol: string;
   onLatestSummary?: (price: number, pct: number) => void;
+  onScrubPoint?: (info: { price: number; pct: number; timeLabel: string } | null) => void;
 }) {
   const [range, setRange] = useState<RangeKey>('1M');
   const [chartType, setChartType] = useState<ChartType>('line');
   const [inspected, setInspected] = useState<InspectedPoint | null>(null);
-  const [lockedTime, setLockedTime] = useState<Time | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [scrubCoord, setScrubCoord] = useState<{ x: number; y: number; height: number } | null>(
+    null,
+  );
+
   const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Area' | 'Candlestick' | 'Histogram'> | null>(null);
+  const isPointerDownRef = useRef(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['stock-history', symbol, range],
@@ -136,27 +146,55 @@ function StockChart({
       apiFetch<HistoryPoint[]>(`/stocks/${encodeURIComponent(symbol)}/history?range=${range}`),
   });
 
+  const formatPointTime = (raw: string) => {
+    if (/^\d+$/.test(raw)) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(Number(raw) * 1000));
+    }
+    const parsed = new Date(`${raw}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(parsed);
+    }
+    return raw;
+  };
+
   useEffect(() => {
+    setScrubCoord(null);
+    setIsScrubbing(false);
+    onScrubPoint?.(null);
     if (data && data.length > 0) {
+      const first = data[0];
       const last = data[data.length - 1];
       const prev = data.length >= 2 ? data[data.length - 2].close : last.open;
-      setInspected({ ...last, prevClose: prev });
-      setLockedTime(null);
+      const base = first.close > 0 ? first.close : prev;
+      setInspected({ ...last, prevClose: prev, baseClose: base });
       if (onLatestSummary) {
-        const pct = prev > 0 ? ((last.close - prev) / prev) * 100 : 0;
+        const pct = base > 0 ? ((last.close - base) / base) * 100 : 0;
         onLatestSummary(last.close, pct);
       }
     } else {
       setInspected(null);
-      setLockedTime(null);
     }
-  }, [data, symbol]);
+  }, [data, symbol, range]);
+
+  const isPeriodPositive =
+    data && data.length >= 2 ? data[data.length - 1].close >= data[0].close : true;
+  const lineHex = isPeriodPositive ? '#10b981' : '#f43f5e';
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el || !data || data.length === 0) return;
 
-    const chartHeight = window.innerWidth >= 1024 ? 220 : 140;
+    const chartHeight = window.innerWidth >= 1024 ? 220 : 155;
     const chart = createChart(el, {
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
@@ -164,28 +202,40 @@ function StockChart({
         fontSize: 10,
       },
       grid: {
-        vertLines: { color: 'rgba(148,163,184,0.08)' },
-        horzLines: { color: 'rgba(148,163,184,0.08)' },
+        vertLines: { visible: false },
+        horzLines: { color: 'rgba(148,163,184,0.10)' },
       },
-      crosshair: { mode: 1 },
+      // Disable panning/zooming so finger press-and-slide scrubs like Google Finance
+      handleScroll: false,
+      handleScale: false,
+      kineticScroll: { touch: false, mouse: false },
+      crosshair: {
+        mode: CrosshairMode.Hidden,
+        vertLine: { visible: false, labelVisible: false },
+        horzLine: { visible: false, labelVisible: false },
+      },
+      rightPriceScale: {
+        borderVisible: false,
+      },
+      timeScale: {
+        borderVisible: false,
+        fixLeftEdge: true,
+        fixRightEdge: true,
+      },
       width: el.clientWidth,
       height: chartHeight,
     });
 
     const toTime = (raw: string): Time => (/^\d+$/.test(raw) ? Number(raw) : raw) as Time;
-    const pointByTime = new Map<string, InspectedPoint>();
-    data.forEach((p, idx) => {
-      const prev = idx > 0 ? data[idx - 1].close : p.open;
-      pointByTime.set(String(toTime(p.time)), { ...p, prevClose: prev });
-    });
 
     let activeSeries: ISeriesApi<'Area' | 'Candlestick' | 'Histogram'>;
     if (chartType === 'line') {
       const series = chart.addAreaSeries({
-        lineColor: '#6366f1',
-        topColor: 'rgba(99, 102, 241, 0.35)',
-        bottomColor: 'rgba(99, 102, 241, 0.02)',
+        lineColor: lineHex,
+        topColor: isPeriodPositive ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)',
+        bottomColor: isPeriodPositive ? 'rgba(16, 185, 129, 0.01)' : 'rgba(244, 63, 94, 0.01)',
         lineWidth: 2,
+        crosshairMarkerVisible: false,
       });
       const areaData: AreaData<Time>[] = data.map((p) => ({
         time: toTime(p.time),
@@ -226,99 +276,164 @@ function StockChart({
       activeSeries = series;
     }
 
+    chartRef.current = chart;
     seriesRef.current = activeSeries;
     chart.timeScale().fitContent();
-
-    const handleClick = (param: MouseEventParams<Time>) => {
-      if (!param.time) return;
-      const found = pointByTime.get(String(param.time));
-      if (found) {
-        setInspected(found);
-        setLockedTime(param.time);
-      }
-    };
-
-    const handleHover = (param: MouseEventParams<Time>) => {
-      if (!param.time) return;
-      const found = pointByTime.get(String(param.time));
-      if (found) setInspected(found);
-    };
-
-    chart.subscribeClick(handleClick);
-    chart.subscribeCrosshairMove(handleHover);
 
     const handleResize = () => {
       if (containerRef.current) {
         chart.applyOptions({
           width: containerRef.current.clientWidth,
-          height: window.innerWidth >= 1024 ? 220 : 140,
+          height: window.innerWidth >= 1024 ? 220 : 155,
         });
+        chart.timeScale().fitContent();
       }
     };
     window.addEventListener('resize', handleResize);
     return () => {
-      chart.unsubscribeClick(handleClick);
-      chart.unsubscribeCrosshairMove(handleHover);
+      chartRef.current = null;
       seriesRef.current = null;
       window.removeEventListener('resize', handleResize);
       chart.remove();
     };
-  }, [data, chartType]);
+  }, [data, chartType, isPeriodPositive, lineHex]);
 
-  useEffect(() => {
-    const s = seriesRef.current;
-    if (!s) return;
-    if (!lockedTime) {
-      s.setMarkers([]);
-      return;
-    }
-    const marker: SeriesMarker<Time> = {
-      time: lockedTime,
-      position: 'inBar',
-      color: '#f59e0b',
-      shape: 'circle',
-      size: 1.5,
-      text: inspected ? String(inspected.close) : undefined,
-    };
-    s.setMarkers([marker]);
-  }, [lockedTime, inspected, chartType, data]);
+  const scrubAtClientX = (clientX: number) => {
+    const el = containerRef.current;
+    const chart = chartRef.current;
+    const series = seriesRef.current;
+    if (!el || !chart || !series || !data || data.length === 0) return;
 
-  const formatPointTime = (raw: string) => {
-    if (/^\d+$/.test(raw)) {
-      return new Intl.DateTimeFormat('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date(Number(raw) * 1000));
+    const rect = el.getBoundingClientRect();
+    const localX = Math.max(0, Math.min(rect.width - 1, clientX - rect.left));
+    const logical = chart.timeScale().coordinateToLogical(localX);
+    const fallbackRatio = rect.width > 0 ? localX / rect.width : 0;
+    const rawIdx =
+      logical !== null ? Math.round(Number(logical)) : Math.round(fallbackRatio * (data.length - 1));
+    const idx = Math.max(0, Math.min(data.length - 1, rawIdx));
+
+    const pt = data[idx];
+    const prev = idx > 0 ? data[idx - 1].close : pt.open;
+    const base = data[0].close > 0 ? data[0].close : prev;
+    const toTime = (raw: string): Time => (/^\d+$/.test(raw) ? Number(raw) : raw) as Time;
+
+    const snappedX = chart.timeScale().timeToCoordinate(toTime(pt.time)) ?? localX;
+    const snappedY = series.priceToCoordinate(pt.close) ?? rect.height / 2;
+
+    setInspected({ ...pt, prevClose: prev, baseClose: base });
+    setIsScrubbing(true);
+    setScrubCoord({
+      x: Number(snappedX),
+      y: Number(snappedY),
+      height: rect.height,
+    });
+
+    const pct = base > 0 ? ((pt.close - base) / base) * 100 : 0;
+    onScrubPoint?.({
+      price: pt.close,
+      pct,
+      timeLabel: formatPointTime(pt.time),
+    });
+  };
+
+  const endScrub = () => {
+    isPointerDownRef.current = false;
+    setIsScrubbing(false);
+    setScrubCoord(null);
+    onScrubPoint?.(null);
+    if (data && data.length > 0) {
+      const first = data[0];
+      const last = data[data.length - 1];
+      const prev = data.length >= 2 ? data[data.length - 2].close : last.open;
+      setInspected({
+        ...last,
+        prevClose: prev,
+        baseClose: first.close > 0 ? first.close : prev,
+      });
     }
-    return raw;
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    isPointerDownRef.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture errors
+    }
+    scrubAtClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // On touch, scrub while pressed & sliding; on desktop mouse, scrub effortlessly on hover OR drag
+    if (e.pointerType === 'touch' && !isPointerDownRef.current) return;
+    scrubAtClientX(e.clientX);
   };
 
   const formatVal = (val: number) =>
     val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 
   const pctDiff =
-    inspected && inspected.prevClose > 0
-      ? ((inspected.close - inspected.prevClose) / inspected.prevClose) * 100
+    inspected && inspected.baseClose > 0
+      ? ((inspected.close - inspected.baseClose) / inspected.baseClose) * 100
       : 0;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 select-none">
       {isLoading ? (
-        <div className="h-[140px] lg:h-[220px] animate-pulse rounded-xl bg-slate-100 dark:bg-zinc-800" />
+        <div className="h-[155px] lg:h-[220px] animate-pulse rounded-xl bg-slate-100 dark:bg-zinc-800" />
       ) : !data || data.length === 0 ? (
-        <div className="h-[140px] lg:h-[220px] flex items-center justify-center text-xs text-slate-500">
+        <div className="h-[155px] lg:h-[220px] flex items-center justify-center text-xs text-slate-500">
           Data grafik tidak tersedia saat ini.
         </div>
       ) : (
-        <div ref={containerRef} className="w-full cursor-crosshair" />
+        <div
+          className="relative w-full touch-none cursor-crosshair"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endScrub}
+          onPointerCancel={endScrub}
+          onPointerLeave={() => {
+            if (!isPointerDownRef.current) endScrub();
+          }}
+        >
+          <div ref={containerRef} className="w-full pointer-events-none" />
+
+          {isScrubbing && scrubCoord && inspected && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* Google Finance style floating timestamp pill */}
+              <div
+                className="absolute top-0 -translate-x-1/2 rounded-md bg-[#1F1F1F] dark:bg-[#ECECEC] text-[#FFFFFF] dark:text-[#191919] px-2 py-0.5 text-[10px] font-semibold tabular-nums whitespace-nowrap shadow-sm"
+                style={{
+                  left: `${Math.max(46, Math.min((containerRef.current?.clientWidth ?? 300) - 46, scrubCoord.x))}px`,
+                }}
+              >
+                {formatPointTime(inspected.time)}
+              </div>
+
+              {/* Vertical scrub guide line */}
+              <div
+                className="absolute top-5 bottom-4 w-[1.5px] bg-slate-400/80 dark:bg-zinc-400/80"
+                style={{ left: `${scrubCoord.x}px` }}
+              />
+
+              {/* Active price dot */}
+              <div
+                className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white dark:border-zinc-900 shadow-md"
+                style={{
+                  left: `${scrubCoord.x}px`,
+                  top: `${scrubCoord.y}px`,
+                  backgroundColor: lineHex,
+                }}
+              />
+            </div>
+          )}
+        </div>
       )}
 
       {inspected && (
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 px-2.5 py-1 text-[10px] sm:text-[11px] tabular-nums text-slate-500 dark:text-zinc-400">
           <span className="font-semibold text-slate-700 dark:text-zinc-200">
-            {formatPointTime(inspected.time)}
+            {isScrubbing ? formatPointTime(inspected.time) : 'Tekan & geser grafik untuk cek titik harga'}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <span>
@@ -348,10 +463,10 @@ function StockChart({
               key={r}
               type="button"
               onClick={() => setRange(r)}
-              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 range === r
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {r}
@@ -371,9 +486,9 @@ function StockChart({
               key={t.id}
               type="button"
               onClick={() => setChartType(t.id)}
-              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
+              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
                 chartType === t.id
-                  ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-zinc-900 text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
                   : 'text-slate-500 dark:text-zinc-400'
               }`}
             >
@@ -726,15 +841,22 @@ function IdxDirectoryTab({
 
 export function StocksPage() {
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<'watchlist' | 'whitelist' | 'idx'>('watchlist');
   const [addingSymbol, setAddingSymbol] = useState<string | null>(null);
   const [chartSymbol, setChartSymbol] = useState<string>('^JKSE');
   const [chartTitle, setChartTitle] = useState<string>('IHSG (Indeks Harga Saham Gabungan)');
   const [activePrice, setActivePrice] = useState<string | null>(null);
   const [activePct, setActivePct] = useState<string | null>(null);
+  const [scrubInfo, setScrubInfo] = useState<{
+    price: number;
+    pct: number;
+    timeLabel: string;
+  } | null>(null);
   const [chartCollapsed, setChartCollapsed] = useState(false);
   const [pinChart, setPinChart] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<WatchlistItem | null>(null);
 
   const [editItem, setEditItem] = useState<WatchlistItem | null>(null);
   const [editLots, setEditLots] = useState('0');
@@ -832,8 +954,25 @@ export function StocksPage() {
     setChartTitle(title);
     setActivePrice(price ?? null);
     setActivePct(pct ?? null);
+    setScrubInfo(null);
     setChartCollapsed(false);
   };
+
+  useEffect(() => {
+    const symParam = searchParams.get('symbol');
+    if (!symParam || !data) return;
+    const found = data.items.find((i) => i.symbol.toUpperCase() === symParam.toUpperCase());
+    if (found) {
+      selectInlineChart(
+        found.symbol,
+        `${found.symbol}${found.display_name ? ` - ${found.display_name}` : ''}`,
+        found.current_price,
+        found.change_percent,
+      );
+    } else {
+      selectInlineChart(symParam.toUpperCase(), symParam.toUpperCase());
+    }
+  }, [searchParams, data]);
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
@@ -911,13 +1050,14 @@ export function StocksPage() {
   };
 
   const isMobileCompact = isScrolled && !pinChart && chartCollapsed;
-  const displayPrice =
+  const rawDisplayPrice =
     activePrice ??
     (chartSymbol === '^JKSE'
       ? ihsg?.current_price
       : chartSymbol === 'USDIDR=X'
         ? usdidr?.current_price ?? data.usd_idr_rate
         : null);
+  const displayPrice = scrubInfo ? String(scrubInfo.price) : rawDisplayPrice;
   const displayPctRaw =
     activePct ??
     (chartSymbol === '^JKSE'
@@ -925,7 +1065,11 @@ export function StocksPage() {
       : chartSymbol === 'USDIDR=X'
         ? usdidr?.change_percent
         : null);
-  const displayPct = displayPctRaw !== null && displayPctRaw !== undefined ? Number(displayPctRaw) : null;
+  const displayPct = scrubInfo
+    ? scrubInfo.pct
+    : displayPctRaw !== null && displayPctRaw !== undefined
+      ? Number(displayPctRaw)
+      : null;
 
   return (
     <div className="space-y-4 pb-24">
@@ -1049,9 +1193,9 @@ export function StocksPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs sm:text-sm font-bold truncate">{chartTitle}</span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                   {displayPrice && (
-                    <span className="font-semibold text-slate-700 dark:text-zinc-200">
+                    <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                       {chartSymbol === '^JKSE'
                         ? Number(displayPrice).toLocaleString('id-ID', { maximumFractionDigits: 2 })
                         : chartSymbol.endsWith('.JK') || chartSymbol === 'USDIDR=X'
@@ -1067,6 +1211,11 @@ export function StocksPage() {
                     >
                       {displayPct >= 0 ? '+' : ''}
                       {displayPct.toFixed(2)}%
+                    </span>
+                  )}
+                  {scrubInfo && (
+                    <span className="text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                      • {scrubInfo.timeLabel}
                     </span>
                   )}
                 </div>
@@ -1125,9 +1274,10 @@ export function StocksPage() {
               <StockChart
                 symbol={chartSymbol}
                 onLatestSummary={(price, pct) => {
-                  if (!activePrice) setActivePrice(String(price));
-                  if (!activePct) setActivePct(pct.toFixed(2));
+                  setActivePrice(String(price));
+                  setActivePct(pct.toFixed(2));
                 }}
+                onScrubPoint={setScrubInfo}
               />
             )}
           </div>
@@ -1252,7 +1402,7 @@ export function StocksPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void deleteMutation.mutateAsync(item.id)}
+                          onClick={() => setDeleteTarget(item)}
                           aria-label={`Hapus ${item.symbol} dari Whitelist`}
                           className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
                           title="Hapus dari Whitelist"
@@ -1364,7 +1514,7 @@ export function StocksPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void deleteMutation.mutateAsync(item.id)}
+                            onClick={() => setDeleteTarget(item)}
                             aria-label={`Hapus ${item.symbol} dari Watchlist`}
                             className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
                           >
@@ -1432,33 +1582,53 @@ export function StocksPage() {
             </div>
             <div>
               <label className="block text-xs text-slate-500 mb-1">Harga Beli Rata-rata</label>
-              <input
-                type="number"
-                step="any"
-                min="0"
-                value={avgBuy}
-                onChange={(e) => setAvgBuy(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-              />
+              {isIDX ? (
+                <CurrencyInput allowZero value={avgBuy} onValueChange={setAvgBuy} />
+              ) : (
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={avgBuy}
+                  onChange={(e) => setAvgBuy(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                />
+              )}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <input
-              type="number"
-              step="any"
-              value={targetBuy}
-              onChange={(e) => setTargetBuy(e.target.value)}
-              placeholder="Target Beli (Alert)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
-            <input
-              type="number"
-              step="any"
-              value={targetSell}
-              onChange={(e) => setTargetSell(e.target.value)}
-              placeholder="Target Jual (Alert)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
+            {isIDX ? (
+              <CurrencyInput
+                value={targetBuy}
+                onValueChange={setTargetBuy}
+                placeholder="Target Beli"
+              />
+            ) : (
+              <input
+                type="number"
+                step="any"
+                value={targetBuy}
+                onChange={(e) => setTargetBuy(e.target.value)}
+                placeholder="Target Beli (Alert)"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              />
+            )}
+            {isIDX ? (
+              <CurrencyInput
+                value={targetSell}
+                onValueChange={setTargetSell}
+                placeholder="Target Jual"
+              />
+            ) : (
+              <input
+                type="number"
+                step="any"
+                value={targetSell}
+                onChange={(e) => setTargetSell(e.target.value)}
+                placeholder="Target Jual (Alert)"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              />
+            )}
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 px-3.5 py-2.5">
             <ToggleSwitch
@@ -1500,33 +1670,53 @@ export function StocksPage() {
               </div>
               <div>
                 <label className="block text-xs text-slate-500 mb-1">Harga Beli Rata-rata</label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={editAvgBuy}
-                  onChange={(e) => setEditAvgBuy(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-                />
+                {editItem.symbol.endsWith('.JK') ? (
+                  <CurrencyInput allowZero value={editAvgBuy} onValueChange={setEditAvgBuy} />
+                ) : (
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={editAvgBuy}
+                    onChange={(e) => setEditAvgBuy(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                  />
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <input
-                type="number"
-                step="any"
-                value={editTargetBuy}
-                onChange={(e) => setEditTargetBuy(e.target.value)}
-                placeholder="Target Beli (Alert)"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-              />
-              <input
-                type="number"
-                step="any"
-                value={editTargetSell}
-                onChange={(e) => setEditTargetSell(e.target.value)}
-                placeholder="Target Jual (Alert)"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-              />
+              {editItem.symbol.endsWith('.JK') ? (
+                <CurrencyInput
+                  value={editTargetBuy}
+                  onValueChange={setEditTargetBuy}
+                  placeholder="Target Beli"
+                />
+              ) : (
+                <input
+                  type="number"
+                  step="any"
+                  value={editTargetBuy}
+                  onChange={(e) => setEditTargetBuy(e.target.value)}
+                  placeholder="Target Beli (Alert)"
+                  className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                />
+              )}
+              {editItem.symbol.endsWith('.JK') ? (
+                <CurrencyInput
+                  value={editTargetSell}
+                  onValueChange={setEditTargetSell}
+                  placeholder="Target Jual"
+                />
+              ) : (
+                <input
+                  type="number"
+                  step="any"
+                  value={editTargetSell}
+                  onChange={(e) => setEditTargetSell(e.target.value)}
+                  placeholder="Target Jual (Alert)"
+                  className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                />
+              )}
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 px-3.5 py-2.5">
               <ToggleSwitch
@@ -1545,6 +1735,23 @@ export function StocksPage() {
           </form>
         )}
       </Modal>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Emiten"
+        message={
+          deleteTarget
+            ? `Hapus ${deleteTarget.symbol} dari daftar pantauan / portofolio?`
+            : ''
+        }
+        loading={deleteMutation.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteMutation.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

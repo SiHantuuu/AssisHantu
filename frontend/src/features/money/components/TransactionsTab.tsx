@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Plus, Receipt, Search, Trash2 } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  FileText,
+  Plus,
+  Receipt,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import {
+  parseDigitalReceiptNote,
+  type DigitalReceiptData,
+} from '@/features/money/digitalReceipt';
 import {
   useCategories,
   useDeleteTransaction,
   useTransactions,
   useWallets,
 } from '@/features/money/hooks/useMoneyCore';
-import { currentMonthYear, formatDateTimeID, formatIDR } from '@/lib/formatters';
+import type { Transaction } from '@/features/money/types';
+import { currentMonthYear, formatDateID, formatDateTimeID, formatIDR } from '@/lib/formatters';
 
 interface TransactionsTabProps {
   onOpenNewTx: () => void;
@@ -22,6 +37,11 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
     initialWalletId ? String(initialWalletId) : '',
   );
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
+  const [viewingReceipt, setViewingReceipt] = useState<{
+    tx: Transaction;
+    receipt: DigitalReceiptData;
+  } | null>(null);
 
   useEffect(() => {
     setWalletFilter(initialWalletId ? String(initialWalletId) : '');
@@ -50,14 +70,14 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari catatan / lokasi..."
+              placeholder="Cari catatan / toko / lokasi..."
               className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="button"
             onClick={onOpenNewTx}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white shrink-0 transition-colors"
           >
             <Plus className="h-4 w-4" />
             Catat
@@ -119,17 +139,19 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
             const walletLabel = isTransfer
               ? `${walletMap.get(tx.wallet_id) ?? '-'} → ${walletMap.get(tx.target_wallet_id ?? 0) ?? '-'}`
               : walletMap.get(tx.wallet_id) ?? '-';
+            const { displayNote, receipt } = parseDigitalReceiptNote(tx.note);
+            const catName = tx.category_id ? catMap.get(tx.category_id) : null;
 
             return (
               <div key={tx.id} className="flex items-center justify-between gap-3 p-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`rounded-xl p-2 ${
+                    className={`rounded-xl p-2 shrink-0 ${
                       isIncome
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                         : isTransfer
-                        ? 'bg-indigo-500/10 text-indigo-500'
-                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                          ? 'bg-indigo-500/10 text-[#2563EB] dark:text-[#60A5FA]'
+                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     {isIncome ? (
@@ -141,11 +163,29 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {tx.note || (tx.category_id ? catMap.get(tx.category_id) : null) || tx.type}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-sm font-medium truncate">
+                        {displayNote || catName || tx.type}
+                      </p>
+                      {catName && displayNote && (
+                        <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[10px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                          {catName}
+                        </span>
+                      )}
+                      {receipt && (
+                        <button
+                          type="button"
+                          onClick={() => setViewingReceipt({ tx, receipt })}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#2563EB]/10 hover:bg-[#2563EB]/20 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                        >
+                          <FileText className="h-3 w-3" />
+                          Lihat Struk Digital ({receipt.items.length} item)
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 truncate mt-0.5">
                       {walletLabel} • {formatDateTimeID(tx.transaction_date)}
+                      {Number(tx.admin_fee) > 0 ? ` • Admin ${formatIDR(tx.admin_fee)}` : ''}
                       {tx.location_name ? ` • ${tx.location_name}` : ''}
                     </p>
                   </div>
@@ -157,8 +197,8 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                       isIncome
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : isTransfer
-                        ? 'text-slate-700 dark:text-zinc-200'
-                        : 'text-rose-600 dark:text-rose-400'
+                          ? 'text-slate-700 dark:text-zinc-200'
+                          : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     <PrivacyBlur>
@@ -168,13 +208,9 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (confirm('Hapus transaksi ini? Saldo dompet akan disesuaikan otomatis.')) {
-                        void deleteTx.mutateAsync(tx.id);
-                      }
-                    }}
+                    onClick={() => setDeleteTarget(tx)}
                     aria-label="Hapus transaksi"
-                    className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
+                    className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -184,6 +220,96 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
           })}
         </div>
       )}
+
+      {/* Digital Receipt Viewer Modal */}
+      <Modal
+        open={viewingReceipt !== null}
+        onClose={() => setViewingReceipt(null)}
+        title="Struk Digital"
+        maxWidthClass="md:max-w-md"
+      >
+        {viewingReceipt && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-4 space-y-3 font-mono text-xs">
+              <div className="text-center border-b border-dashed border-[#D4D4D0] dark:border-[#404040] pb-3">
+                <p className="font-sans text-base font-bold">{viewingReceipt.receipt.merchant}</p>
+                <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97] mt-0.5">
+                  {viewingReceipt.receipt.date
+                    ? formatDateID(viewingReceipt.receipt.date)
+                    : formatDateTimeID(viewingReceipt.tx.transaction_date)}
+                </p>
+              </div>
+
+              <div className="space-y-2 border-b border-dashed border-[#D4D4D0] dark:border-[#404040] pb-3">
+                {viewingReceipt.receipt.items.map((it, idx) => (
+                  <div key={idx} className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-sans font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
+                        {it.name}
+                      </p>
+                      {it.qty > 1 && (
+                        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                          {it.qty} x {formatIDR(Math.round(it.price / it.qty))}
+                        </p>
+                      )}
+                    </div>
+                    <span className="tabular-nums font-semibold shrink-0">
+                      {formatIDR(it.price)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1 tabular-nums">
+                <div className="flex justify-between text-[#5C5C57] dark:text-[#9B9B97]">
+                  <span>Subtotal</span>
+                  <span>{formatIDR(viewingReceipt.receipt.subtotal)}</span>
+                </div>
+                {viewingReceipt.receipt.tax > 0 && (
+                  <div className="flex justify-between text-[#5C5C57] dark:text-[#9B9B97]">
+                    <span>Pajak &amp; Layanan</span>
+                    <span>+{formatIDR(viewingReceipt.receipt.tax)}</span>
+                  </div>
+                )}
+                {viewingReceipt.receipt.discount > 0 && (
+                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                    <span>Diskon</span>
+                    <span>-{formatIDR(viewingReceipt.receipt.discount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-2 border-t border-[#D4D4D0] dark:border-[#404040] font-sans text-sm font-bold">
+                  <span>TOTAL</span>
+                  <span>{formatIDR(viewingReceipt.receipt.total)}</span>
+                </div>
+              </div>
+            </div>
+
+            {viewingReceipt.tx.receipt_image_url && (
+              <a
+                href={viewingReceipt.tx.receipt_image_url}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+              >
+                Lihat Foto Struk Asli →
+              </a>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Transaksi"
+        message="Yakin ingin menghapus transaksi ini? Saldo dompet terkait akan disesuaikan kembali secara otomatis."
+        loading={deleteTx.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteTx.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

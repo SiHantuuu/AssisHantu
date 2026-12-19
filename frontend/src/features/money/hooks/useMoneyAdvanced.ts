@@ -81,9 +81,14 @@ export interface FixedInvestment {
 export interface ReceiptScanResult {
   merchant: string;
   date: string;
+  subtotal?: string;
+  discount?: string;
   total: string;
   tax_and_fee: string;
-  items: Array<{ name: string; price: string }>;
+  category_hint?: string | null;
+  payment_method?: string | null;
+  engine_used?: string | null;
+  items: Array<{ name: string; qty?: number; unit_price?: string | null; price: string }>;
   receipt_image_url: string;
   ocr_status: 'success' | 'failed';
   message: string | null;
@@ -101,7 +106,59 @@ export function useCreateSubscription() {
   return useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       apiFetch<SubscriptionItem>('/subscriptions', { method: 'POST', body: JSON.stringify(payload) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['subscriptions'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['subscriptions'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: number } & Record<string, unknown>) =>
+      apiFetch<SubscriptionItem>(`/subscriptions/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['subscriptions'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function usePaySubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      wallet_id,
+      amount,
+      note,
+      advance_billing_date = true,
+    }: {
+      id: number;
+      wallet_id: number;
+      amount?: number;
+      note?: string;
+      advance_billing_date?: boolean;
+    }) =>
+      apiFetch<SubscriptionItem>(`/subscriptions/${id}/pay`, {
+        method: 'POST',
+        body: JSON.stringify({ wallet_id, amount, note, advance_billing_date }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['subscriptions'] });
+      void qc.invalidateQueries({ queryKey: ['wallets'] });
+      void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['budgets'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
 }
 
@@ -109,7 +166,11 @@ export function useDeleteSubscription() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiFetch<void>(`/subscriptions/${id}`, { method: 'DELETE' }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['subscriptions'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['subscriptions'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
 }
 
@@ -125,7 +186,36 @@ export function useCreateSavingGoal() {
   return useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       apiFetch<SavingGoal>('/saving-goals', { method: 'POST', body: JSON.stringify(payload) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['saving-goals'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['saving-goals'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+}
+
+export function useUpdateSavingGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: number } & Record<string, unknown>) =>
+      apiFetch<SavingGoal>(`/saving-goals/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['saving-goals'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
+  });
+}
+
+export function useDeleteSavingGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<void>(`/saving-goals/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['saving-goals'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
   });
 }
 
@@ -201,22 +291,40 @@ export function useCreateDebt() {
   return useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       apiFetch<DebtItem>('/debts', { method: 'POST', body: JSON.stringify(payload) }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['debts'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['debts'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+    },
   });
 }
 
 export function usePayDebt() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, amount, wallet_id }: { id: number; amount: number; wallet_id: number }) =>
+    mutationFn: ({ id, amount, wallet_id, note }: { id: number; amount: number; wallet_id: number; note?: string }) =>
       apiFetch<DebtItem>(`/debts/${id}/pay`, {
         method: 'POST',
-        body: JSON.stringify({ amount, wallet_id }),
+        body: JSON.stringify({ amount, wallet_id, note }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['debts'] });
       void qc.invalidateQueries({ queryKey: ['wallets'] });
       void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['budgets'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useDeleteDebt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<void>(`/debts/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['debts'] });
+      void qc.invalidateQueries({ queryKey: ['calendar-events'] });
     },
   });
 }

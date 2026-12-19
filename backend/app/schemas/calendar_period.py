@@ -55,6 +55,7 @@ class PeriodCycleCreate(BaseModel):
 
 
 class PeriodCycleUpdate(BaseModel):
+    start_date: date | None = None
     end_date: date | None = None
     flow_intensity: Literal["light", "medium", "heavy"] | None = None
     symptoms: list[str] | None = None

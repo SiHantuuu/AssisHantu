@@ -13,10 +13,13 @@ import { BarChart3 } from 'lucide-react';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { useReportsOverview } from '@/features/money/hooks/useMoneyCore';
-import { formatIDR } from '@/lib/formatters';
+import { formatCompactIDR, formatIDR } from '@/lib/formatters';
+import { useUIStore } from '@/stores/uiStore';
 
 export function ReportsTab() {
   const { data, isLoading, isError, refetch } = useReportsOverview(6);
+  const privacyBlur = useUIStore((s) => s.privacyBlur);
+  const theme = useUIStore((s) => s.theme);
 
   if (isLoading) {
     return (
@@ -39,10 +42,18 @@ export function ReportsTab() {
 
   const barData = data.monthly_cashflow.map((item) => ({
     month: item.month_year,
-    Income: Number(item.income),
-    Expense: Number(item.expense),
+    Pemasukan: Number(item.income),
+    Pengeluaran: Number(item.expense),
     savingsRate: item.savings_rate_percent,
   }));
+
+  const tooltipStyle = {
+    backgroundColor: theme === 'dark' ? '#252525' : '#FFFFFF',
+    borderColor: theme === 'dark' ? '#404040' : '#E9E9E7',
+    borderRadius: '12px',
+    color: theme === 'dark' ? '#ECECEC' : '#1F1F1F',
+    fontSize: '12px',
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -75,7 +86,10 @@ export function ReportsTab() {
                       <Cell key={idx} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(v: number) => formatIDR(v)} />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(v: number) => (privacyBlur ? 'Rp••••••' : formatIDR(v))}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -103,17 +117,24 @@ export function ReportsTab() {
         <div>
           <h3 className="text-base font-semibold">Arus Kas 6 Bulan Terakhir</h3>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Perbandingan Pemasukan vs Pengeluaran
+            Perbandingan Pemasukan vs Pengeluaran (Rupiah)
           </p>
         </div>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={barData}>
+            <BarChart data={barData} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
               <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v: number) => formatIDR(v)} />
-              <Bar dataKey="Income" fill="#10b981" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Expense" fill="#f43f5e" radius={[6, 6, 0, 0]} />
+              <YAxis
+                width={64}
+                tick={{ fontSize: 11 }}
+                tickFormatter={(val: number) => (privacyBlur ? '•••' : formatCompactIDR(val))}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                formatter={(v: number) => (privacyBlur ? 'Rp••••••' : formatIDR(v))}
+              />
+              <Bar dataKey="Pemasukan" fill="#10b981" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Pengeluaran" fill="#f43f5e" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

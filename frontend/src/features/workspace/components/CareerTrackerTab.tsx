@@ -487,7 +487,7 @@ export function CareerTrackerTab() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="Buka link loker"
-                        className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:text-[#60A5FA]"
+                        className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -496,7 +496,7 @@ export function CareerTrackerTab() {
                       type="button"
                       onClick={() => openEditModal(app)}
                       aria-label="Edit lowongan"
-                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:text-[#60A5FA] cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:hover:text-[#60A5FA] cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>

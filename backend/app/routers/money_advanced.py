@@ -26,6 +26,7 @@ from app.schemas.money_advanced import (
     SplitBillCreate,
     SplitBillResponse,
     SubscriptionCreate,
+    SubscriptionPayRequest,
     SubscriptionsListResponse,
     SubscriptionUpdate,
     SubscriptionResponse,
@@ -124,6 +125,16 @@ def update_subscription(
     return sub
 
 
+@router.post("/subscriptions/{sub_id}/pay", response_model=SubscriptionResponse)
+def pay_subscription(
+    sub_id: int,
+    payload: SubscriptionPayRequest,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> Subscription:
+    return svc.pay_subscription(db, current_user.id, sub_id, payload)
+
+
 @router.delete("/subscriptions/{sub_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_subscription(
     sub_id: int,
@@ -176,6 +187,10 @@ def update_saving_goal(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target tidak ditemukan")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(goal, k, v)
+    if goal.current_amount >= goal.target_amount and payload.status is None:
+        goal.status = "achieved"
+    elif goal.current_amount < goal.target_amount and goal.status == "achieved" and payload.status is None:
+        goal.status = "active"
     db.commit()
     db.refresh(goal)
     return _goal_to_response(goal)

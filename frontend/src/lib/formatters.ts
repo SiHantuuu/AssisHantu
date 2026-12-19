@@ -4,6 +4,10 @@ const idrFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 });
 
+const idrPlainFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 0,
+});
+
 const usdFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -15,6 +19,43 @@ export function formatIDR(value: number | string | null | undefined): string {
   const num = typeof value === 'string' ? Number(value) : (value ?? 0);
   if (Number.isNaN(num)) return idrFormatter.format(0);
   return idrFormatter.format(num);
+}
+
+export function formatCompactIDR(value: number | string | null | undefined): string {
+  const num = typeof value === 'string' ? Number(value) : (value ?? 0);
+  if (Number.isNaN(num) || num === 0) return 'Rp0';
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 1_000_000_000) {
+    return `${sign}Rp${(abs / 1_000_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })}M`;
+  }
+  if (abs >= 1_000_000) {
+    return `${sign}Rp${(abs / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })}jt`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}Rp${(abs / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 0 })}rb`;
+  }
+  return formatIDR(num);
+}
+
+export function sanitizeIDRInput(raw: string, allowZero = false): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  const trimmed = digits.replace(/^0+/, '');
+  if (!trimmed) return allowZero ? '0' : '';
+  return trimmed;
+}
+
+export function formatIDRInputDisplay(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const str = String(value);
+  // Handle decimal strings from backend like "150000.00"
+  const integerPart = str.includes('.') ? str.split('.')[0] : str;
+  const digits = integerPart.replace(/\D/g, '');
+  if (!digits) return '';
+  const num = Number(digits);
+  if (Number.isNaN(num)) return '';
+  return idrPlainFormatter.format(num);
 }
 
 export function formatUSD(value: number | string | null | undefined): string {

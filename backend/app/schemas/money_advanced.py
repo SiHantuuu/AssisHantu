@@ -30,6 +30,13 @@ class SubscriptionUpdate(BaseModel):
     reminder_days_before: int | None = Field(default=None, ge=0, le=30)
 
 
+class SubscriptionPayRequest(BaseModel):
+    wallet_id: int
+    amount: Decimal | None = Field(default=None, gt=0)
+    note: str | None = None
+    advance_billing_date: bool = True
+
+
 class SubscriptionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,6 +70,7 @@ class SavingGoalCreate(BaseModel):
 class SavingGoalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
     target_amount: Decimal | None = Field(default=None, gt=0)
+    current_amount: Decimal | None = Field(default=None, ge=0)
     deadline: date | None = None
     status: Literal["active", "achieved", "paused"] | None = None
 
@@ -213,14 +221,21 @@ class FixedInvestmentResponse(BaseModel):
 # --- Receipt OCR ---
 class ReceiptScanItem(BaseModel):
     name: str
+    qty: int = Field(default=1, ge=1)
+    unit_price: Decimal | None = None
     price: Decimal
 
 
 class ReceiptScanResponse(BaseModel):
     merchant: str = ""
     date: str = ""
+    subtotal: Decimal = Decimal("0")
+    discount: Decimal = Decimal("0")
     total: Decimal = Decimal("0")
     tax_and_fee: Decimal = Decimal("0")
+    category_hint: str | None = None
+    payment_method: str | None = None
+    engine_used: str | None = None
     items: list[ReceiptScanItem] = Field(default_factory=list)
     receipt_image_url: str
     ocr_status: Literal["success", "failed"]

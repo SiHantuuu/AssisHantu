@@ -13,9 +13,11 @@ import {
   Trash2,
   Wallet as WalletIcon,
 } from 'lucide-react';
-import { Modal } from '@/components/Modal';
+import { CurrencyInput, SelectField } from '@/components/FormControls';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import { parseDigitalReceiptNote } from '@/features/money/digitalReceipt';
 import {
   useBudgets,
   useCreateWallet,
@@ -23,6 +25,7 @@ import {
   useTransactions,
   useWallets,
 } from '@/features/money/hooks/useMoneyCore';
+import type { Wallet } from '@/features/money/types';
 import { currentMonthYear, formatDateID, formatIDR } from '@/lib/formatters';
 
 export type MoneySubTab =
@@ -61,6 +64,9 @@ export function MoneyOverviewTab({
   const [initialBalance, setInitialBalance] = useState('0');
   const [errMsg, setErrMsg] = useState('');
 
+  const [deleteTarget, setDeleteTarget] = useState<Wallet | null>(null);
+  const [deleteErr, setDeleteErr] = useState('');
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -94,14 +100,14 @@ export function MoneyOverviewTab({
 
   const iconForType = (t: string) => {
     if (t === 'bank') return <Landmark className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />;
-    if (t === 'ewallet') return <Smartphone className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
+    if (t === 'ewallet')
+      return <Smartphone className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
     return <WalletIcon className="h-4 w-4 text-amber-500" />;
   };
 
   const walletNameMap = new Map(data.items.map((w) => [w.id, w.name]));
   const latestFive = (recentTx?.items ?? []).slice(0, 5);
 
-  // Compact monthly budget summary
   const budgetList = budgets ?? [];
   const totalBudgetLimit = budgetList.reduce((acc, b) => acc + Number(b.limit_amount), 0);
   const totalBudgetSpent = budgetList.reduce((acc, b) => acc + Number(b.spent_amount), 0);
@@ -126,7 +132,7 @@ export function MoneyOverviewTab({
           <button
             type="button"
             onClick={onOpenMenu}
-            className="md:hidden inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] active:scale-95 transition-all cursor-pointer shrink-0"
+            className="md:hidden inline-flex items-center gap-1.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] active:scale-95 transition-all shrink-0"
           >
             <LayoutGrid className="h-4 w-4" />
             <span>Menu</span>
@@ -143,9 +149,9 @@ export function MoneyOverviewTab({
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                   period === p
-                    ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                    ? 'bg-white dark:bg-zinc-800 text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
                     : 'text-slate-500 dark:text-zinc-400'
                 }`}
               >
@@ -159,7 +165,7 @@ export function MoneyOverviewTab({
           <button
             type="button"
             onClick={() => onNavigateTab('transactions')}
-            className="rounded-xl bg-emerald-500/10 p-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="rounded-xl bg-emerald-500/10 p-3 text-left active:scale-[0.98] transition-transform"
           >
             <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
               {period === 'monthly' ? 'Pemasukan Bulan Ini' : 'Pemasukan Hari Ini'}
@@ -171,7 +177,7 @@ export function MoneyOverviewTab({
           <button
             type="button"
             onClick={() => onNavigateTab('transactions')}
-            className="rounded-xl bg-rose-500/10 p-3 text-left active:scale-[0.98] transition-transform cursor-pointer"
+            className="rounded-xl bg-rose-500/10 p-3 text-left active:scale-[0.98] transition-transform"
           >
             <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
               {period === 'monthly' ? 'Pengeluaran Bulan Ini' : 'Pengeluaran Hari Ini'}
@@ -182,11 +188,11 @@ export function MoneyOverviewTab({
           </button>
         </div>
 
-          <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={onOpenNewTx}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2.5 text-xs font-semibold text-white active:scale-95 transition-all"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>Transaksi</span>
@@ -194,7 +200,7 @@ export function MoneyOverviewTab({
           <button
             type="button"
             onClick={onOpenScan}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/60 px-3 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/60 px-3 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all"
           >
             <Camera className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
             <span>Scan Struk</span>
@@ -202,7 +208,7 @@ export function MoneyOverviewTab({
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 px-3 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 px-3 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>Dompet</span>
@@ -213,7 +219,7 @@ export function MoneyOverviewTab({
       <button
         type="button"
         onClick={() => onNavigateTab('budgets')}
-        className="w-full text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-2.5 hover:border-indigo-500/40 active:scale-[0.99] transition-all cursor-pointer"
+        className="w-full text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-2.5 hover:border-[#2563EB]/40 active:scale-[0.99] transition-all"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -226,8 +232,8 @@ export function MoneyOverviewTab({
                 budgetStatus === 'overbudget'
                   ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                   : budgetStatus === 'warning'
-                  ? 'bg-amber-500/10 text-amber-500'
-                  : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
               }`}
             >
               {budgetRemaining >= 0 ? 'Sisa ' : 'Lewat '}
@@ -248,8 +254,8 @@ export function MoneyOverviewTab({
                   budgetStatus === 'overbudget'
                     ? 'bg-rose-500'
                     : budgetStatus === 'warning'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500'
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
                 }`}
                 style={{ width: `${Math.min(100, budgetPct)}%` }}
               />
@@ -266,6 +272,12 @@ export function MoneyOverviewTab({
           </>
         )}
       </button>
+
+      {deleteErr && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400">
+          {deleteErr}
+        </div>
+      )}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -308,14 +320,11 @@ export function MoneyOverviewTab({
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm(`Hapus dompet ${w.name}?`)) {
-                        void deleteWallet.mutateAsync(w.id).catch((err: unknown) => {
-                          alert(err instanceof Error ? err.message : 'Gagal menghapus');
-                        });
-                      }
+                      setDeleteErr('');
+                      setDeleteTarget(w);
                     }}
                     aria-label={`Hapus dompet ${w.name}`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0 transition-colors"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -348,7 +357,7 @@ export function MoneyOverviewTab({
             <button
               type="button"
               onClick={() => onNavigateTab('transactions')}
-              className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
             >
               Lihat Semua →
             </button>
@@ -358,6 +367,7 @@ export function MoneyOverviewTab({
               const isIncome = tx.type === 'income';
               const isTransfer = tx.type === 'transfer';
               const wName = walletNameMap.get(tx.wallet_id) ?? 'Dompet';
+              const { displayNote } = parseDigitalReceiptNote(tx.note);
               return (
                 <div key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -366,8 +376,8 @@ export function MoneyOverviewTab({
                         isIncome
                           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                           : isTransfer
-                          ? 'bg-indigo-500/10 text-[#2563EB] dark:text-[#60A5FA]'
-                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                            ? 'bg-indigo-500/10 text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {isIncome ? (
@@ -379,7 +389,7 @@ export function MoneyOverviewTab({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-medium truncate">{tx.note || tx.type}</p>
+                      <p className="text-xs font-medium truncate">{displayNote || tx.type}</p>
                       <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
                         {wName} • {formatDateID(tx.transaction_date)}
                       </p>
@@ -390,8 +400,8 @@ export function MoneyOverviewTab({
                       isIncome
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : isTransfer
-                        ? 'text-slate-700 dark:text-zinc-200'
-                        : 'text-rose-600 dark:text-rose-400'
+                          ? 'text-slate-700 dark:text-zinc-200'
+                          : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     <PrivacyBlur>
@@ -418,7 +428,7 @@ export function MoneyOverviewTab({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="BCA, GoPay, Tunai..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:border-indigo-500"
+              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
 
@@ -426,28 +436,26 @@ export function MoneyOverviewTab({
             <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
               Tipe
             </label>
-            <select
+            <SelectField
               value={type}
               onChange={(e) => setType(e.target.value as 'bank' | 'ewallet' | 'cash')}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:border-indigo-500"
             >
               <option value="bank">Bank</option>
               <option value="ewallet">E-Wallet</option>
               <option value="cash">Tunai (Cash)</option>
-            </select>
+            </SelectField>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
-              Saldo Awal (IDR)
+              Saldo Awal (Rupiah)
             </label>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="0"
+            <CurrencyInput
+              size="lg"
+              allowZero
               value={initialBalance}
-              onChange={(e) => setInitialBalance(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:border-indigo-500"
+              onValueChange={setInitialBalance}
+              quickAmounts={[100_000, 500_000, 1_000_000, 5_000_000]}
             />
           </div>
 
@@ -456,12 +464,34 @@ export function MoneyOverviewTab({
           <button
             type="submit"
             disabled={createWallet.isPending}
-            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full min-h-[44px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors"
           >
             {createWallet.isPending ? 'Menyimpan...' : 'Simpan Dompet'}
           </button>
         </form>
       </Modal>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Dompet"
+        message={
+          deleteTarget
+            ? `Hapus dompet "${deleteTarget.name}"? Dompet yang masih memiliki riwayat transaksi tidak dapat dihapus sebelum transaksinya dibersihkan.`
+            : ''
+        }
+        loading={deleteWallet.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await deleteWallet.mutateAsync(deleteTarget.id);
+            setDeleteTarget(null);
+          } catch (err) {
+            setDeleteErr(err instanceof Error ? err.message : 'Gagal menghapus dompet');
+            setDeleteTarget(null);
+          }
+        }}
+      />
     </div>
   );
 }

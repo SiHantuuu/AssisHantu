@@ -1,14 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { Landmark, Plus, Trash2 } from 'lucide-react';
-import { Modal } from '@/components/Modal';
+import { CurrencyInput, SelectField } from '@/components/FormControls';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import {
   useCreateFixedInvestment,
   useDeleteFixedInvestment,
   useFixedInvestments,
+  type FixedInvestment,
 } from '@/features/money/hooks/useMoneyAdvanced';
 import { formatDateID, formatIDR } from '@/lib/formatters';
+
+const ASSET_LABELS: Record<FixedInvestment['asset_type'], string> = {
+  bond: 'Obligasi / SBN',
+  deposit: 'Deposito',
+  gold: 'Emas',
+  mutual_fund: 'Reksadana',
+};
 
 export function InvestmentsTab() {
   const { data, isLoading, isError, refetch } = useFixedInvestments();
@@ -21,6 +30,7 @@ export function InvestmentsTab() {
   const [principal, setPrincipal] = useState('');
   const [yieldPct, setYieldPct] = useState('6.0');
   const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [deleteTarget, setDeleteTarget] = useState<FixedInvestment | null>(null);
 
   if (isLoading) return <CardSkeleton />;
   if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
@@ -30,8 +40,9 @@ export function InvestmentsTab() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (Number(principal) <= 0) return;
     await createInv.mutateAsync({
-      name,
+      name: name.trim(),
       asset_type: assetType,
       principal_amount: Number(principal),
       annual_yield_percent: Number(yieldPct) || 0,
@@ -45,7 +56,7 @@ export function InvestmentsTab() {
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-6">
           <div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">Total Modal Aset Tetap</p>
             <p className="text-xl font-bold tabular-nums">
@@ -62,7 +73,7 @@ export function InvestmentsTab() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white transition-colors"
         >
           <Plus className="h-4 w-4" />
           Tambah Aset
@@ -82,16 +93,16 @@ export function InvestmentsTab() {
           {data.map((inv) => (
             <div
               key={inv.id}
-              className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 flex items-center justify-between"
+              className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 flex items-center justify-between gap-3"
             >
-              <div>
-                <p className="font-semibold text-sm">{inv.name}</p>
+              <div className="min-w-0">
+                <p className="font-semibold text-sm truncate">{inv.name}</p>
                 <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  {inv.asset_type.toUpperCase()} • {inv.annual_yield_percent}%/thn • Mulai{' '}
-                  {formatDateID(inv.start_date)}
+                  {ASSET_LABELS[inv.asset_type] ?? inv.asset_type.toUpperCase()} •{' '}
+                  {inv.annual_yield_percent}%/thn • Mulai {formatDateID(inv.start_date)}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 shrink-0">
                 <div className="text-right">
                   <p className="font-bold text-sm tabular-nums">
                     <PrivacyBlur>{formatIDR(inv.principal_amount)}</PrivacyBlur>
@@ -102,8 +113,9 @@ export function InvestmentsTab() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => void deleteInv.mutateAsync(inv.id)}
-                  className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
+                  onClick={() => setDeleteTarget(inv)}
+                  aria-label="Hapus aset investasi"
+                  className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -115,64 +127,101 @@ export function InvestmentsTab() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Tambah Aset Pendapatan Tetap">
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="SBR013, Deposito BCA, Antam..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <select
-              value={assetType}
-              onChange={(e) =>
-                setAssetType(e.target.value as 'bond' | 'deposit' | 'gold' | 'mutual_fund')
-              }
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            >
-              <option value="bond">Obligasi / SBN</option>
-              <option value="deposit">Deposito</option>
-              <option value="gold">Emas</option>
-              <option value="mutual_fund">Reksadana</option>
-            </select>
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+              Nama Instrumen
+            </label>
             <input
-              type="date"
+              type="text"
               required
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="SBR013, Deposito BCA, Emas Antam..."
+              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3.5 py-2 text-sm"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              required
-              value={principal}
-              onChange={(e) => setPrincipal(e.target.value)}
-              placeholder="Modal (IDR)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={yieldPct}
-              onChange={(e) => setYieldPct(e.target.value)}
-              placeholder="Return % / thn"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Jenis Aset
+              </label>
+              <SelectField
+                value={assetType}
+                onChange={(e) =>
+                  setAssetType(e.target.value as 'bond' | 'deposit' | 'gold' | 'mutual_fund')
+                }
+              >
+                <option value="bond">Obligasi / SBN</option>
+                <option value="deposit">Deposito</option>
+                <option value="gold">Emas</option>
+                <option value="mutual_fund">Reksadana</option>
+              </SelectField>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Tanggal Mulai
+              </label>
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Modal Pokok (Rupiah)
+              </label>
+              <CurrencyInput
+                required
+                value={principal}
+                onValueChange={setPrincipal}
+                placeholder="5.000.000"
+                quickAmounts={[1_000_000, 5_000_000, 10_000_000]}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+                Imbal Hasil (% / Tahun)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={yieldPct}
+                onChange={(e) => setYieldPct(e.target.value)}
+                placeholder="6.0"
+                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3.5 py-2 text-sm tabular-nums"
+              />
+            </div>
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
+            disabled={createInv.isPending}
+            className="w-full min-h-[44px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors"
           >
-            Simpan Aset
+            {createInv.isPending ? 'Menyimpan...' : 'Simpan Aset'}
           </button>
         </form>
       </Modal>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Aset Investasi"
+        message={
+          deleteTarget ? `Hapus aset "${deleteTarget.name}" dari daftar portofolio tetap?` : ''
+        }
+        loading={deleteInv.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteInv.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }
