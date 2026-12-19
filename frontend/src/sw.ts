@@ -5,11 +5,18 @@ declare let self: ServiceWorkerGlobalScope;
 
 precacheAndRoute(self.__WB_MANIFEST);
 
+interface NotificationActionItem {
+  action: string;
+  title: string;
+}
+
 interface PushPayload {
   title?: string;
   body?: string;
   url?: string;
   tag?: string;
+  actions?: NotificationActionItem[];
+  action_urls?: Record<string, string>;
 }
 
 self.addEventListener('push', (event) => {
@@ -23,20 +30,37 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title ?? 'AssistHantu';
-  const options: NotificationOptions = {
+  const options: NotificationOptions & {
+    actions?: NotificationActionItem[];
+    renotify?: boolean;
+  } = {
     body: payload.body ?? '',
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    icon: '/pwa-192x192.png?v=3',
+    badge: '/pwa-192x192.png?v=3',
     tag: payload.tag ?? 'assisthantu-notif',
-    data: { url: payload.url ?? '/' },
+    renotify: true,
+    data: {
+      url: payload.url ?? '/',
+      action_urls: payload.action_urls ?? {},
+    },
   };
+
+  if (Array.isArray(payload.actions) && payload.actions.length > 0) {
+    options.actions = payload.actions.slice(0, 2);
+  }
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data as { url?: string } | undefined)?.url ?? '/';
+  const notifData = (event.notification.data ?? {}) as {
+    url?: string;
+    action_urls?: Record<string, string>;
+  };
+
+  const targetUrl =
+    (event.action && notifData.action_urls?.[event.action]) || notifData.url || '/';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

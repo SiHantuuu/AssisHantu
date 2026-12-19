@@ -89,7 +89,9 @@ export function CalendarPage() {
   const [searchParams] = useSearchParams();
   const [cursorMonth, setCursorMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [showFinancial, setShowFinancial] = useState(true);
+  const flags = useUIStore((s) => s.featureFlags);
+  const periodEnabled = flags.period_tracker;
+  const [showFinancial, setShowFinancial] = useState(() => flags.money);
   const autoSeededYearsRef = useRef<Set<number>>(new Set());
 
   // Deep-link support from Money (e.g. /calendar?date=2027-01-15)
@@ -302,6 +304,7 @@ export function CalendarPage() {
     label: string | null;
     cellCls: string;
   } => {
+    if (!periodEnabled) return { label: null, cellCls: '' };
     for (const c of cycles) {
       const s = c.start_date;
       const e = c.end_date ?? (todayIso >= s ? todayIso : s);
@@ -479,18 +482,20 @@ export function CalendarPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowFinancial((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-              showFinancial
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                : 'border-slate-200 dark:border-zinc-700 text-[#5C5C57] dark:text-[#9B9B97]'
-            }`}
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            Tagihan Money
-          </button>
+          {flags.money && (
+            <button
+              type="button"
+              onClick={() => setShowFinancial((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                showFinancial
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'border-slate-200 dark:border-zinc-700 text-[#5C5C57] dark:text-[#9B9B97]'
+              }`}
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              Tagihan Money
+            </button>
+          )}
           <button
             type="button"
             disabled={seedHolidays.isPending}
@@ -508,18 +513,20 @@ export function CalendarPage() {
             <Plus className="h-4 w-4" />
             Acara
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
-            }
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition-colors ${
-              openCycle ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-600 hover:bg-rose-700'
-            }`}
-          >
-            {openCycle ? <Check className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
-            {openCycle ? 'Berhenti Haid' : 'Mulai Haid'}
-          </button>
+          {periodEnabled && (
+            <button
+              type="button"
+              onClick={() =>
+                openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
+              }
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition-colors ${
+                openCycle ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-600 hover:bg-rose-700'
+              }`}
+            >
+              {openCycle ? <Check className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
+              {openCycle ? 'Berhenti Haid' : 'Mulai Haid'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -530,52 +537,54 @@ export function CalendarPage() {
       )}
 
       {/* Simple Period Status Banner */}
-      <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500 shrink-0">
-            <Heart className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold">
-              <PrivacyBlur>
-                {openCycle
-                  ? `Sedang Haid (mulai ${formatDateID(openCycle.start_date)})`
-                  : prediction.status_label}
-              </PrivacyBlur>
-            </p>
-            {prediction.has_data && prediction.next_period_start && !openCycle && (
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+      {periodEnabled && (
+        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500 shrink-0">
+              <Heart className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold">
                 <PrivacyBlur>
-                  Estimasi berikutnya: {formatDateID(prediction.next_period_start)} (rata-rata siklus{' '}
-                  {prediction.avg_cycle_length} hari)
+                  {openCycle
+                    ? `Sedang Haid (mulai ${formatDateID(openCycle.start_date)})`
+                    : prediction.status_label}
                 </PrivacyBlur>
               </p>
+              {prediction.has_data && prediction.next_period_start && !openCycle && (
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  <PrivacyBlur>
+                    Estimasi berikutnya: {formatDateID(prediction.next_period_start)} (rata-rata siklus{' '}
+                    {prediction.avg_cycle_length} hari)
+                  </PrivacyBlur>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {openCycle ? (
+              <button
+                type="button"
+                onClick={() => openFinishOrEditCycle(openCycle, true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Berhenti Haid
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openNewPeriodModal}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Mulai Haid
+              </button>
             )}
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          {openCycle ? (
-            <button
-              type="button"
-              onClick={() => openFinishOrEditCycle(openCycle, true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
-            >
-              <Check className="h-3.5 w-3.5" />
-              Berhenti Haid
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={openNewPeriodModal}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Mulai Haid
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Main Calendar Grid */}
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 space-y-4">
@@ -688,12 +697,16 @@ export function CalendarPage() {
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-500" /> Peringatan
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-rose-500/25 border border-rose-500/60" /> Haid / Prediksi
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-teal-500/25" /> Subur / Ovulasi
-          </span>
+          {periodEnabled && (
+            <>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-rose-500/25 border border-rose-500/60" /> Haid / Prediksi
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-teal-500/25" /> Subur / Ovulasi
+              </span>
+            </>
+          )}
         </div>
       </div>
 
@@ -715,20 +728,22 @@ export function CalendarPage() {
               <Plus className="h-3.5 w-3.5" />
               Acara
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
-              }
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                openCycle
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
-              }`}
-            >
-              {openCycle ? <Check className="h-3.5 w-3.5" /> : <Heart className="h-3.5 w-3.5" />}
-              {openCycle ? 'Berhenti Haid' : 'Mulai Haid di Sini'}
-            </button>
+            {periodEnabled && (
+              <button
+                type="button"
+                onClick={() =>
+                  openCycle ? openFinishOrEditCycle(openCycle, true) : openNewPeriodModal()
+                }
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  openCycle
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
+                }`}
+              >
+                {openCycle ? <Check className="h-3.5 w-3.5" /> : <Heart className="h-3.5 w-3.5" />}
+                {openCycle ? 'Berhenti Haid' : 'Mulai Haid di Sini'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -866,7 +881,7 @@ export function CalendarPage() {
       </div>
 
       {/* Simplified Period History */}
-      {cycles.length > 0 && (
+      {periodEnabled && cycles.length > 0 && (
         <div className="space-y-2.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             Riwayat Siklus Haid ({cycles.length})

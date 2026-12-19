@@ -15,6 +15,36 @@ export type QuickActionKey = Exclude<QuickActionType, null>;
 export type FabMode = 'contextual' | 'home_only' | 'hidden';
 export type FabLayout = 'auto' | 'dual' | 'sheet';
 
+export interface FeatureFlags {
+  money: boolean;
+  stocks: boolean;
+  calendar: boolean;
+  workspace: boolean;
+  period_tracker: boolean;
+  career_tracker: boolean;
+  idea_vault: boolean;
+  money_investments: boolean;
+  money_split_debts: boolean;
+  money_goals: boolean;
+  money_subscriptions: boolean;
+}
+
+export type FeatureFlagKey = keyof FeatureFlags;
+
+export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
+  money: true,
+  stocks: true,
+  calendar: true,
+  workspace: true,
+  period_tracker: true,
+  career_tracker: true,
+  idea_vault: true,
+  money_investments: true,
+  money_split_debts: true,
+  money_goals: true,
+  money_subscriptions: true,
+};
+
 interface UIState {
   theme: 'dark' | 'light';
   privacyBlur: boolean;
@@ -25,6 +55,7 @@ interface UIState {
   fabMode: FabMode;
   fabLayout: FabLayout;
   fabActions: QuickActionKey[];
+  featureFlags: FeatureFlags;
   toggleTheme: () => void;
   togglePrivacyBlur: () => void;
   setPinLocked: (locked: boolean) => void;
@@ -34,6 +65,8 @@ interface UIState {
   setFabMode: (mode: FabMode) => void;
   setFabLayout: (layout: FabLayout) => void;
   toggleFabAction: (action: QuickActionKey) => void;
+  setFeatureFlag: (key: FeatureFlagKey, enabled: boolean) => void;
+  setFeatureFlags: (flags: Partial<FeatureFlags>) => void;
 }
 
 function applyThemeToDom(theme: 'dark' | 'light') {
@@ -58,6 +91,7 @@ export const useUIStore = create<UIState>()(
       fabMode: 'contextual',
       fabLayout: 'auto',
       fabActions: ['transaction', 'receipt', 'idea', 'note'],
+      featureFlags: { ...DEFAULT_FEATURE_FLAGS },
       toggleTheme: () =>
         set((state) => {
           const next = state.theme === 'dark' ? 'light' : 'dark';
@@ -76,13 +110,21 @@ export const useUIStore = create<UIState>()(
         set((state) => {
           const exists = state.fabActions.includes(action);
           if (exists && state.fabActions.length <= 1) {
-            return state; // Keep at least 1 action
+            return state;
           }
           const next = exists
             ? state.fabActions.filter((a) => a !== action)
             : [...state.fabActions, action];
           return { fabActions: next };
         }),
+      setFeatureFlag: (key, enabled) =>
+        set((state) => ({
+          featureFlags: { ...state.featureFlags, [key]: enabled },
+        })),
+      setFeatureFlags: (flags) =>
+        set((state) => ({
+          featureFlags: { ...DEFAULT_FEATURE_FLAGS, ...state.featureFlags, ...flags },
+        })),
     }),
     {
       name: 'assisthantu-ui',
@@ -93,9 +135,13 @@ export const useUIStore = create<UIState>()(
         fabMode: state.fabMode,
         fabLayout: state.fabLayout,
         fabActions: state.fabActions,
+        featureFlags: state.featureFlags,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state) applyThemeToDom(state.theme);
+        if (state) {
+          applyThemeToDom(state.theme);
+          state.featureFlags = { ...DEFAULT_FEATURE_FLAGS, ...(state.featureFlags ?? {}) };
+        }
       },
     },
   ),

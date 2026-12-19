@@ -15,7 +15,7 @@ class SubscriptionCreate(BaseModel):
     category_id: int | None = None
     is_active: bool = True
     auto_record_expense: bool = True
-    reminder_days_before: int = Field(default=2, ge=0, le=30)
+    reminder_days_before: int = Field(default=5, ge=0, le=30)
 
 
 class SubscriptionUpdate(BaseModel):

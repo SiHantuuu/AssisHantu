@@ -1350,29 +1350,27 @@ export function WorkspacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const activeQuickAction = useUIStore((s) => s.activeQuickAction);
+  const flags = useUIStore((s) => s.featureFlags);
   const [tab, setTab] = useState<'notes' | 'ideas' | 'career' | 'listings'>(
-    tabParam === 'career'
+    tabParam === 'career' && flags.career_tracker
       ? 'career'
-      : tabParam === 'listings'
+      : tabParam === 'listings' && flags.career_tracker
         ? 'listings'
-        : tabParam === 'ideas'
+        : tabParam === 'ideas' && flags.idea_vault
           ? 'ideas'
           : 'notes',
   );
 
   useEffect(() => {
-    if (
-      tabParam === 'career' ||
-      tabParam === 'listings' ||
-      tabParam === 'ideas' ||
-      tabParam === 'notes'
-    ) {
-      setTab(tabParam);
-    }
-  }, [tabParam]);
+    if (tabParam === 'career' && flags.career_tracker) setTab('career');
+    else if (tabParam === 'listings' && flags.career_tracker) setTab('listings');
+    else if (tabParam === 'ideas' && flags.idea_vault) setTab('ideas');
+    else if (tabParam === 'notes' || !tabParam) setTab('notes');
+    else setTab('notes');
+  }, [tabParam, flags.career_tracker, flags.idea_vault]);
 
   useEffect(() => {
-    if (activeQuickAction === 'idea') {
+    if (activeQuickAction === 'idea' && flags.idea_vault) {
       setTab('ideas');
       setSearchParams({ tab: 'ideas' });
     }
@@ -1380,7 +1378,7 @@ export function WorkspacePage() {
       setTab('notes');
       setSearchParams({});
     }
-  }, [activeQuickAction, setSearchParams]);
+  }, [activeQuickAction, flags.idea_vault, setSearchParams]);
 
   const switchTab = (next: 'notes' | 'ideas' | 'career' | 'listings') => {
     setTab(next);
@@ -1392,7 +1390,9 @@ export function WorkspacePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Workspace</h1>
         <p className="text-sm text-slate-500 dark:text-zinc-400">
-          Catatan Pintar (Tabel, List &amp; Hitung Otomatis), Idea Vault &amp; Career Tracker
+          Catatan Pintar (Tabel, List &amp; Hitung Otomatis)
+          {flags.idea_vault ? ', Idea Vault' : ''}
+          {flags.career_tracker ? ' & Career Tracker' : ''}
         </p>
       </div>
 
@@ -1408,49 +1408,57 @@ export function WorkspacePage() {
         >
           Notes
         </button>
-        <button
-          type="button"
-          onClick={() => switchTab('ideas')}
-          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-            tab === 'ideas'
-              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
-              : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
-          }`}
-        >
-          Idea Vault
-        </button>
-        <button
-          type="button"
-          onClick={() => switchTab('career')}
-          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-            tab === 'career'
-              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
-              : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
-          }`}
-        >
-          Career Tracker
-        </button>
-        <button
-          type="button"
-          onClick={() => switchTab('listings')}
-          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-            tab === 'listings'
-              ? 'bg-emerald-600 text-white'
-              : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
-          }`}
-        >
-          List Loker
-        </button>
+        {flags.idea_vault && (
+          <button
+            type="button"
+            onClick={() => switchTab('ideas')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+              tab === 'ideas'
+                ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+            }`}
+          >
+            Idea Vault
+          </button>
+        )}
+        {flags.career_tracker && (
+          <>
+            <button
+              type="button"
+              onClick={() => switchTab('career')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                tab === 'career'
+                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                  : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+              }`}
+            >
+              Career Tracker
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab('listings')}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                tab === 'listings'
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+              }`}
+            >
+              List Loker
+            </button>
+          </>
+        )}
       </div>
 
       {tab === 'notes' ? (
         <NotesTab />
-      ) : tab === 'ideas' ? (
+      ) : tab === 'ideas' && flags.idea_vault ? (
         <IdeasTab />
-      ) : tab === 'listings' ? (
+      ) : tab === 'listings' && flags.career_tracker ? (
         <JobListingsTab onMovedToTracker={() => switchTab('career')} />
-      ) : (
+      ) : tab === 'career' && flags.career_tracker ? (
         <CareerTrackerTab />
+      ) : (
+        <NotesTab />
       )}
     </div>
   );

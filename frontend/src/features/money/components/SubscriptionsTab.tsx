@@ -37,6 +37,7 @@ export function SubscriptionsTab() {
   const [cycle, setCycle] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
   const [nextDate, setNextDate] = useState(new Date().toISOString().slice(0, 10));
   const [walletId, setWalletId] = useState('');
+  const [reminderDays, setReminderDays] = useState('5');
   const [autoRecord, setAutoRecord] = useState(true);
 
   const [payTarget, setPayTarget] = useState<SubscriptionItem | null>(null);
@@ -57,6 +58,7 @@ export function SubscriptionsTab() {
     setCycle('monthly');
     setNextDate(new Date().toISOString().slice(0, 10));
     setWalletId(wallets[0] ? String(wallets[0].id) : '');
+    setReminderDays('5');
     setAutoRecord(true);
     setOpen(true);
   };
@@ -68,6 +70,7 @@ export function SubscriptionsTab() {
     setCycle(sub.billing_cycle);
     setNextDate(sub.next_billing_date);
     setWalletId(sub.wallet_id ? String(sub.wallet_id) : '');
+    setReminderDays(String(sub.reminder_days_before ?? 5));
     setAutoRecord(sub.auto_record_expense);
     setOpen(true);
   };
@@ -81,6 +84,7 @@ export function SubscriptionsTab() {
       billing_cycle: cycle,
       next_billing_date: nextDate,
       wallet_id: walletId ? Number(walletId) : null,
+      reminder_days_before: Math.max(0, Math.min(30, Number(reminderDays) || 5)),
       auto_record_expense: autoRecord,
     };
     if (editingSub) {
@@ -140,17 +144,22 @@ export function SubscriptionsTab() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {data.items.map((sub) => (
+          {data.items.map((sub) => {
+            const linkedWallet = wallets.find((w) => w.id === sub.wallet_id);
+            return (
             <div
               key={sub.id}
               className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-semibold text-sm truncate">{sub.name}</p>
                     <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-2 py-0.5 text-[10px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
                       {CYCLE_LABEL[sub.billing_cycle] ?? sub.billing_cycle}
+                    </span>
+                    <span className="rounded-md bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                      Pengingat H-{sub.reminder_days_before ?? 5}
                     </span>
                   </div>
                   <Link
@@ -160,6 +169,11 @@ export function SubscriptionsTab() {
                     <CalendarDays className="h-3.5 w-3.5" />
                     Tagih berikutnya: {formatDateID(sub.next_billing_date)} →
                   </Link>
+                  {linkedWallet && (
+                    <p className="mt-0.5 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                      Sumber saldo: <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">{linkedWallet.name}</span>
+                    </p>
+                  )}
                 </div>
 
                 <span className="font-bold text-sm tabular-nums shrink-0">
@@ -207,7 +221,8 @@ export function SubscriptionsTab() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -273,7 +288,7 @@ export function SubscriptionsTab() {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
-                Dompet Default
+                Dompet Sumber (mis. GoPay/BCA)
               </label>
               <SelectField value={walletId} onChange={(e) => setWalletId(e.target.value)}>
                 <option value="">Dompet (Opsional)</option>
@@ -284,6 +299,22 @@ export function SubscriptionsTab() {
                 ))}
               </SelectField>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1">
+              Pengingat Isi Saldo Sebelum Jatuh Tempo
+            </label>
+            <SelectField value={reminderDays} onChange={(e) => setReminderDays(e.target.value)}>
+              {[1, 2, 3, 5, 7, 10, 14].map((d) => (
+                <option key={d} value={d}>
+                  H-{d} ({d} hari sebelumnya)
+                </option>
+              ))}
+            </SelectField>
+            <p className="mt-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+              Jika dompet sumber dipilih, notifikasi otomatis mengecek kecukupan saldo Anda.
+            </p>
           </div>
 
           {walletId && (

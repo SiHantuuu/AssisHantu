@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
@@ -15,32 +16,40 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { useUIStore, type QuickActionKey } from '@/stores/uiStore';
+import { apiFetch } from '@/api/client';
+import {
+  useUIStore,
+  type FeatureFlags,
+  type QuickActionKey,
+} from '@/stores/uiStore';
 import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
 import { PinLockModal } from '@/components/PinLockModal';
 
-const NAV_GROUPS = [
+type NavModuleKey = 'home' | 'money' | 'stocks' | 'calendar' | 'workspace';
+
+const NAV_GROUPS: Array<{
+  label: string;
+  items: Array<{ to: string; label: string; icon: typeof Home; moduleKey: NavModuleKey }>;
+}> = [
   {
     label: 'Ringkasan',
-    items: [{ to: '/', label: 'Home', icon: Home }],
+    items: [{ to: '/', label: 'Home', icon: Home, moduleKey: 'home' }],
   },
   {
     label: 'Keuangan',
     items: [
-      { to: '/money', label: 'Money', icon: Wallet },
-      { to: '/stocks', label: 'Stocks', icon: TrendingUp },
+      { to: '/money', label: 'Money', icon: Wallet, moduleKey: 'money' },
+      { to: '/stocks', label: 'Stocks', icon: TrendingUp, moduleKey: 'stocks' },
     ],
   },
   {
     label: 'Produktivitas',
     items: [
-      { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-      { to: '/workspace', label: 'Workspace', icon: FolderKanban },
+      { to: '/calendar', label: 'Calendar', icon: CalendarDays, moduleKey: 'calendar' },
+      { to: '/workspace', label: 'Workspace', icon: FolderKanban, moduleKey: 'workspace' },
     ],
   },
 ];
-
-const MOBILE_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -57,18 +66,67 @@ export function Layout({ children }: { children: ReactNode }) {
   const fabMode = useUIStore((s) => s.fabMode);
   const fabLayout = useUIStore((s) => s.fabLayout);
   const fabActions = useUIStore((s) => s.fabActions);
+  const featureFlags = useUIStore((s) => s.featureFlags);
+  const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
+
+  // Sync user's custom feature flags from backend settings across devices
+  const { data: serverSettings } = useQuery({
+    queryKey: ['app-settings'],
+    queryFn: () =>
+      apiFetch<{ feature_flags?: Partial<FeatureFlags> }>('/settings'),
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    if (serverSettings?.feature_flags) {
+      setFeatureFlags(serverSettings.feature_flags);
+    }
+  }, [serverSettings, setFeatureFlags]);
+
+  const isModuleEnabled = (key: NavModuleKey) => {
+    if (key === 'home') return true;
+    return featureFlags[key];
+  };
+
+  const visibleNavGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => isModuleEnabled(item.moduleKey)),
+  })).filter((g) => g.items.length > 0);
+
+  const visibleMobileNavItems = visibleNavGroups.flatMap((g) => g.items);
+
+  const isQuickActionAllowed = (key: QuickActionKey): boolean => {
+    if (key === 'transaction' || key === 'receipt') return featureFlags.money;
+    if (key === 'split') return featureFlags.money && featureFlags.money_split_debts;
+    if (key === 'stock_add') return featureFlags.stocks;
+    if (key === 'event_add') return featureFlags.calendar;
+    if (key === 'period_add') return featureFlags.calendar && featureFlags.period_tracker;
+    if (key === 'idea') return featureFlags.workspace && featureFlags.idea_vault;
+    if (key === 'note') return featureFlags.workspace;
+    return true;
+  };
+
+  const allowedFabActions = fabActions.filter(isQuickActionAllowed);
 
   const getEffectiveMobileActions = (): QuickActionKey[] => {
     if (fabMode === 'hidden') return [];
     if (fabMode === 'home_only') {
-      return location.pathname === '/' ? fabActions : [];
+      return location.pathname === '/' ? allowedFabActions : [];
     }
-    if (location.pathname.startsWith('/money')) return ['transaction', 'receipt', 'split'];
-    if (location.pathname.startsWith('/stocks')) return ['stock_add'];
-    if (location.pathname.startsWith('/calendar')) return ['event_add', 'period_add'];
-    if (location.pathname.startsWith('/workspace')) return ['note', 'idea'];
+    if (location.pathname.startsWith('/money')) {
+      return (['transaction', 'receipt', 'split'] as QuickActionKey[]).filter(isQuickActionAllowed);
+    }
+    if (location.pathname.startsWith('/stocks')) {
+      return (['stock_add'] as QuickActionKey[]).filter(isQuickActionAllowed);
+    }
+    if (location.pathname.startsWith('/calendar')) {
+      return (['event_add', 'period_add'] as QuickActionKey[]).filter(isQuickActionAllowed);
+    }
+    if (location.pathname.startsWith('/workspace')) {
+      return (['note', 'idea'] as QuickActionKey[]).filter(isQuickActionAllowed);
+    }
     if (location.pathname.startsWith('/settings')) return [];
-    return fabActions;
+    return allowedFabActions;
   };
 
   const mobileActions = getEffectiveMobileActions();
@@ -129,7 +187,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
 
           <nav className="space-y-4">
-            {NAV_GROUPS.map((group) => (
+            {visibleNavGroups.map((group) => (
               <div key={group.label} className="space-y-1">
                 {!sidebarCollapsed && (
                   <p className="px-2.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
@@ -357,8 +415,13 @@ export function Layout({ children }: { children: ReactNode }) {
         aria-label="Navigasi bawah"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] pb-safe px-2"
       >
-        <div className="grid grid-cols-5">
-          {MOBILE_NAV_ITEMS.map((item) => {
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(1, visibleMobileNavItems.length)}, minmax(0, 1fr))`,
+          }}
+        >
+          {visibleMobileNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -391,7 +454,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <QuickActionSheet actions={mobileActions.length > 0 ? mobileActions : fabActions} />
+      <QuickActionSheet
+        actions={mobileActions.length > 0 ? mobileActions : allowedFabActions}
+      />
       <PinLockModal />
     </div>
   );

@@ -17,6 +17,8 @@ def send_push_to_user(
     body: str,
     url: str = "/",
     tag: str = "assisthantu-notif",
+    actions: list[dict[str, str]] | None = None,
+    action_urls: dict[str, str] | None = None,
 ) -> int:
     """Send Web Push notification to all registered devices for a specific user; auto-prune 404/410 endpoints."""
     settings = get_settings()
@@ -34,7 +36,18 @@ def send_push_to_user(
         else settings.VAPID_CLAIM_EMAIL
     )
 
-    payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag})
+    payload_dict: dict[str, object] = {
+        "title": title,
+        "body": body,
+        "url": url,
+        "tag": tag,
+    }
+    if actions:
+        payload_dict["actions"] = actions
+    if action_urls:
+        payload_dict["action_urls"] = action_urls
+
+    payload = json.dumps(payload_dict)
     sent = 0
 
     for sub in subs:

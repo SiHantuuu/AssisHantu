@@ -47,13 +47,25 @@ const VALID_TABS = new Set<string>(TABS.map((t) => t.id));
 
 export function MoneyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const flags = useUIStore((s) => s.featureFlags);
   const tabParam = searchParams.get('tab') ?? 'overview';
+  const actionParam = searchParams.get('action');
   const walletParam = searchParams.get('wallet');
   const initialWalletId = walletParam ? Number(walletParam) : undefined;
 
-  const activeTab: MoneySubTab = VALID_TABS.has(tabParam)
-    ? (tabParam as MoneySubTab)
-    : 'overview';
+  const visibleTabs = TABS.filter((t) => {
+    if (t.id === 'split') return flags.money_split_debts;
+    if (t.id === 'subscriptions') return flags.money_subscriptions;
+    if (t.id === 'goals') return flags.money_goals;
+    if (t.id === 'investments') return flags.money_investments;
+    return true;
+  });
+  const visibleTabIds = new Set<string>(visibleTabs.map((t) => t.id));
+
+  const activeTab: MoneySubTab =
+    VALID_TABS.has(tabParam) && visibleTabIds.has(tabParam)
+      ? (tabParam as MoneySubTab)
+      : 'overview';
 
   const setActiveTab = (tab: MoneySubTab, walletId?: number) => {
     if (tab === 'overview') {
@@ -87,6 +99,20 @@ export function MoneyPage() {
 
   const activeQuickAction = useUIStore((s) => s.activeQuickAction);
   const openQuickAction = useUIStore((s) => s.openQuickAction);
+
+  useEffect(() => {
+    if (actionParam === 'transaction') {
+      setTxModalOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('action');
+      setSearchParams(next, { replace: true });
+    } else if (actionParam === 'receipt') {
+      setScanModalOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('action');
+      setSearchParams(next, { replace: true });
+    }
+  }, [actionParam, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (activeQuickAction === 'transaction') {
@@ -133,7 +159,7 @@ export function MoneyPage() {
       </div>
 
       <div className="hidden md:flex flex-wrap gap-1.5">
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -216,7 +242,7 @@ export function MoneyPage() {
         title="Menu Keuangan"
       >
         <div className="grid grid-cols-1 gap-2">
-          {TABS.map((t) => {
+          {visibleTabs.map((t) => {
             const isSelected = activeTab === t.id;
             const Icon = t.icon;
             return (
