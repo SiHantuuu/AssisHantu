@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, Lock, LogOut, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { Bell, Check, Lock, LogOut, Moon, Plus, SlidersHorizontal, Sun } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
@@ -128,14 +128,16 @@ export function SettingsPage() {
           <img
             src={photoUrl}
             alt={displayName || username || 'Avatar'}
-            className="h-11 w-11 rounded-full object-cover border border-slate-200 dark:border-zinc-700"
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-full object-cover border border-[#E9E9E7] dark:border-[#2F2F2F]"
           />
         )}
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
             Akun aktif:{' '}
-            <span className="font-medium text-slate-900 dark:text-zinc-100">
+            <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
               {displayName || username}
             </span>
             {email ? ` (${email})` : ''}
@@ -143,37 +145,39 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Appearance */}
-      <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-        <h2 className="text-base font-semibold">Tampilan</h2>
-        <div className="flex items-center justify-between">
+      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
+        <h2 className="text-sm font-semibold">Tampilan</h2>
+        <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium">Tema Aplikasi</p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Mode gelap sebagai standar untuk kenyamanan mata
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+              Pilih tema terang atau gelap sesuai kenyamanan mata
             </p>
           </div>
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-zinc-700 px-3.5 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+            className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-sm font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
             {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
           </button>
         </div>
       </section>
 
-      {/* Custom Floating Button (Aksi Cepat) */}
-      <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-indigo-500" />
-          <h2 className="text-base font-semibold">Custom Floating Button (Mobile)</h2>
+          <SlidersHorizontal className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">Tombol Aksi Cepat Mobile</h2>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-            Kemunculan Tombol Melayang (+)
+          <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+            Kemunculan Tombol Melayang
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {(
@@ -186,11 +190,12 @@ export function SettingsPage() {
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={fabMode === opt.id}
                 onClick={() => setFabMode(opt.id)}
-                className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                   fabMode === opt.id
-                    ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
-                    : 'border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
                 }`}
               >
                 {opt.label}
@@ -200,17 +205,17 @@ export function SettingsPage() {
         </div>
 
         {fabMode === 'contextual' && (
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
             Tiap halaman otomatis menyesuaikan: <strong>Money</strong> (Transaksi, Struk, Split),{' '}
-            <strong>Stocks</strong> (Tambah Emiten), <strong>Calendar</strong> (Acara &amp; Siklus),{' '}
-            <strong>Workspace</strong> (Note &amp; Ide), dan <strong>Home</strong> memakai aksi pilihan di bawah.
+            <strong>Stocks</strong> (Tambah Emiten), <strong>Calendar</strong> (Acara dan Siklus),{' '}
+            <strong>Workspace</strong> (Note dan Ide), dan <strong>Home</strong> memakai aksi pilihan di bawah.
           </p>
         )}
 
         {fabMode !== 'hidden' && (
           <>
             <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
                 Aksi Cepat Pilihan (1 aksi = 1-tap langsung)
               </p>
               <div className="flex flex-wrap gap-2">
@@ -228,15 +233,20 @@ export function SettingsPage() {
                     <button
                       key={act.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => toggleFabAction(act.id)}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                      className={`min-h-[44px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/40'
-                          : 'border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'
+                          ? 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/40 dark:border-[#60A5FA]/40'
+                          : 'border border-[#E9E9E7] dark:border-[#2F2F2F] text-[#5C5C57] dark:text-[#9B9B97]'
                       }`}
                     >
-                      {active ? '✓ ' : '+ '}
-                      {act.label}
+                      {active ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{act.label}</span>
                     </button>
                   );
                 })}
@@ -245,7 +255,7 @@ export function SettingsPage() {
 
             {fabActions.length === 2 && (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
                   Gaya Saat 2 Aksi Dipilih
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -254,20 +264,24 @@ export function SettingsPage() {
                       { id: 'auto', label: '2 Tombol Cepat' },
                       { id: 'sheet', label: '1 Tombol (Pop-up)' },
                     ] as Array<{ id: FabLayout; label: string }>
-                  ).map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setFabLayout(g.id)}
-                      className={`rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${
-                        fabLayout === g.id || (g.id === 'auto' && fabLayout === 'dual')
-                          ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
-                          : 'border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
+                  ).map((g) => {
+                    const isSelected = fabLayout === g.id || (g.id === 'auto' && fabLayout === 'dual');
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setFabLayout(g.id)}
+                        className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold ${
+                          isSelected
+                            ? 'bg-[#2563EB] text-white'
+                            : 'border border-[#E9E9E7] dark:border-[#2F2F2F] text-[#5C5C57] dark:text-[#9B9B97]'
+                        }`}
+                      >
+                        {g.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -275,18 +289,17 @@ export function SettingsPage() {
         )}
       </section>
 
-      {/* PIN Security */}
-      <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-indigo-500" />
-            <h2 className="text-base font-semibold">Kunci PIN Opsional</h2>
+            <Lock className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold">Kunci PIN Opsional</h2>
           </div>
           {hasPin && (
             <button
               type="button"
               onClick={() => setPinLocked(true)}
-              className="rounded-xl bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-500 hover:bg-indigo-500/20 cursor-pointer"
+              className="min-h-[44px] md:min-h-[34px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
             >
               Kunci Sekarang
             </button>
@@ -295,36 +308,62 @@ export function SettingsPage() {
 
         <form onSubmit={(e) => void handleSavePin(e, false)} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="password"
-              inputMode="numeric"
-              pattern="\d{4,6}"
-              maxLength={6}
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-              placeholder="PIN baru (4–6 digit)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
-            />
-            {!isGoogleUser && (
+            <div>
+              <label
+                htmlFor="settings-pin"
+                className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+              >
+                PIN Baru (4-6 digit)
+              </label>
               <input
+                id="settings-pin"
                 type="password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Konfirmasi password akun"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
+                inputMode="numeric"
+                pattern="\d{4,6}"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                placeholder="Contoh: 123456"
+                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
+            </div>
+            {!isGoogleUser && (
+              <div>
+                <label
+                  htmlFor="settings-password"
+                  className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+                >
+                  Password Akun Saat Ini
+                </label>
+                <input
+                  id="settings-password"
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Konfirmasi password akun"
+                  className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                />
+              </div>
             )}
           </div>
 
-          {pinMsg && <p className="text-xs text-emerald-500">{pinMsg}</p>}
-          {pinErr && <p className="text-xs text-rose-500">{pinErr}</p>}
+          {pinMsg && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              {pinMsg}
+            </p>
+          )}
+          {pinErr && (
+            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              {pinErr}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={savingPin || pin.length < 4}
-              className="rounded-xl bg-indigo-600 dark:bg-indigo-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 cursor-pointer"
+              className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white disabled:opacity-40 transition-colors"
             >
               {hasPin ? 'Ubah PIN' : 'Aktifkan PIN'}
             </button>
@@ -333,7 +372,7 @@ export function SettingsPage() {
                 type="button"
                 disabled={savingPin || (!isGoogleUser && !currentPassword)}
                 onClick={(e) => void handleSavePin(e, true)}
-                className="rounded-xl border border-rose-500/30 px-4 py-2 text-sm font-medium text-rose-500 disabled:opacity-40 cursor-pointer"
+                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 disabled:opacity-40"
               >
                 Nonaktifkan PIN
               </button>
@@ -342,37 +381,40 @@ export function SettingsPage() {
         </form>
       </section>
 
-      {/* Web Push */}
-      <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
+      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-indigo-500" />
-          <h2 className="text-base font-semibold">Notifikasi Web Push (iPhone & Desktop)</h2>
+          <Bell className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">Notifikasi Web Push (iPhone dan Desktop)</h2>
         </div>
 
         {isIOS && !isStandalone ? (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-500">
-            Di iPhone, ketuk ikon <strong>Share → Add to Home Screen</strong> terlebih dahulu lalu
-            buka aplikasi dari Home Screen untuk mengaktifkan Web Push.
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 p-3 text-xs text-amber-800 dark:text-amber-300">
+            Di iPhone, ketuk ikon <strong>Share</strong> lalu pilih{' '}
+            <strong>Add to Home Screen</strong> terlebih dahulu, kemudian buka aplikasi dari Home Screen untuk mengaktifkan Web Push.
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void handleEnablePush()}
-              className="rounded-xl bg-indigo-600 dark:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors"
             >
               Aktifkan Notifikasi Push
             </button>
             <button
               type="button"
               onClick={() => void handleTestPush()}
-              className="rounded-xl border border-slate-200 dark:border-zinc-700 px-4 py-2 text-xs font-medium cursor-pointer"
+              className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-4 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
             >
               Kirim Uji Notifikasi
             </button>
           </div>
         )}
-        {pushStatus && <p className="text-xs text-slate-500 dark:text-zinc-400">{pushStatus}</p>}
+        {pushStatus && (
+          <p role="status" className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+            {pushStatus}
+          </p>
+        )}
       </section>
 
       <button
@@ -381,9 +423,9 @@ export function SettingsPage() {
           void signOutFirebase().catch(() => undefined);
           logout();
         }}
-        className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 px-4 py-2.5 text-sm font-medium text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+        className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
       >
-        <LogOut className="h-4 w-4" />
+        <LogOut className="h-4 w-4" aria-hidden="true" />
         Keluar dari Akun
       </button>
     </div>

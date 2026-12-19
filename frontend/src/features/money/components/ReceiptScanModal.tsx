@@ -61,7 +61,7 @@ export function ReceiptScanModal({
               value={merchant}
               onChange={(e) => setMerchant(e.target.value)}
               placeholder="Nama Toko / Merchant"
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="number"
@@ -69,7 +69,7 @@ export function ReceiptScanModal({
               value={total}
               onChange={(e) => setTotal(e.target.value)}
               placeholder="Total Belanja (IDR)"
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm tabular-nums outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
 
             <button
@@ -83,7 +83,7 @@ export function ReceiptScanModal({
                 setResult(null);
                 onClose();
               }}
-              className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Lanjut ke Form Transaksi
             </button>

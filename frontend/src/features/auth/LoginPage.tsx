@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { LockKeyhole } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import {
   consumeGoogleRedirectToken,
@@ -106,70 +105,82 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950 p-4 overflow-hidden">
-      <div className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-indigo-500/15 blur-3xl" />
-      <div className="relative w-full max-w-sm rounded-3xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xl p-7 shadow-2xl space-y-6">
+    <main className="min-h-screen flex items-center justify-center bg-[#FFFFFF] dark:bg-[#191919] px-4 py-8">
+      <div className="w-full max-w-sm rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-7 space-y-6">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 text-indigo-500 ring-1 ring-indigo-500/20">
-            <LockKeyhole className="h-6 w-6" />
-          </div>
-          <h1 className="text-xl font-bold tracking-tight">AssistHantu</h1>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">
-            Masuk ke asisten pribadi Anda
+          <img
+            src="/pwa-192x192.png?v=3"
+            alt="Logo AssistHantu"
+            width={44}
+            height={44}
+            fetchPriority="high"
+            className="mx-auto h-11 w-11 rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] object-cover"
+          />
+          <h1 className="text-xl font-semibold tracking-tight">AssistHantu</h1>
+          <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
+            Masuk ke ruang kerja pribadi Anda
           </p>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1.5">
+            <label
+              htmlFor="login-username"
+              className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1.5"
+            >
               Username
             </label>
             <input
+              id="login-username"
               type="text"
               required
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
-              placeholder="owner"
+              className="w-full min-h-[44px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              placeholder="Masukkan username"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-zinc-400 mb-1.5">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1.5"
+            >
               Password
             </label>
             <input
+              id="login-password"
               type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
-              placeholder="••••••••"
+              className="w-full min-h-[44px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              placeholder="Masukkan password"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
           >
             {loading ? 'Memverifikasi...' : 'Masuk'}
           </button>
         </form>
 
-        <div className="relative flex items-center py-1">
-          <div className="flex-grow border-t border-slate-200 dark:border-zinc-800" />
-          <span className="mx-3 shrink text-xs text-slate-400 dark:text-zinc-500">atau</span>
-          <div className="flex-grow border-t border-slate-200 dark:border-zinc-800" />
+        <div className="relative flex items-center py-0.5">
+          <div className="flex-grow border-t border-[#E9E9E7] dark:border-[#2F2F2F]" />
+          <span className="mx-3 shrink text-xs text-[#5C5C57] dark:text-[#9B9B97]">atau</span>
+          <div className="flex-grow border-t border-[#E9E9E7] dark:border-[#2F2F2F]" />
         </div>
 
         <button
           type="button"
           disabled={loading}
           onClick={() => void handleGoogleLogin()}
-          className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 py-2.5 px-4 text-sm font-semibold text-slate-800 dark:text-zinc-100 hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] py-2.5 px-4 text-sm font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -193,11 +204,14 @@ export function LoginPage() {
         </button>
 
         {error && (
-          <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+          <p
+            role="alert"
+            className="rounded-lg border border-rose-600/30 dark:border-rose-400/30 bg-rose-50 dark:bg-rose-950/20 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300"
+          >
             {error}
           </p>
         )}
       </div>
-    </div>
+    </main>
   );
 }

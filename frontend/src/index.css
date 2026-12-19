@@ -7,10 +7,28 @@
   --sab: env(safe-area-inset-bottom);
   --sal: env(safe-area-inset-left);
   --sar: env(safe-area-inset-right);
+  --bg-canvas: #ffffff;
+  --bg-surface: #f7f7f5;
+  --bg-elevated: #ffffff;
+  --border-subtle: #e9e9e7;
+  --border-strong: #d4d4d0;
+  --text-primary: #1f1f1f;
+  --text-secondary: #5c5c57;
+  --accent: #2563eb;
+  --accent-text: #2563eb;
   color-scheme: light;
 }
 
 html.dark {
+  --bg-canvas: #191919;
+  --bg-surface: #202020;
+  --bg-elevated: #252525;
+  --border-subtle: #2f2f2f;
+  --border-strong: #404040;
+  --text-primary: #ececec;
+  --text-secondary: #9b9b97;
+  --accent: #2563eb;
+  --accent-text: #60a5fa;
   color-scheme: dark;
 }
 
@@ -20,10 +38,45 @@ html {
 }
 
 body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   overscroll-behavior-y: contain;
 }
 
-/* Subtle custom scrollbar */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -32,11 +85,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(92, 92, 87, 0.25);
   border-radius: 9999px;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.4);
+  background: rgba(155, 155, 151, 0.3);
 }
 
 .pt-safe {
@@ -59,7 +112,7 @@ html.dark ::-webkit-scrollbar-thumb {
 @keyframes ios-sheet-up {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -70,22 +123,42 @@ html.dark ::-webkit-scrollbar-thumb {
 @keyframes ios-view-enter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-ios-fade {
-  animation: ios-fade-in 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: ios-fade-in 180ms ease-out both;
 }
 
 .animate-ios-sheet {
-  animation: ios-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: ios-sheet-up 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 .animate-ios-view {
-  animation: ios-view-enter 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: ios-view-enter 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-ios-fade,
+  .animate-ios-sheet,
+  .animate-ios-view,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

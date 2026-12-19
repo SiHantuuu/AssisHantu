@@ -144,7 +144,7 @@ export function TransactionModal({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="50000"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-base font-semibold tabular-nums outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-base font-semibold tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
         </div>
 
@@ -218,7 +218,7 @@ export function TransactionModal({
               min="0"
               value={adminFee}
               onChange={(e) => setAdminFee(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm tabular-nums outline-none focus:border-indigo-500"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
         )}
@@ -242,7 +242,7 @@ export function TransactionModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Kopi, makan siang, dll..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
         </div>
 
@@ -252,7 +252,7 @@ export function TransactionModal({
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
             placeholder="Lokasi (opsional)"
-            className="flex-1 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
+            className="flex-1 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <button
             type="button"
@@ -269,7 +269,7 @@ export function TransactionModal({
         <button
           type="submit"
           disabled={createTx.isPending}
-          className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50 hover:bg-indigo-500 cursor-pointer"
+          className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white disabled:opacity-50 hover:bg-indigo-500 cursor-pointer"
         >
           {createTx.isPending ? 'Menyimpan...' : 'Simpan Transaksi'}
         </button>

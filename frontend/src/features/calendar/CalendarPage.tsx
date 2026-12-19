@@ -300,7 +300,7 @@ export function CalendarPage() {
   const sourceBadge = (source: CalendarEvent['source']) => {
     if (source === 'holiday') return { label: 'Libur Nasional', cls: 'bg-rose-500/15 text-rose-500' };
     if (source === 'observance') return { label: 'Peringatan', cls: 'bg-amber-500/15 text-amber-500' };
-    return { label: 'Acara', cls: 'bg-indigo-500/15 text-indigo-500' };
+    return { label: 'Acara', cls: 'bg-indigo-500/15 text-[#2563EB] dark:text-[#60A5FA]' };
   };
 
   return (
@@ -325,7 +325,7 @@ export function CalendarPage() {
           <button
             type="button"
             onClick={openEventModalForSelected}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Acara
@@ -349,7 +349,6 @@ export function CalendarPage() {
         </div>
       )}
 
-      {/* Period Status Summary Strip */}
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
@@ -371,7 +370,6 @@ export function CalendarPage() {
         </div>
       </div>
 
-      {/* Unified Mobile-style Calendar Grid */}
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
@@ -402,19 +400,17 @@ export function CalendarPage() {
           </button>
         </div>
 
-        {/* Weekday Headers */}
         <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide">
           {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((dayName, idx) => (
             <div
               key={dayName}
-              className={`py-1 ${idx === 0 ? 'text-rose-500' : 'text-slate-400 dark:text-zinc-500'}`}
+              className={`py-1 ${idx === 0 ? 'text-rose-500' : 'text-[#5C5C57] dark:text-[#9B9B97]'}`}
             >
               {dayName}
             </div>
           ))}
         </div>
 
-        {/* Days Grid */}
         <div className="grid grid-cols-7 gap-1 text-center">
           {Array.from({ length: leadingEmpty }).map((_, idx) => (
             <div key={`empty-${idx}`} className="h-11 sm:h-12" />
@@ -437,7 +433,7 @@ export function CalendarPage() {
                 onClick={() => setSelectedDate(d)}
                 className={`h-11 sm:h-12 flex flex-col items-center justify-center rounded-xl transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm'
+                    ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm'
                     : periodInfo.cellCls
                       ? periodInfo.cellCls
                       : isToday
@@ -471,7 +467,6 @@ export function CalendarPage() {
           })}
         </div>
 
-        {/* Combined Legend */}
         <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-rose-500" /> Libur Nasional
@@ -494,7 +489,6 @@ export function CalendarPage() {
         </div>
       </div>
 
-      {/* Selected Date Detail Card */}
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -574,7 +568,6 @@ export function CalendarPage() {
         )}
       </div>
 
-      {/* Monthly Agenda List */}
       <div className="space-y-2.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
           Agenda Bulan Ini ({monthEvents.length})
@@ -611,7 +604,7 @@ export function CalendarPage() {
                       {formatDateID(ev.start_time)}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-indigo-500">
+                  <span className="shrink-0 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                     {isSameDay(evDate, today)
                       ? 'Hari Ini'
                       : diffDays > 0
@@ -625,7 +618,6 @@ export function CalendarPage() {
         )}
       </div>
 
-      {/* Period History */}
       {cycles.length > 0 && (
         <div className="space-y-2.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
@@ -661,7 +653,6 @@ export function CalendarPage() {
         </div>
       )}
 
-      {/* Modal Tambah Acara */}
       <Modal open={eventModalOpen} onClose={() => setEventModalOpen(false)} title="Tambah Tanggal Penting">
         <form onSubmit={(e) => void handleCreateEvent(e)} className="space-y-4">
           <input
@@ -670,32 +661,31 @@ export function CalendarPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Ulang tahun, Anniversary, Deadline..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <input
             type="datetime-local"
             required
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Catatan opsional..."
             rows={2}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan Acara
           </button>
         </form>
       </Modal>
 
-      {/* Modal Catat Siklus */}
       <Modal open={periodModalOpen} onClose={() => setPeriodModalOpen(false)} title="Catat Siklus">
         <form onSubmit={(e) => void handleCreateCycle(e)} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -706,7 +696,7 @@ export function CalendarPage() {
                 required
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
             <div>
@@ -715,14 +705,14 @@ export function CalendarPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
           </div>
           <select
             value={flow}
             onChange={(e) => setFlow(e.target.value as 'light' | 'medium' | 'heavy')}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="light">Aliran Ringan (Light)</option>
             <option value="medium">Aliran Sedang (Medium)</option>
@@ -733,7 +723,7 @@ export function CalendarPage() {
             value={mood}
             onChange={(e) => setMood(e.target.value)}
             placeholder="Mood / gejala (opsional)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <button
             type="submit"

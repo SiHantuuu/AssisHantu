@@ -45,19 +45,19 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari catatan / lokasi..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="button"
             onClick={onOpenNewTx}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white shrink-0 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Catat
@@ -69,12 +69,12 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm outline-none"
+            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <select
             value={walletFilter}
             onChange={(e) => setWalletFilter(e.target.value)}
-            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm outline-none"
+            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="">Semua Dompet</option>
             {(walletsData?.items ?? []).map((w) => (
@@ -86,7 +86,7 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm outline-none"
+            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="">Semua Tipe</option>
             <option value="expense">Pengeluaran</option>
@@ -126,10 +126,10 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                   <div
                     className={`rounded-xl p-2 ${
                       isIncome
-                        ? 'bg-emerald-500/10 text-emerald-500'
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                         : isTransfer
                         ? 'bg-indigo-500/10 text-indigo-500'
-                        : 'bg-rose-500/10 text-rose-500'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     {isIncome ? (
@@ -155,10 +155,10 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                   <span
                     className={`text-sm font-semibold tabular-nums ${
                       isIncome
-                        ? 'text-emerald-500'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : isTransfer
                         ? 'text-slate-700 dark:text-zinc-200'
-                        : 'text-rose-500'
+                        : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     <PrivacyBlur>
@@ -174,7 +174,7 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                       }
                     }}
                     aria-label="Hapus transaksi"
-                    className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                    className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

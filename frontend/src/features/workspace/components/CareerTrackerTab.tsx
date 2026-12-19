@@ -321,16 +321,15 @@ export function CareerTrackerTab() {
 
   return (
     <div className="space-y-5">
-      {/* Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari perusahaan, posisi, atau HR..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -350,13 +349,13 @@ export function CareerTrackerTab() {
             onClick={() => setScanOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all cursor-pointer"
           >
-            <Camera className="h-4 w-4 text-indigo-500" />
+            <Camera className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
             <span>Scan SS</span>
           </button>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Perusahaan</span>
@@ -364,7 +363,6 @@ export function CareerTrackerTab() {
         </div>
       </div>
 
-      {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <button
           type="button"
@@ -422,7 +420,6 @@ export function CareerTrackerTab() {
         </button>
       </div>
 
-      {/* Stage Filter */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
           Menampilkan {items.length} lowongan
@@ -430,7 +427,7 @@ export function CareerTrackerTab() {
         <select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs outline-none"
+          className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
         >
           <option value="">Semua Tahap</option>
           {STAGES.map((s) => (
@@ -441,7 +438,6 @@ export function CareerTrackerTab() {
         </select>
       </div>
 
-      {/* Job Cards */}
       {items.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-6 w-6" />}
@@ -479,7 +475,7 @@ export function CareerTrackerTab() {
                         {app.has_reached_out ? 'Sudah Di-RO' : 'Belum Di-RO'}
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-indigo-500 truncate mt-0.5">
+                    <p className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] truncate mt-0.5">
                       {app.role_title}
                     </p>
                   </div>
@@ -491,7 +487,7 @@ export function CareerTrackerTab() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="Buka link loker"
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500"
+                        className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:text-[#60A5FA]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -500,7 +496,7 @@ export function CareerTrackerTab() {
                       type="button"
                       onClick={() => openEditModal(app)}
                       aria-label="Edit lowongan"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:text-[#60A5FA] cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -512,15 +508,14 @@ export function CareerTrackerTab() {
                         }
                       }}
                       aria-label="Hapus lowongan"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-500 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Meta Info */}
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-zinc-400">
                   {app.location && <span>{app.location}</span>}
                   {app.work_mode && <span className="uppercase">{app.work_mode}</span>}
                   {app.hr_contact && <span>HR: {app.hr_contact}</span>}
@@ -533,8 +528,7 @@ export function CareerTrackerTab() {
                   )}
                 </div>
 
-                {/* Aging Badge */}
-                <div
+                  <div
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium tabular-nums ${agingClass}`}
                 >
                   <Clock className="h-3 w-3 shrink-0" />
@@ -548,8 +542,7 @@ export function CareerTrackerTab() {
                   </span>
                 </div>
 
-                {/* Quick Actions Row */}
-                <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     {!app.has_reached_out && (
                       <button
@@ -566,7 +559,7 @@ export function CareerTrackerTab() {
                     <button
                       type="button"
                       onClick={() => void touchApp.mutateAsync(app.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-500 hover:bg-indigo-500/20 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-indigo-500/20 cursor-pointer"
                     >
                       {app.days_since_updated === 0 ? (
                         <CheckCircle2 className="h-3 w-3" />
@@ -585,7 +578,7 @@ export function CareerTrackerTab() {
                         application_stage: e.target.value,
                       })
                     }
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2 py-1 text-[11px] font-medium outline-none"
+                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2 py-1 text-[11px] font-medium focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                   >
                     {STAGES.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -600,7 +593,6 @@ export function CareerTrackerTab() {
         </div>
       )}
 
-      {/* Modal Tambah / Edit Lowongan */}
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
@@ -620,7 +612,7 @@ export function CareerTrackerTab() {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Nama Perusahaan *"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="text"
@@ -628,7 +620,7 @@ export function CareerTrackerTab() {
               value={roleTitle}
               onChange={(e) => setRoleTitle(e.target.value)}
               placeholder="Posisi / Role *"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
 
@@ -654,7 +646,6 @@ export function CareerTrackerTab() {
             </SelectField>
           </div>
 
-          {/* Reach Out (RO) Section */}
           <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 p-3.5 space-y-3">
             <ToggleSwitch
               checked={hasReachedOut}
@@ -668,14 +659,14 @@ export function CareerTrackerTab() {
                 value={hrContact}
                 onChange={(e) => setHrContact(e.target.value)}
                 placeholder="Nama / Email HR"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs outline-none"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
               <input
                 type="text"
                 value={reachOutChannel}
                 onChange={(e) => setReachOutChannel(e.target.value)}
                 placeholder="Via (Email, WA, LinkedIn...)"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs outline-none"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
           </div>
@@ -686,14 +677,14 @@ export function CareerTrackerTab() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Lokasi (Jakarta, Bandung...)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="text"
               value={source}
               onChange={(e) => setSource(e.target.value)}
               placeholder="Sumber (LinkedIn, Glints...)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
 
@@ -703,7 +694,7 @@ export function CareerTrackerTab() {
               value={jobUrl}
               onChange={(e) => setJobUrl(e.target.value)}
               placeholder="Link Lowongan (opsional)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <div>
               <input
@@ -711,7 +702,7 @@ export function CareerTrackerTab() {
                 value={deadlineDate}
                 onChange={(e) => setDeadlineDate(e.target.value)}
                 aria-label="Deadline"
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
           </div>
@@ -721,23 +712,22 @@ export function CareerTrackerTab() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Catatan syarat / progres..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
 
           <button
             type="submit"
             disabled={createApp.isPending || updateApp.isPending}
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             {createApp.isPending || updateApp.isPending ? 'Menyimpan...' : 'Simpan'}
           </button>
         </form>
       </Modal>
 
-      {/* Modal Scan Screenshot OCR */}
       <Modal open={scanOpen} onClose={() => setScanOpen(false)} title="Scan Screenshot Lowongan">
         <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 dark:border-zinc-700 p-8 text-center cursor-pointer hover:border-indigo-500">
-          <Camera className="h-8 w-8 text-indigo-500 mb-2" />
+          <Camera className="h-8 w-8 text-[#2563EB] dark:text-[#60A5FA] mb-2" />
           <span className="text-sm font-medium">
             {scanScreenshot.isPending ? 'Membaca screenshot...' : 'Pilih Screenshot Lowongan'}
           </span>
@@ -753,26 +743,25 @@ export function CareerTrackerTab() {
         </label>
       </Modal>
 
-      {/* Modal Import Excel (.xlsx) */}
       <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Import & Sinkronkan Excel (.xlsx)">
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 p-3.5">
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5">
             <ToggleSwitch
               checked={onlySelected}
               onChange={setOnlySelected}
-              label="Hanya baris tercentang (Pilih ☑ = 1)"
+              label="Hanya baris tercentang (kolom Pilih = 1)"
               description="Nonaktifkan jika ingin mengimpor seluruh baris lowongan"
             />
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-500 dark:text-zinc-400">
+            <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
               Belum punya format Excel-nya?
             </span>
             <button
               type="button"
               onClick={() => void handleDownloadTemplate()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/15"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
               Download Template (.xlsx)

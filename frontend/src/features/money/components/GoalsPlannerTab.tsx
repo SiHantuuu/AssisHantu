@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Sparkles, Target } from 'lucide-react';
+import { Calculator, Plus, Target } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
@@ -75,7 +75,7 @@ export function GoalsPlannerTab() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Target Tabungan
@@ -144,7 +144,7 @@ export function GoalsPlannerTab() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama target (Dana Darurat, Liburan...)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -155,14 +155,14 @@ export function GoalsPlannerTab() {
               value={targetAmount}
               onChange={(e) => setTargetAmount(e.target.value)}
               placeholder="Target (IDR)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="date"
               required
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
 
@@ -170,23 +170,23 @@ export function GoalsPlannerTab() {
             type="button"
             onClick={handleAnalyze}
             disabled={!targetAmount || !deadline || smartPlan.isPending}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-500/40 bg-indigo-500/10 py-2 text-xs font-semibold text-indigo-500 cursor-pointer"
+            className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/10 py-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]"
           >
-            <Sparkles className="h-4 w-4" />
+            <Calculator className="h-4 w-4" aria-hidden="true" />
             {smartPlan.isPending ? 'Menganalisis...' : 'Analisis Kelayakan (Smart Planner)'}
           </button>
 
           {smartPlan.data && (
-            <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-xs space-y-1.5">
+            <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 text-xs space-y-1.5">
               <p className="font-semibold">
                 Status:{' '}
                 <span
                   className={
                     smartPlan.data.feasibility === 'feasible'
-                      ? 'text-emerald-500'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : smartPlan.data.feasibility === 'tight'
-                      ? 'text-amber-500'
-                      : 'text-rose-500'
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-rose-600 dark:text-rose-400'
                   }
                 >
                   {smartPlan.data.feasibility.toUpperCase()}
@@ -208,7 +208,7 @@ export function GoalsPlannerTab() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan Saving Goal
           </button>
@@ -225,12 +225,12 @@ export function GoalsPlannerTab() {
             value={contribAmount}
             onChange={(e) => setContribAmount(e.target.value)}
             placeholder="Nominal setoran (IDR)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <select
             value={contribWalletId}
             onChange={(e) => setContribWalletId(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="">Hanya catat progres (tanpa potong dompet)</option>
             {(walletsData?.items ?? []).map((w) => (
@@ -241,7 +241,7 @@ export function GoalsPlannerTab() {
           </select>
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Setor Sekarang
           </button>

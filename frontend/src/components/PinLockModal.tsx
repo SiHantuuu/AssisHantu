@@ -117,7 +117,7 @@ export function PinLockModal() {
           type="button"
           disabled={loading || pin.length < 4}
           onClick={() => void handleSubmit()}
-          className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-3 text-sm font-semibold text-white disabled:opacity-40 hover:bg-indigo-500 transition-colors cursor-pointer"
+          className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-3 text-sm font-semibold text-white disabled:opacity-40 hover:bg-indigo-500 transition-colors cursor-pointer"
         >
           {loading ? 'Memverifikasi...' : 'Buka Kunci'}
         </button>

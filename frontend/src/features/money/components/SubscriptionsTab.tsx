@@ -61,7 +61,7 @@ export function SubscriptionsTab() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Langganan
@@ -96,7 +96,7 @@ export function SubscriptionsTab() {
                 <button
                   type="button"
                   onClick={() => void deleteSub.mutateAsync(sub.id)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-500 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -114,7 +114,7 @@ export function SubscriptionsTab() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama layanan (Spotify, iCloud+...)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -125,12 +125,12 @@ export function SubscriptionsTab() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="Nominal (IDR)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <select
               value={cycle}
               onChange={(e) => setCycle(e.target.value as 'weekly' | 'monthly' | 'yearly')}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             >
               <option value="weekly">Mingguan</option>
               <option value="monthly">Bulanan</option>
@@ -143,12 +143,12 @@ export function SubscriptionsTab() {
               required
               value={nextDate}
               onChange={(e) => setNextDate(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <select
               value={walletId}
               onChange={(e) => setWalletId(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             >
               <option value="">Dompet (Opsional)</option>
               {(walletsData?.items ?? []).map((w) => (
@@ -160,7 +160,7 @@ export function SubscriptionsTab() {
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan Langganan
           </button>

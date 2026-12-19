@@ -54,7 +54,7 @@ export function InvestmentsTab() {
           </div>
           <div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">Estimasi Return / Bulan</p>
-            <p className="text-xl font-bold tabular-nums text-emerald-500">
+            <p className="text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
               <PrivacyBlur>+{formatIDR(totalMonthly)}</PrivacyBlur>
             </p>
           </div>
@@ -62,7 +62,7 @@ export function InvestmentsTab() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Tambah Aset
@@ -96,14 +96,14 @@ export function InvestmentsTab() {
                   <p className="font-bold text-sm tabular-nums">
                     <PrivacyBlur>{formatIDR(inv.principal_amount)}</PrivacyBlur>
                   </p>
-                  <p className="text-xs text-emerald-500 tabular-nums">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 tabular-nums">
                     <PrivacyBlur>+{formatIDR(inv.estimated_monthly_return)}/bln</PrivacyBlur>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void deleteInv.mutateAsync(inv.id)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -121,7 +121,7 @@ export function InvestmentsTab() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="SBR013, Deposito BCA, Antam..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <div className="grid grid-cols-2 gap-3">
             <select
@@ -129,7 +129,7 @@ export function InvestmentsTab() {
               onChange={(e) =>
                 setAssetType(e.target.value as 'bond' | 'deposit' | 'gold' | 'mutual_fund')
               }
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             >
               <option value="bond">Obligasi / SBN</option>
               <option value="deposit">Deposito</option>
@@ -141,7 +141,7 @@ export function InvestmentsTab() {
               required
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -153,7 +153,7 @@ export function InvestmentsTab() {
               value={principal}
               onChange={(e) => setPrincipal(e.target.value)}
               placeholder="Modal (IDR)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="number"
@@ -162,12 +162,12 @@ export function InvestmentsTab() {
               value={yieldPct}
               onChange={(e) => setYieldPct(e.target.value)}
               placeholder="Return % / thn"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan Aset
           </button>

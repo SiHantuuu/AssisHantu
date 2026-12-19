@@ -51,7 +51,7 @@ function renderTextWithLinks(text: string) {
           href={normalizeJobUrl(part)}
           target="_blank"
           rel="noreferrer"
-          className="text-indigo-600 dark:text-indigo-400 underline hover:opacity-80 break-all"
+          className="text-[#2563EB] dark:text-[#60A5FA] underline hover:opacity-80 break-all"
         >
           {part}
         </a>
@@ -70,14 +70,14 @@ function FormattedNotes({ notes }: { notes: string }) {
     .filter(Boolean);
 
   return (
-    <div className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-950/60 rounded-xl p-3 border border-slate-100 dark:border-zinc-800">
+    <div className="space-y-1.5 text-xs text-[#5C5C57] dark:text-[#9B9B97] bg-[#F7F7F5] dark:bg-[#191919] rounded-lg p-3 border border-[#E9E9E7] dark:border-[#2F2F2F]">
       {lines.map((line, index) => {
         const labelMatch = line.match(/^([A-Za-zÀ-ÿ0-9\s/]+):\s*(.*)$/);
         if (labelMatch) {
           const [, label, rest] = labelMatch;
           return (
             <div key={index} className="leading-relaxed">
-              <span className="font-semibold text-slate-800 dark:text-zinc-100">{label}:</span>
+              <span className="font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">{label}:</span>
               {rest ? <> {renderTextWithLinks(rest)}</> : null}
             </div>
           );
@@ -87,7 +87,7 @@ function FormattedNotes({ notes }: { notes: string }) {
           const content = line.replace(/^[•\-*]\s*/, '');
           return (
             <div key={index} className="flex items-start gap-1.5 pl-1 leading-relaxed">
-              <span className="text-indigo-500 mt-0.5">•</span>
+              <span className="text-[#2563EB] dark:text-[#60A5FA] mt-0.5">•</span>
               <span>{renderTextWithLinks(content)}</span>
             </div>
           );
@@ -132,10 +132,10 @@ interface JobListingListResponse {
 }
 
 const STATUS_BADGE: Record<JobListingStatus, { label: string; cls: string }> = {
-  new: { label: 'Baru', cls: 'bg-indigo-500/15 text-indigo-500' },
-  saved: { label: 'Disimpan', cls: 'bg-amber-500/15 text-amber-500' },
-  applied: { label: 'Sudah Dilamar', cls: 'bg-emerald-500/15 text-emerald-500' },
-  dismissed: { label: 'Diabaikan', cls: 'bg-slate-500/15 text-slate-400' },
+  new: { label: 'Baru', cls: 'bg-[#2563EB]/10 dark:bg-[#60A5FA]/15 text-[#2563EB] dark:text-[#60A5FA]' },
+  saved: { label: 'Disimpan', cls: 'bg-amber-700/10 dark:bg-amber-400/15 text-amber-700 dark:text-amber-400' },
+  applied: { label: 'Sudah Dilamar', cls: 'bg-emerald-700/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-400' },
+  dismissed: { label: 'Diabaikan', cls: 'bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97]' },
 };
 
 export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => void }) {
@@ -193,7 +193,6 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
 
   return (
     <div className="space-y-4">
-      {/* Status Filter Pills */}
       <div className="flex flex-wrap gap-1.5">
         {(
           [
@@ -207,11 +206,12 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
           <button
             key={pill.id}
             type="button"
+            aria-pressed={statusFilter === pill.id}
             onClick={() => setStatusFilter(pill.id)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`min-h-[40px] md:min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
               statusFilter === pill.id
-                ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
-                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
+                ? 'bg-[#2563EB] text-white'
+                : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
             }`}
           >
             {pill.label}
@@ -219,9 +219,8 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
         ))}
       </div>
 
-      {/* Date Filter Pills */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mr-1">
+        <span className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mr-1">
           Diterima:
         </span>
         {(
@@ -235,11 +234,12 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
           <button
             key={pill.id}
             type="button"
+            aria-pressed={dateFilter === pill.id}
             onClick={() => setDateFilter(pill.id)}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+            className={`min-h-[38px] md:min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
               dateFilter === pill.id
-                ? 'bg-slate-800 dark:bg-zinc-200 text-white dark:text-zinc-900'
-                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
+                ? 'bg-[#1F1F1F] dark:bg-[#ECECEC] text-white dark:text-[#191919]'
+                : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97]'
             }`}
           >
             {pill.label}
@@ -247,28 +247,31 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
         ))}
       </div>
 
-      {/* Search & Source Filter */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]"
+          />
           <input
             type="text"
+            aria-label="Cari perusahaan, posisi, atau catatan"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari perusahaan, posisi, atau catatan..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
         </div>
         <input
           type="text"
+          aria-label="Filter sumber loker"
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
           placeholder="Filter sumber (Telegram, Gmail, LinkedIn...)"
-          className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
+          className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
         />
       </div>
 
-      {/* List */}
       {items.length === 0 ? (
         <EmptyState
           icon={<Inbox className="h-6 w-6" />}
@@ -283,39 +286,37 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-2.5"
+                className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold text-sm sm:text-base">{item.role_title}</h3>
-                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.cls}`}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="font-semibold text-sm sm:text-base">{item.role_title}</h3>
+                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
                         {badge.label}
                       </span>
                       {item.source && (
-                        <span className="rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] text-slate-500 dark:text-zinc-400">
+                        <span className="rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2 py-0.5 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
                           {item.source}
                         </span>
                       )}
                       {department && (
-                        <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-400">
+                        <span className="rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2 py-0.5 text-[11px] font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
                           {department}
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] text-slate-500 dark:text-zinc-400">
-                        <Calendar className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2 py-0.5 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                        <Calendar className="h-3 w-3" aria-hidden="true" />
                         {formatDateID(item.created_at)}
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-slate-700 dark:text-zinc-300 mt-0.5 flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                      {item.company_name}
-                      {item.work_mode && (
-                        <span className="text-slate-400">• {item.work_mode}</span>
-                      )}
+                    <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mt-1 flex flex-wrap items-center gap-1.5">
+                      <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="text-[#1F1F1F] dark:text-[#ECECEC]">{item.company_name}</span>
+                      {item.work_mode && <span>• {item.work_mode}</span>}
                       {item.location && (
-                        <span className="inline-flex items-center gap-0.5 text-slate-400">
-                          • <MapPin className="h-3 w-3" /> {item.location}
+                        <span className="inline-flex items-center gap-0.5">
+                          • <MapPin className="h-3 w-3" aria-hidden="true" /> {item.location}
                         </span>
                       )}
                     </p>
@@ -326,19 +327,19 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                       href={normalizeJobUrl(item.job_url)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10"
+                      className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
                     >
                       Buka Link
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   )}
                 </div>
 
                 {(item.salary_min || item.salary_max || item.deadline_date) && (
-                  <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-zinc-400">
+                  <div className="flex flex-wrap gap-3 text-xs text-[#5C5C57] dark:text-[#9B9B97]">
                     {(item.salary_min || item.salary_max) && (
                       <span>
-                        Gaji: {item.salary_min ? formatIDR(item.salary_min) : '?'} –{' '}
+                        Gaji: {item.salary_min ? formatIDR(item.salary_min) : '?'} -{' '}
                         {item.salary_max ? formatIDR(item.salary_max) : '?'}
                       </span>
                     )}
@@ -350,16 +351,16 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
 
                 {item.notes && <FormattedNotes notes={item.notes} />}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-zinc-800">
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F]">
+                  <div className="flex flex-wrap gap-2">
                     {item.status !== 'applied' && (
                       <button
                         type="button"
                         disabled={moveToTracker.isPending}
                         onClick={() => void moveToTracker.mutateAsync(item.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer"
+                        className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
                       >
-                        <ArrowRightCircle className="h-3.5 w-3.5" />
+                        <ArrowRightCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         Pindahkan ke Tracker Lamaran
                       </button>
                     )}
@@ -367,9 +368,9 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                       <button
                         type="button"
                         onClick={() => void updateStatus.mutateAsync({ id: item.id, status: 'saved' })}
-                        className="inline-flex items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-600 dark:text-amber-400 cursor-pointer"
+                        className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
                       >
-                        <Bookmark className="h-3.5 w-3.5" />
+                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                         Simpan
                       </button>
                     )}
@@ -377,9 +378,9 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                       <button
                         type="button"
                         onClick={() => void updateStatus.mutateAsync({ id: item.id, status: 'dismissed' })}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer"
+                        className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]"
                       >
-                        <XCircle className="h-3.5 w-3.5" />
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         Abaikan
                       </button>
                     )}
@@ -388,10 +389,11 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                   <button
                     type="button"
                     onClick={() => void deleteListing.mutateAsync(item.id)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                    aria-label={`Hapus loker ${item.role_title}`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5"
                     title="Hapus"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>

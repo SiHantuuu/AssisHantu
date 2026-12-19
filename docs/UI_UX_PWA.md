@@ -6,7 +6,7 @@
 
 ## 1. Prinsip Antarmuka & Design Tokens
 
-- **Gaya Visual:** Clean, kontras tinggi, *dark-first* ala iOS Native / Linear dengan sudut membulat lembut (`rounded-2xl` untuk card, `rounded-xl` untuk input/button) dan border halus (`1px`).
+- **Gaya Visual:** Minimalis dan tenang ala Notion (`DESIGN.md`, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`), kontras tinggi WCAG AA, sudut rapi (`rounded-xl` untuk card, `rounded-lg` untuk input/button) dan border halus (`1px`).
 - **Tema:** Dark Mode sebagai default (`class="dark"` pada `<html>`), dengan toggle Light Mode yang tersimpan di `uiStore` (`localStorage`).
 
 ### Palet Warna Semantik (Tailwind CSS v4)
@@ -40,7 +40,7 @@
 
 ### 2.1 Meta Tag di `frontend/index.html`
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="AssistHantu" />

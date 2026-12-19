@@ -119,19 +119,19 @@ function NotesTab() {
       <div className="space-y-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari catatan..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="button"
             onClick={() => void createNote.mutateAsync({ title: 'Catatan Baru', content: '' })}
-            className="rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3 py-2 text-white cursor-pointer"
+            className="rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -148,28 +148,31 @@ function NotesTab() {
         ) : (
           <div className="space-y-2">
             {notes.map((n) => (
-              <div
+              <button
                 key={n.id}
+                type="button"
                 onClick={() => {
                   setSelectedId(n.id);
                   setDraftTitle(n.title);
                   setDraftContent(n.content);
                   setSaveState('idle');
                 }}
-                className={`rounded-2xl border p-3.5 cursor-pointer transition-colors ${
+                className={`w-full text-left rounded-xl border p-3.5 transition-colors ${
                   selectedId === n.id
-                    ? 'border-indigo-500 bg-indigo-500/5'
-                    : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                    ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/5'
+                    : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-sm truncate">{n.title}</p>
-                  {n.is_pinned && <Pin className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
+                  {n.is_pinned && (
+                    <Pin className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                  )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 line-clamp-2">
+                <p className="mt-1 text-xs text-[#5C5C57] dark:text-[#9B9B97] line-clamp-2">
                   {n.content || 'Kosong...'}
                 </p>
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -183,10 +186,10 @@ function NotesTab() {
                 type="text"
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
-                className="flex-1 bg-transparent text-lg font-bold outline-none"
+                className="flex-1 bg-transparent text-lg font-bold focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
                   {saveState === 'saving' ? 'Menyimpan...' : saveState === 'saved' ? 'Tersimpan' : ''}
                 </span>
                 <button
@@ -198,7 +201,7 @@ function NotesTab() {
                     })
                   }
                   className={`rounded-lg p-1.5 cursor-pointer ${
-                    selectedNote.is_pinned ? 'text-amber-500 bg-amber-500/10' : 'text-slate-400'
+                    selectedNote.is_pinned ? 'text-amber-500 bg-amber-500/10' : 'text-[#5C5C57] dark:text-[#9B9B97]'
                   }`}
                 >
                   <Pin className="h-4 w-4" />
@@ -206,7 +209,7 @@ function NotesTab() {
                 <button
                   type="button"
                   onClick={() => void deleteNote.mutateAsync(selectedNote.id)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-500 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -217,7 +220,7 @@ function NotesTab() {
               onChange={(e) => setDraftContent(e.target.value)}
               rows={14}
               placeholder="Tulis Markdown atau checklist (- [ ] item)..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm font-mono outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm font-mono focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
         ) : (
@@ -301,7 +304,7 @@ function IdeasTab() {
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs outline-none"
+            className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="">Semua Prioritas</option>
             <option value="high">High</option>
@@ -313,7 +316,7 @@ function IdeasTab() {
               type="button"
               onClick={() => setViewMode('kanban')}
               className={`rounded-lg p-1.5 cursor-pointer ${
-                viewMode === 'kanban' ? 'bg-indigo-500 text-white' : 'text-slate-400'
+                viewMode === 'kanban' ? 'bg-indigo-500 text-white' : 'text-[#5C5C57] dark:text-[#9B9B97]'
               }`}
             >
               <Kanban className="h-4 w-4" />
@@ -322,7 +325,7 @@ function IdeasTab() {
               type="button"
               onClick={() => setViewMode('list')}
               className={`rounded-lg p-1.5 cursor-pointer ${
-                viewMode === 'list' ? 'bg-indigo-500 text-white' : 'text-slate-400'
+                viewMode === 'list' ? 'bg-indigo-500 text-white' : 'text-[#5C5C57] dark:text-[#9B9B97]'
               }`}
             >
               <LayoutList className="h-4 w-4" />
@@ -332,7 +335,7 @@ function IdeasTab() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Tambah Ide
@@ -360,7 +363,7 @@ function IdeasTab() {
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                     {col.label}
                   </span>
-                  <span className="text-xs font-semibold text-slate-400">{colIdeas.length}</span>
+                  <span className="text-xs font-semibold text-[#5C5C57] dark:text-[#9B9B97]">{colIdeas.length}</span>
                 </div>
                 {colIdeas.map((idea) => (
                   <div
@@ -372,7 +375,7 @@ function IdeasTab() {
                       <button
                         type="button"
                         onClick={() => void deleteIdea.mutateAsync(idea.id)}
-                        className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                        className="text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-500 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -389,7 +392,7 @@ function IdeasTab() {
                             ? 'bg-rose-500/10 text-rose-500'
                             : idea.priority === 'medium'
                             ? 'bg-amber-500/10 text-amber-500'
-                            : 'bg-slate-500/10 text-slate-400'
+                            : 'bg-slate-500/10 text-[#5C5C57] dark:text-[#9B9B97]'
                         }`}
                       >
                         {idea.priority}
@@ -402,7 +405,7 @@ function IdeasTab() {
                             status: e.target.value as IdeaStatus,
                           })
                         }
-                        className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-transparent px-1.5 py-0.5 text-[11px] outline-none"
+                        className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-transparent px-1.5 py-0.5 text-[11px] focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                       >
                         {IDEA_STATUSES.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -438,7 +441,7 @@ function IdeasTab() {
                     status: e.target.value as IdeaStatus,
                   })
                 }
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 text-xs outline-none"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               >
                 {IDEA_STATUSES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -459,20 +462,20 @@ function IdeasTab() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Judul ide"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             placeholder="Deskripsi Markdown..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <div className="grid grid-cols-2 gap-3">
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as IdeaPriority)}
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -483,12 +486,12 @@ function IdeasTab() {
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="Tags (pisah koma)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan Ide
           </button>
@@ -548,7 +551,7 @@ export function WorkspacePage() {
           onClick={() => switchTab('notes')}
           className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
             tab === 'notes'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
               : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
           }`}
         >
@@ -559,7 +562,7 @@ export function WorkspacePage() {
           onClick={() => switchTab('ideas')}
           className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
             tab === 'ideas'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
               : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
           }`}
         >
@@ -570,7 +573,7 @@ export function WorkspacePage() {
           onClick={() => switchTab('career')}
           className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
             tab === 'career'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
               : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
           }`}
         >

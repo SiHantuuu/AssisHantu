@@ -315,7 +315,6 @@ function StockChart({
         <div ref={containerRef} className="w-full cursor-crosshair" />
       )}
 
-      {/* Compact single-line OHLC detail strip */}
       {inspected && (
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 px-2.5 py-1 text-[10px] sm:text-[11px] tabular-nums text-slate-500 dark:text-zinc-400">
           <span className="font-semibold text-slate-700 dark:text-zinc-200">
@@ -326,15 +325,15 @@ function StockChart({
               O:<strong className="text-slate-800 dark:text-zinc-200 ml-0.5">{formatVal(inspected.open)}</strong>
             </span>
             <span>
-              H:<strong className="text-emerald-500 ml-0.5">{formatVal(inspected.high)}</strong>
+              H:<strong className="text-emerald-700 dark:text-emerald-400 ml-0.5">{formatVal(inspected.high)}</strong>
             </span>
             <span>
-              L:<strong className="text-rose-500 ml-0.5">{formatVal(inspected.low)}</strong>
+              L:<strong className="text-rose-600 dark:text-rose-400 ml-0.5">{formatVal(inspected.low)}</strong>
             </span>
             <span>
               C:<strong className="text-slate-900 dark:text-white ml-0.5">{formatVal(inspected.close)}</strong>
             </span>
-            <span className={`font-semibold ${pctDiff >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+            <span className={`font-semibold ${pctDiff >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               ({pctDiff >= 0 ? '+' : ''}
               {pctDiff.toFixed(2)}%)
             </span>
@@ -342,7 +341,6 @@ function StockChart({
         </div>
       )}
 
-      {/* Single compact control bar: Range + Chart Type */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-1">
           {(['1D', '1W', '1M', '3M', '1Y'] as const).map((r) => (
@@ -479,16 +477,15 @@ function IdxDirectoryTab({
 
   return (
     <div className="space-y-3">
-      {/* Search + Sync bar */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1 min-w-0">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari kode (BBCA, BBRI) atau nama..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:border-indigo-500"
           />
         </div>
         <button
@@ -509,7 +506,6 @@ function IdxDirectoryTab({
         </div>
       )}
 
-      {/* Syariah & Health / Board Filter Chips */}
       <div className="flex gap-1.5 overflow-x-auto pb-0.5">
         {statusChips.map((chip) => (
           <button
@@ -525,7 +521,7 @@ function IdxDirectoryTab({
                   ? 'bg-rose-500 text-white'
                   : chip.id === 'syariah'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-indigo-600 dark:bg-indigo-500 text-white'
+                    : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
                 : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400'
             }`}
           >
@@ -534,7 +530,6 @@ function IdxDirectoryTab({
         ))}
       </div>
 
-      {/* Sector Chips */}
       {sectors && sectors.length > 0 && (
         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
           <button
@@ -571,7 +566,6 @@ function IdxDirectoryTab({
         </div>
       )}
 
-      {/* Summary & On-Demand Live Quote Button */}
       {data && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
           <span>
@@ -615,92 +609,93 @@ function IdxDirectoryTab({
               return (
                 <div
                   key={item.symbol}
-                  onClick={() =>
-                    onSelectSymbol(
-                      item.symbol,
-                      `${item.code} — ${item.company_name}`,
-                      price,
-                      pctRaw,
-                    )
-                  }
-                  className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                  className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 transition-colors ${
                     isSelected
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/50 bg-indigo-500/10 dark:bg-indigo-500/15'
-                      : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-500/40'
+                      ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/5 dark:bg-[#60A5FA]/10'
+                      : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-bold text-sm">{item.code}</span>
-                      {item.is_syariah && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-                          <ShieldCheck className="h-2.5 w-2.5" />
-                          Syariah
-                        </span>
-                      )}
-                      {item.is_lq45 && (
-                        <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-500">
-                          LQ45
-                        </span>
-                      )}
-                      {isFCA && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-500">
-                          <AlertTriangle className="h-2.5 w-2.5" />
-                          FCA
-                        </span>
-                      )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectSymbol(
+                        item.symbol,
+                        `${item.code} - ${item.company_name}`,
+                        price,
+                        pctRaw,
+                      )
+                    }
+                    className="flex-1 flex items-center justify-between gap-2.5 min-w-0 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="font-semibold text-sm">{item.code}</span>
+                        {item.is_syariah && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                            Syariah
+                          </span>
+                        )}
+                        {item.is_lq45 && (
+                          <span className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-1.5 py-0.5 text-[10px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
+                            LQ45
+                          </span>
+                        )}
+                        {isFCA && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-rose-600/10 dark:bg-rose-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                            <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+                            FCA
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] truncate mt-0.5">
+                        {item.company_name}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
-                      {item.company_name}
-                    </p>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="text-right">
-                      <p className="font-bold text-xs sm:text-sm tabular-nums">
-                        {price ? formatIDR(price) : '—'}
+                    <div className="text-right shrink-0">
+                      <p className="font-semibold text-xs sm:text-sm tabular-nums">
+                        {price ? formatIDR(price) : '-'}
                       </p>
                       <p
-                        className={`text-[10px] font-semibold tabular-nums ${
+                        className={`text-[11px] font-semibold tabular-nums ${
                           pct === null
-                            ? 'text-slate-400'
+                            ? 'text-[#5C5C57] dark:text-[#9B9B97]'
                             : isUp
-                              ? 'text-emerald-500'
-                              : 'text-rose-500'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
-                        {pct === null ? 'ketuk grafik' : `${isUp ? '+' : ''}${pct.toFixed(2)}%`}
+                        {pct === null ? 'lihat grafik' : `${isUp ? '+' : ''}${pct.toFixed(2)}%`}
                       </p>
                     </div>
-                    {item.in_watchlist ? (
-                      <span
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-500"
-                        title="Sudah di Whitelist / Watchlist"
-                      >
-                        <Check className="h-4 w-4" />
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={addingSymbol === item.symbol}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void onQuickAddWatchlist(item);
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 disabled:opacity-50 cursor-pointer"
-                        title="Tambah ke Whitelist"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
+                  </button>
+
+                  {item.in_watchlist ? (
+                    <span
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-700/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-400 shrink-0"
+                      title="Sudah di Whitelist atau Watchlist"
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={addingSymbol === item.symbol}
+                      onClick={() => void onQuickAddWatchlist(item)}
+                      aria-label={`Tambah ${item.code} ke Whitelist`}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 disabled:opacity-50 shrink-0"
+                      title="Tambah ke Whitelist"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center justify-between pt-2">
             <button
               type="button"
               disabled={page <= 1}
@@ -954,7 +949,7 @@ export function StocksPage() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Emiten
@@ -962,7 +957,6 @@ export function StocksPage() {
         </div>
       </div>
 
-      {/* Default Market Overview Cards: IHSG & USD/IDR */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
@@ -982,19 +976,21 @@ export function StocksPage() {
         >
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1">
-              <TrendingUp className="h-3 w-3 text-indigo-500" />
+              <TrendingUp className="h-3 w-3 text-[#2563EB] dark:text-[#60A5FA]" />
               IHSG
             </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums truncate">
+            <p className="text-sm sm:text-base font-semibold tabular-nums truncate">
               {ihsg?.current_price
                 ? Number(ihsg.current_price).toLocaleString('id-ID', { maximumFractionDigits: 2 })
-                : '—'}
+                : '-'}
             </p>
           </div>
           {ihsgPct !== null && (
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums shrink-0 ${
-                ihsgPct >= 0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'
+              className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums shrink-0 ${
+                ihsgPct >= 0
+                  ? 'bg-emerald-700/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-rose-600/10 dark:bg-rose-400/15 text-rose-600 dark:text-rose-400'
               }`}
             >
               {ihsgPct >= 0 ? '+' : ''}
@@ -1013,18 +1009,18 @@ export function StocksPage() {
               usdidr?.change_percent,
             )
           }
-          className={`text-left rounded-2xl border p-3 flex items-center justify-between gap-2 transition-all cursor-pointer ${
+          className={`text-left rounded-xl border p-3 flex items-center justify-between gap-2 transition-colors ${
             chartSymbol === 'USDIDR=X'
-              ? 'border-indigo-500 bg-indigo-500/10'
-              : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-500/40'
+              ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/5 dark:bg-[#60A5FA]/10'
+              : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
           }`}
         >
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1">
-              <DollarSign className="h-3 w-3 text-emerald-500" />
+            <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] flex items-center gap-1">
+              <DollarSign className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               USD / IDR
             </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums truncate">
+            <p className="text-sm sm:text-base font-semibold tabular-nums truncate">
               {usdidr?.current_price
                 ? formatIDR(usdidr.current_price)
                 : formatIDR(data.usd_idr_rate)}
@@ -1032,8 +1028,10 @@ export function StocksPage() {
           </div>
           {usdPct !== null && (
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums shrink-0 ${
-                usdPct >= 0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'
+              className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums shrink-0 ${
+                usdPct >= 0
+                  ? 'bg-emerald-700/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-rose-600/10 dark:bg-rose-400/15 text-rose-600 dark:text-rose-400'
               }`}
             >
               {usdPct >= 0 ? '+' : ''}
@@ -1043,12 +1041,9 @@ export function StocksPage() {
         </button>
       </div>
 
-      {/* Main Responsive Layout: 2-Column Split on Desktop, Sticky Top Chart + List on Mobile */}
       <div className="lg:grid lg:grid-cols-12 lg:gap-5 space-y-3 lg:space-y-0 items-start">
-        {/* Sticky Chart Column (top on mobile, sticky right column on desktop) */}
         <div className="lg:col-span-5 lg:order-2 sticky top-16 lg:top-20 z-20">
-          <div className="rounded-2xl border border-slate-200/90 dark:border-zinc-800/90 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md shadow-lg p-3 sm:p-4 space-y-2">
-            {/* Compact Single Header Row */}
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-3.5 sm:p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -1067,7 +1062,7 @@ export function StocksPage() {
                   {displayPct !== null && (
                     <span
                       className={`font-semibold ${
-                        displayPct >= 0 ? 'text-emerald-500' : 'text-rose-500'
+                        displayPct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {displayPct >= 0 ? '+' : ''}
@@ -1099,8 +1094,8 @@ export function StocksPage() {
                   onClick={() => setPinChart((p) => !p)}
                   className={`lg:hidden rounded-lg border p-1.5 cursor-pointer ${
                     pinChart
-                      ? 'border-indigo-500 bg-indigo-500/15 text-indigo-500'
-                      : 'border-slate-200 dark:border-zinc-700 text-slate-400'
+                      ? 'border-indigo-500 bg-indigo-500/15 text-[#2563EB] dark:text-[#60A5FA]'
+                      : 'border-slate-200 dark:border-zinc-700 text-[#5C5C57] dark:text-[#9B9B97]'
                   }`}
                   title={pinChart ? 'Lepas kunci grafik' : 'Kunci grafik tetap terbuka'}
                 >
@@ -1138,16 +1133,14 @@ export function StocksPage() {
           </div>
         </div>
 
-        {/* Left Column: Tabs + Lists */}
         <div className="lg:col-span-7 lg:order-1 space-y-3">
-          {/* Clean 1-row Tabs */}
           <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1">
             <button
               type="button"
               onClick={() => setTab('watchlist')}
               className={`rounded-xl py-2 px-2 text-[11px] sm:text-xs font-semibold truncate cursor-pointer transition-colors ${
                 tab === 'watchlist'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
@@ -1169,7 +1162,7 @@ export function StocksPage() {
               onClick={() => setTab('idx')}
               className={`rounded-xl py-2 px-2 text-[11px] sm:text-xs font-semibold truncate cursor-pointer transition-colors ${
                 tab === 'idx'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
+                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
@@ -1204,77 +1197,79 @@ export function StocksPage() {
                   return (
                     <div
                       key={item.id}
-                      onClick={() =>
-                        selectInlineChart(
-                          item.symbol,
-                          `${item.symbol}${item.display_name ? ` — ${item.display_name}` : ''}`,
-                          item.current_price,
-                          item.change_percent,
-                        )
-                      }
-                      className={`rounded-xl border px-3 py-2.5 space-y-2 transition-all cursor-pointer ${
+                      className={`rounded-xl border px-3 py-2.5 space-y-2 transition-colors ${
                         isSelected
-                          ? 'border-indigo-500 ring-2 ring-indigo-500/50 bg-indigo-500/10 dark:bg-indigo-500/15'
-                          : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-500/40'
+                          ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/5 dark:bg-[#60A5FA]/10'
+                          : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-sm">{item.symbol}</span>
-                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-500">
-                              Whitelist
-                            </span>
-                            {item.alert_enabled && <Bell className="h-3 w-3 text-amber-500" />}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            selectInlineChart(
+                              item.symbol,
+                              `${item.symbol}${item.display_name ? ` - ${item.display_name}` : ''}`,
+                              item.current_price,
+                              item.change_percent,
+                            )
+                          }
+                          className="flex-1 flex items-center justify-between gap-2 min-w-0 text-left"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-sm">{item.symbol}</span>
+                              <span className="rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                Whitelist
+                              </span>
+                              {item.alert_enabled && (
+                                <Bell className="h-3 w-3 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                              )}
+                            </div>
+                            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] truncate">
+                              {item.display_name}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                            {item.display_name}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-right">
-                            <p className="font-bold text-xs sm:text-sm tabular-nums">
+                          <div className="text-right shrink-0">
+                            <p className="font-semibold text-xs sm:text-sm tabular-nums">
                               {item.current_price
                                 ? isUsd
                                   ? formatUSD(item.current_price)
                                   : formatIDR(item.current_price)
-                                : '—'}
+                                : '-'}
                             </p>
                             <p
-                              className={`text-[10px] font-semibold tabular-nums ${
-                                isUp ? 'text-emerald-500' : 'text-rose-500'
+                              className={`text-[11px] font-semibold tabular-nums ${
+                                isUp
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
                               }`}
                             >
                               {isUp ? '+' : ''}
                               {pct.toFixed(2)}%
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void deleteMutation.mutateAsync(item.id);
-                            }}
-                            className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
-                            title="Hapus dari Whitelist"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteMutation.mutateAsync(item.id)}
+                          aria-label={`Hapus ${item.symbol} dari Whitelist`}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+                          title="Hapus dari Whitelist"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
                       </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-zinc-800 text-[11px]">
-                        <span className="text-slate-500 dark:text-zinc-400">
+                      <div className="flex items-center justify-between pt-1.5 border-t border-[#E9E9E7] dark:border-[#2F2F2F] text-xs">
+                        <span className="text-[#5C5C57] dark:text-[#9B9B97]">
                           {item.target_buy_price
                             ? `Target: ${formatIDR(item.target_buy_price)}`
                             : 'Pantauan'}
                         </span>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditModal(item);
-                          }}
-                          className="rounded-lg bg-indigo-500/10 px-2.5 py-0.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 cursor-pointer"
+                          onClick={() => openEditModal(item)}
+                          className="min-h-[36px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2.5 py-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10"
                         >
                           + Catat Beli / Lot
                         </button>
@@ -1317,78 +1312,82 @@ export function StocksPage() {
                     return (
                       <div
                         key={item.id}
-                        onClick={() =>
-                          selectInlineChart(
-                            item.symbol,
-                            `${item.symbol}${item.display_name ? ` — ${item.display_name}` : ''}`,
-                            item.current_price,
-                            item.change_percent,
-                          )
-                        }
-                        className={`rounded-xl border px-3.5 py-3 space-y-2 transition-all cursor-pointer ${
+                        className={`rounded-xl border px-3.5 py-3 space-y-2 transition-colors ${
                           isSelected
-                            ? 'border-indigo-500 ring-2 ring-indigo-500/50 bg-indigo-500/10 dark:bg-indigo-500/15'
-                            : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-500/40'
+                            ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/5 dark:bg-[#60A5FA]/10'
+                            : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-sm">{item.symbol}</span>
-                              {item.alert_enabled && <Bell className="h-3 w-3 text-amber-500" />}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              selectInlineChart(
+                                item.symbol,
+                                `${item.symbol}${item.display_name ? ` - ${item.display_name}` : ''}`,
+                                item.current_price,
+                                item.change_percent,
+                              )
+                            }
+                            className="flex-1 flex items-center justify-between gap-2 min-w-0 text-left"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-sm">{item.symbol}</span>
+                                {item.alert_enabled && (
+                                  <Bell className="h-3 w-3 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                                )}
+                              </div>
+                              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] truncate">
+                                {item.display_name}
+                              </p>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                              {item.display_name}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <div className="text-right">
-                              <p className="font-bold text-xs sm:text-sm tabular-nums">
+                            <div className="text-right shrink-0">
+                              <p className="font-semibold text-xs sm:text-sm tabular-nums">
                                 {item.current_price
                                   ? isUsd
                                     ? formatUSD(item.current_price)
                                     : formatIDR(item.current_price)
-                                  : '—'}
+                                  : '-'}
                               </p>
                               <p
-                                className={`text-[10px] font-semibold tabular-nums ${
-                                  isUp ? 'text-emerald-500' : 'text-rose-500'
+                                className={`text-[11px] font-semibold tabular-nums ${
+                                  isUp
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
                                 }`}
                               >
                                 {isUp ? '+' : ''}
                                 {pct.toFixed(2)}%
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void deleteMutation.mutateAsync(item.id);
-                              }}
-                              className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="pt-1.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-[11px]">
+                          </button>
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(item);
-                            }}
-                            className="text-slate-500 dark:text-zinc-400 hover:text-indigo-500 tabular-nums cursor-pointer"
+                            onClick={() => void deleteMutation.mutateAsync(item.id)}
+                            aria-label={`Hapus ${item.symbol} dari Watchlist`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <div className="pt-1.5 border-t border-[#E9E9E7] dark:border-[#2F2F2F] flex items-center justify-between text-xs">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="min-h-[36px] text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:hover:text-[#60A5FA] tabular-nums"
                           >
                             {item.symbol.endsWith('.JK')
                               ? `${Number(item.owned_shares) / 100} lot`
                               : `${item.owned_shares} lbr`}{' '}
-                            • Edit
+                            - Edit
                           </button>
                           <span
                             className={`font-semibold tabular-nums ${
-                              pl >= 0 ? 'text-emerald-500' : 'text-rose-500'
+                              pl >= 0
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
                             <PrivacyBlur>
@@ -1415,7 +1414,7 @@ export function StocksPage() {
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="Simbol (BBCA.JK, AAPL, NVDA)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm uppercase outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm uppercase focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -1428,7 +1427,7 @@ export function StocksPage() {
                 min="0"
                 value={lotsOrShares}
                 onChange={(e) => setLotsOrShares(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
             <div>
@@ -1439,7 +1438,7 @@ export function StocksPage() {
                 min="0"
                 value={avgBuy}
                 onChange={(e) => setAvgBuy(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
           </div>
@@ -1450,7 +1449,7 @@ export function StocksPage() {
               value={targetBuy}
               onChange={(e) => setTargetBuy(e.target.value)}
               placeholder="Target Beli (Alert)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
             <input
               type="number"
@@ -1458,7 +1457,7 @@ export function StocksPage() {
               value={targetSell}
               onChange={(e) => setTargetSell(e.target.value)}
               placeholder="Target Jual (Alert)"
-              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+              className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 px-3.5 py-2.5">
@@ -1471,7 +1470,7 @@ export function StocksPage() {
           <button
             type="submit"
             disabled={addMutation.isPending}
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             {addMutation.isPending ? 'Menambahkan...' : 'Simpan ke Watchlist'}
           </button>
@@ -1496,7 +1495,7 @@ export function StocksPage() {
                   min="0"
                   value={editLots}
                   onChange={(e) => setEditLots(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                 />
               </div>
               <div>
@@ -1507,7 +1506,7 @@ export function StocksPage() {
                   min="0"
                   value={editAvgBuy}
                   onChange={(e) => setEditAvgBuy(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                  className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                 />
               </div>
             </div>
@@ -1518,7 +1517,7 @@ export function StocksPage() {
                 value={editTargetBuy}
                 onChange={(e) => setEditTargetBuy(e.target.value)}
                 placeholder="Target Beli (Alert)"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
               <input
                 type="number"
@@ -1526,7 +1525,7 @@ export function StocksPage() {
                 value={editTargetSell}
                 onChange={(e) => setEditTargetSell(e.target.value)}
                 placeholder="Target Jual (Alert)"
-                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/60 px-3.5 py-2.5">
@@ -1539,7 +1538,7 @@ export function StocksPage() {
             <button
               type="submit"
               disabled={updateMutation.isPending}
-              className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               {updateMutation.isPending ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>

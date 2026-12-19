@@ -82,7 +82,7 @@ export function BudgetsTab() {
           type="month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none"
+          className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
         />
         <div className="flex items-center gap-2">
           {data && data.length === 0 && prevBudgets && prevBudgets.length > 0 && (
@@ -92,14 +92,14 @@ export function BudgetsTab() {
               onClick={() => void handleCopyPrevMonth()}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
             >
-              <Copy className="h-3.5 w-3.5 text-indigo-500" />
+              <Copy className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               {copying ? 'Menyalin...' : 'Salin Bulan Lalu'}
             </button>
           )}
           <button
             type="button"
             onClick={openNewModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3.5 py-2 text-sm font-medium text-white active:scale-95 transition-transform cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white active:scale-95 transition-transform cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Atur Budget
@@ -133,10 +133,10 @@ export function BudgetsTab() {
                 : 'bg-emerald-500';
             const badgeClass =
               b.status === 'overbudget'
-                ? 'bg-rose-500/10 text-rose-500'
+                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                 : b.status === 'warning'
                 ? 'bg-amber-500/10 text-amber-500'
-                : 'bg-emerald-500/10 text-emerald-500';
+                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
 
             return (
               <div
@@ -155,7 +155,7 @@ export function BudgetsTab() {
                       type="button"
                       onClick={() => openEditModal(b.category_id, b.limit_amount)}
                       aria-label="Ubah budget"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-500/10 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:text-[#60A5FA] hover:bg-indigo-500/10 cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -167,7 +167,7 @@ export function BudgetsTab() {
                         }
                       }}
                       aria-label="Hapus budget"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -210,7 +210,7 @@ export function BudgetsTab() {
               disabled={isEditing}
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none disabled:opacity-60"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA] disabled:opacity-60"
             >
               <option value="">Pilih Kategori</option>
               {(expenseCategories ?? []).map((c) => (
@@ -232,13 +232,13 @@ export function BudgetsTab() {
               value={limitAmount}
               onChange={(e) => setLimitAmount(e.target.value)}
               placeholder="1500000"
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
           <button
             type="submit"
             disabled={upsertBudget.isPending}
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             {upsertBudget.isPending ? 'Menyimpan...' : 'Simpan Budget'}
           </button>

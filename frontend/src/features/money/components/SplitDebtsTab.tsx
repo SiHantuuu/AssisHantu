@@ -98,7 +98,6 @@ export function SplitDebtsTab() {
 
   return (
     <div className="space-y-6">
-      {/* Debts / Receivables */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">Utang & Piutang</h2>
@@ -132,8 +131,8 @@ export function SplitDebtsTab() {
                       <span
                         className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
                           d.type === 'receivable'
-                            ? 'bg-emerald-500/10 text-emerald-500'
-                            : 'bg-rose-500/10 text-rose-500'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                         }`}
                       >
                         {d.type === 'receivable' ? 'Piutang' : 'Utang'}
@@ -170,14 +169,13 @@ export function SplitDebtsTab() {
         )}
       </div>
 
-      {/* Split Bills */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">Riwayat Split Bill</h2>
           <button
             type="button"
             onClick={() => setSplitOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Buat Split Bill
@@ -216,7 +214,7 @@ export function SplitDebtsTab() {
                         void deleteSplit.mutateAsync(sb.id);
                       }
                     }}
-                    className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                    className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -227,7 +225,6 @@ export function SplitDebtsTab() {
         )}
       </div>
 
-      {/* Modal Split Bill */}
       <Modal open={splitOpen} onClose={() => setSplitOpen(false)} title="Buat Split Bill">
         <form onSubmit={(e) => void handleCreateSplit(e)} className="space-y-4">
           <input
@@ -236,7 +233,7 @@ export function SplitDebtsTab() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Judul (mis. Makan Malam Kemang)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
 
           <div className="grid grid-cols-2 gap-3">
@@ -248,7 +245,7 @@ export function SplitDebtsTab() {
                 min="0"
                 value={taxFee}
                 onChange={(e) => setTaxFee(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             </div>
             <div>
@@ -256,7 +253,7 @@ export function SplitDebtsTab() {
               <select
                 value={paidWalletId}
                 onChange={(e) => setPaidWalletId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               >
                 <option value="">Tidak catat transaksi</option>
                 {wallets.map((w) => (
@@ -297,7 +294,7 @@ export function SplitDebtsTab() {
                         prev.map((x, i) => (i === idx ? { ...x, item_name: e.target.value } : x)),
                       )
                     }
-                    className="flex-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs outline-none"
+                    className="flex-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                   />
                   {items.length > 1 && (
                     <button
@@ -306,7 +303,7 @@ export function SplitDebtsTab() {
                         setItems((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label="Hapus item"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:text-rose-400 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -324,7 +321,7 @@ export function SplitDebtsTab() {
                         prev.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)),
                       )
                     }
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs tabular-nums outline-none"
+                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                   />
                   <input
                     type="text"
@@ -336,7 +333,7 @@ export function SplitDebtsTab() {
                         prev.map((x, i) => (i === idx ? { ...x, assigned_to: e.target.value } : x)),
                       )
                     }
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs outline-none"
+                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                   />
                 </div>
               </div>
@@ -346,20 +343,19 @@ export function SplitDebtsTab() {
           <button
             type="submit"
             disabled={createSplit.isPending}
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             {createSplit.isPending ? 'Menyimpan...' : 'Simpan Split Bill'}
           </button>
         </form>
       </Modal>
 
-      {/* Modal Catat Debt Manual */}
       <Modal open={debtOpen} onClose={() => setDebtOpen(false)} title="Catat Utang / Piutang">
         <form onSubmit={(e) => void handleCreateDebt(e)} className="space-y-4">
           <select
             value={debtType}
             onChange={(e) => setDebtType(e.target.value as 'receivable' | 'payable')}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="receivable">Piutang (Orang berutang ke saya)</option>
             <option value="payable">Utang (Saya berutang ke orang)</option>
@@ -370,7 +366,7 @@ export function SplitDebtsTab() {
             value={personName}
             onChange={(e) => setPersonName(e.target.value)}
             placeholder="Nama orang"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <input
             type="number"
@@ -380,18 +376,17 @@ export function SplitDebtsTab() {
             value={debtAmount}
             onChange={(e) => setDebtAmount(e.target.value)}
             placeholder="Nominal (IDR)"
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Simpan
           </button>
         </form>
       </Modal>
 
-      {/* Modal Lunasi Debt */}
       <Modal open={payTarget !== null} onClose={() => setPayTarget(null)} title="Catat Pelunasan">
         <form onSubmit={(e) => void handlePayDebt(e)} className="space-y-4">
           <input
@@ -402,13 +397,13 @@ export function SplitDebtsTab() {
             required
             value={payAmount}
             onChange={(e) => setPayAmount(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3.5 py-2.5 text-sm tabular-nums focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
           <select
             required
             value={payWalletId}
             onChange={(e) => setPayWalletId(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-3 py-2.5 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           >
             <option value="">Pilih Dompet</option>
             {wallets.map((w) => (
@@ -419,7 +414,7 @@ export function SplitDebtsTab() {
           </select>
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white cursor-pointer"
           >
             Konfirmasi Pelunasan
           </button>

@@ -89,35 +89,33 @@ export function MoneyPage() {
 
   return (
     <div className="space-y-5">
-      {/* Desktop Header */}
       <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Money & Wealth</h1>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">
+          <h1 className="text-2xl font-semibold tracking-tight">Money &amp; Wealth</h1>
+          <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
             Kelola dompet, transaksi, split bill, langganan, target tabungan, dan investasi
           </p>
         </div>
         <button
           type="button"
           onClick={() => setScanModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3.5 py-2 text-xs font-semibold hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
         >
-          <Camera className="h-4 w-4 text-indigo-500" />
+          <Camera className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
           Scan Struk
         </button>
       </div>
 
-      {/* Desktop Sub-Nav (all visible, 1-click) */}
-      <div className="hidden md:flex flex-wrap gap-2">
+      <div className="hidden md:flex flex-wrap gap-1.5">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setActiveTab(t.id)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 cursor-pointer ${
+            className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
               activeTab === t.id
-                ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm'
-                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                ? 'bg-[#2563EB] text-white'
+                : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
             }`}
           >
             {t.label}
@@ -125,23 +123,24 @@ export function MoneyPage() {
         ))}
       </div>
 
-      {/* Mobile Header: Hub vs Drill-Down Sub-Header */}
       <div className="md:hidden">
         {activeTab === 'overview' ? (
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Money & Wealth</h1>
-            <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Ringkasan saldo, arus kas & dompet
+            <p className="text-2xl font-semibold tracking-tight" role="heading" aria-level={1}>
+              Money &amp; Wealth
+            </p>
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+              Ringkasan saldo, arus kas, dan dompet
             </p>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-2">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-semibold text-indigo-500 active:scale-95 transition-transform cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Kembali</span>
             </button>
             <span className="text-sm font-bold truncate">{currentTabLabel}</span>
@@ -151,7 +150,7 @@ export function MoneyPage() {
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold active:scale-95 transition-transform cursor-pointer"
             >
               <span>Menu</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
             </button>
           </div>
         )}
@@ -180,7 +179,6 @@ export function MoneyPage() {
         {activeTab === 'reports' && <ReportsTab />}
       </div>
 
-      {/* Smooth Bottom Sheet Menu Switcher */}
       <Modal
         open={menuSheetOpen}
         onClose={() => setMenuSheetOpen(false)}
@@ -221,7 +219,7 @@ export function MoneyPage() {
                     </p>
                   </div>
                 </div>
-                {isSelected && <Check className="h-4 w-4 text-indigo-500 shrink-0" />}
+                {isSelected && <Check className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />}
               </button>
             );
           })}
