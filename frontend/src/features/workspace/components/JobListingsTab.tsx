@@ -15,15 +15,9 @@ import {
 import { apiFetch } from '@/api/client';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
+import { safeExternalHref } from '@/lib/urlSafety';
 
 export type JobListingStatus = 'new' | 'saved' | 'applied' | 'dismissed';
-
-function normalizeJobUrl(url: string): string {
-  const trimmed = url.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
 
 function extractDepartment(notes: string): string | null {
   if (!notes) return null;
@@ -45,12 +39,14 @@ function renderTextWithLinks(text: string) {
     if (!part) return null;
     if (urlRegex.test(part)) {
       urlRegex.lastIndex = 0;
+      const safeUrl = safeExternalHref(part);
+      if (!safeUrl) return <span key={idx}>{part}</span>;
       return (
         <a
           key={idx}
-          href={normalizeJobUrl(part)}
+          href={safeUrl}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="text-[#2563EB] dark:text-[#60A5FA] underline hover:opacity-80 break-all"
         >
           {part}
@@ -322,11 +318,11 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                     </p>
                   </div>
 
-                  {item.job_url && (
+                  {safeExternalHref(item.job_url) && (
                     <a
-                      href={normalizeJobUrl(item.job_url)}
+                      href={safeExternalHref(item.job_url)!}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
                     >
                       Buka Link

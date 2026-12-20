@@ -1,8 +1,9 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -19,14 +20,34 @@ from app.routers import (
     money_core,
     push_settings,
     stocks,
+    uploads,
     workspace,
 )
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
+
+_WEAK_JWT_SECRETS = {
+    "dev-secret-change-in-production",
+    "replace_with_64_char_random_hex_string",
+    "changeme",
+    "secret",
+}
+
+
+def _check_runtime_security() -> None:
+    cfg = get_settings()
+    if cfg.JWT_SECRET_KEY in _WEAK_JWT_SECRETS or len(cfg.JWT_SECRET_KEY) < 32:
+        msg = "JWT_SECRET_KEY lemah atau masih memakai nilai default (minimal 32 karakter acak)."
+        if cfg.is_production:
+            raise RuntimeError(msg)
+        logger.warning("SECURITY WARNING: %s", msg)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    _check_runtime_security()
+    Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     db = SessionLocal()
     try:
         seed_initial_data(db)
@@ -45,14 +66,17 @@ app = FastAPI(
     title="AssistHantu API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if settings.api_docs_enabled else None,
+    redoc_url="/redoc" if settings.api_docs_enabled else None,
+    openapi_url="/openapi.json" if settings.api_docs_enabled else None,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth.router, prefix="/api/v1")
@@ -64,10 +88,7 @@ app.include_router(calendar_period.router, prefix="/api/v1")
 app.include_router(workspace.router, prefix="/api/v1")
 app.include_router(career.router, prefix="/api/v1")
 app.include_router(push_settings.router, prefix="/api/v1")
-
-_upload_dir = Path(settings.UPLOAD_DIR)
-_upload_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(_upload_dir)), name="uploads")
+app.include_router(uploads.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health", tags=["system"])

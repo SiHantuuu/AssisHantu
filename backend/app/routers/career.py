@@ -208,8 +208,11 @@ def delete_application(
 
 
 @router.post("/scan-screenshot", response_model=CareerScreenshotScanResponse)
-async def scan_screenshot(file: UploadFile = File(...)) -> CareerScreenshotScanResponse:
-    return await scan_job_screenshot(file)
+async def scan_screenshot(
+    current_user: Annotated[User, Depends(get_current_user)],
+    file: UploadFile = File(...),
+) -> CareerScreenshotScanResponse:
+    return await scan_job_screenshot(file, current_user.id)
 
 
 @router.get("/template-excel")

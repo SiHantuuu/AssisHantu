@@ -24,6 +24,7 @@ import {
 } from '@/features/money/hooks/useMoneyCore';
 import type { Transaction } from '@/features/money/types';
 import { currentMonthYear, formatDateID, formatDateTimeID, formatIDR } from '@/lib/formatters';
+import { fetchPrivateUploadBlobUrl, toPrivateUploadApiUrl } from '@/lib/urlSafety';
 
 interface TransactionsTabProps {
   onOpenNewTx: () => void;
@@ -42,6 +43,43 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
     tx: Transaction;
     receipt: DigitalReceiptData;
   } | null>(null);
+  const [receiptPhotoUrl, setReceiptPhotoUrl] = useState<string | null>(null);
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (receiptPhotoUrl) {
+        URL.revokeObjectURL(receiptPhotoUrl);
+      }
+    };
+  }, [receiptPhotoUrl]);
+
+  const closeReceiptModal = () => {
+    setViewingReceipt(null);
+    setPhotoError('');
+    setLoadingPhoto(false);
+    if (receiptPhotoUrl) {
+      URL.revokeObjectURL(receiptPhotoUrl);
+      setReceiptPhotoUrl(null);
+    }
+  };
+
+  const handleLoadReceiptPhoto = async (rawUrl: string) => {
+    setLoadingPhoto(true);
+    setPhotoError('');
+    try {
+      const blobUrl = await fetchPrivateUploadBlobUrl(rawUrl);
+      if (receiptPhotoUrl) {
+        URL.revokeObjectURL(receiptPhotoUrl);
+      }
+      setReceiptPhotoUrl(blobUrl);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Gagal memuat foto struk');
+    } finally {
+      setLoadingPhoto(false);
+    }
+  };
 
   useEffect(() => {
     setWalletFilter(initialWalletId ? String(initialWalletId) : '');
@@ -224,7 +262,7 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
       {/* Digital Receipt Viewer Modal */}
       <Modal
         open={viewingReceipt !== null}
-        onClose={() => setViewingReceipt(null)}
+        onClose={closeReceiptModal}
         title="Struk Digital"
         maxWidthClass="md:max-w-md"
       >
@@ -284,16 +322,34 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
               </div>
             </div>
 
-            {viewingReceipt.tx.receipt_image_url && (
-              <a
-                href={viewingReceipt.tx.receipt_image_url}
-                target="_blank"
-                rel="noreferrer"
-                className="block text-center text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
-              >
-                Lihat Foto Struk Asli →
-              </a>
-            )}
+            {viewingReceipt.tx.receipt_image_url &&
+              toPrivateUploadApiUrl(viewingReceipt.tx.receipt_image_url) && (
+                <div className="space-y-2">
+                  {receiptPhotoUrl ? (
+                    <img
+                      src={receiptPhotoUrl}
+                      alt="Foto struk asli"
+                      className="w-full max-h-80 object-contain rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919]"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={loadingPhoto}
+                      onClick={() =>
+                        void handleLoadReceiptPhoto(viewingReceipt.tx.receipt_image_url!)
+                      }
+                      className="w-full min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                    >
+                      {loadingPhoto ? 'Memuat Foto Struk...' : 'Lihat Foto Struk Asli'}
+                    </button>
+                  )}
+                  {photoError && (
+                    <p role="alert" className="text-center text-xs text-rose-600 dark:text-rose-400">
+                      {photoError}
+                    </p>
+                  )}
+                </div>
+              )}
           </div>
         )}
       </Modal>

@@ -20,6 +20,7 @@ import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
+import { safeExternalHref } from '@/lib/urlSafety';
 
 type ApplicationStage =
   | 'wishlist'
@@ -481,11 +482,11 @@ export function CareerTrackerTab() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {app.job_url && (
+                    {safeExternalHref(app.job_url) && (
                       <a
-                        href={app.job_url}
+                        href={safeExternalHref(app.job_url)!}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         aria-label="Buka link loker"
                         className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
                       >

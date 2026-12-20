@@ -11,9 +11,12 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    APP_ENV: str = "development"
+    ENABLE_API_DOCS: bool | None = None
+
     DATABASE_URL: str = "postgresql+psycopg://postgres:changeme_db@localhost:5432/assisthantu"
     JWT_SECRET_KEY: str = "dev-secret-change-in-production"
-    JWT_EXPIRE_MINUTES: int = 43200
+    JWT_EXPIRE_MINUTES: int = 10080
     ADMIN_USERNAME: str = "owner"
     ADMIN_PASSWORD: str = "changeme123"
 
@@ -33,6 +36,17 @@ class Settings(BaseSettings):
     FIREBASE_CREDENTIALS_PATH: str = ""
     FIREBASE_PROJECT_ID: str = ""
     ALLOWED_EMAILS: str = ""
+    ALLOW_OPEN_REGISTRATION: bool = False
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV.strip().lower() in {"prod", "production"}
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        if self.ENABLE_API_DOCS is not None:
+            return self.ENABLE_API_DOCS
+        return not self.is_production
 
     @property
     def cors_origins_list(self) -> list[str]:

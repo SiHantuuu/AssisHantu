@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.url_safety import read_and_sanitize_image_upload, save_user_upload
 from app.models.money import (
     Debt,
     MoneyCategory,
@@ -347,27 +348,10 @@ def compute_smart_plan(db: Session, user_id: int, payload: SmartPlanRequest) -> 
     )
 
 
-async def scan_receipt_image(file: UploadFile) -> ReceiptScanResponse:
+async def scan_receipt_image(file: UploadFile, user_id: int) -> ReceiptScanResponse:
     settings = get_settings()
-    if file.content_type not in ALLOWED_MIME:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Format gambar harus JPEG, PNG, atau WebP",
-        )
-
-    raw = await file.read()
-    if len(raw) > MAX_RECEIPT_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Ukuran file maksimal 10 MB",
-        )
-
-    ext = ".jpg" if file.content_type == "image/jpeg" else ".png" if file.content_type == "image/png" else ".webp"
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid.uuid4().hex}{ext}"
-    (upload_dir / filename).write_bytes(raw)
-    receipt_url = f"/uploads/{filename}"
+    raw, ext, clean_mime = await read_and_sanitize_image_upload(file, max_bytes=MAX_RECEIPT_BYTES)
+    receipt_url = save_user_upload(settings.UPLOAD_DIR, user_id, "", raw, ext)
 
     prompt = (
         "You are an expert Indonesian retail & restaurant receipt parser. "
@@ -382,7 +366,7 @@ async def scan_receipt_image(file: UploadFile) -> ReceiptScanResponse:
         '"subtotal": 0, "discount": 0, "tax_and_fee": 0, "total": 0, '
         '"items": [{"name": "string", "qty": 1, "unit_price": 0, "price": 0}]}'
     )
-    parsed = await extract_json_with_gemini_vision(raw, file.content_type or "image/jpeg", prompt)
+    parsed = await extract_json_with_gemini_vision(raw, clean_mime, prompt)
     if parsed is None:
         ocr_text = await extract_text_from_image(raw)
         if not ocr_text.strip():

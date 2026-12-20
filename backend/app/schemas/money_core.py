@@ -2,7 +2,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.url_safety import validate_safe_upload_url
 
 
 class WalletCreate(BaseModel):
@@ -72,6 +74,11 @@ class TransactionCreate(BaseModel):
     latitude: Decimal | None = None
     longitude: Decimal | None = None
     receipt_image_url: str | None = None
+
+    @field_validator("receipt_image_url", mode="before")
+    @classmethod
+    def check_receipt_url(cls, v: str | None) -> str | None:
+        return validate_safe_upload_url(v)
 
     @model_validator(mode="after")
     def validate_transfer_wallets(self) -> "TransactionCreate":

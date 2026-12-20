@@ -1,4 +1,6 @@
-from sqlalchemy import func, select
+import logging
+
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -6,6 +8,8 @@ from app.core.config import get_settings
 from app.core.security import hash_secret
 from app.models.money import MoneyCategory
 from app.models.system import User
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_CATEGORIES: list[dict[str, str]] = [
     {"name": "Gaji", "type": "income", "icon": "briefcase", "color": "#10b981"},
@@ -41,6 +45,11 @@ def seed_initial_data(db: Session) -> None:
 
     user = db.scalar(select(User).order_by(User.id.asc()))
     if user is None:
+        if settings.is_production and settings.ADMIN_PASSWORD in {"", "changeme123"}:
+            logger.warning(
+                "Skipping default admin seed in production because ADMIN_PASSWORD is unset or weak."
+            )
+            return
         user = User(
             username=settings.ADMIN_USERNAME,
             password_hash=hash_secret(settings.ADMIN_PASSWORD),

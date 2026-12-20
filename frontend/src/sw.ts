@@ -52,6 +52,19 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+function toSafeSameOriginUrl(rawUrl: string | undefined): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (parsed.origin !== self.location.origin) {
+      return '/';
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/';
+  } catch {
+    return '/';
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const notifData = (event.notification.data ?? {}) as {
@@ -59,8 +72,9 @@ self.addEventListener('notificationclick', (event) => {
     action_urls?: Record<string, string>;
   };
 
-  const targetUrl =
+  const rawTarget =
     (event.action && notifData.action_urls?.[event.action]) || notifData.url || '/';
+  const targetUrl = toSafeSameOriginUrl(rawTarget);
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

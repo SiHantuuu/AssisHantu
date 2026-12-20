@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.url_safety import validate_stock_symbol
 from app.models.productivity import StockWatchlist
 from app.models.system import User
 from app.schemas.stocks import (
@@ -160,7 +161,8 @@ async def stock_history(
     db: Annotated[Session, Depends(get_db)],
     range: HistoryRange = Query(default="1M"),
 ) -> list[StockHistoryPoint]:
-    return await svc.get_stock_history(db, symbol.upper(), range)
+    safe_sym = validate_stock_symbol(symbol)
+    return await svc.get_stock_history(db, safe_sym, range)
 
 
 @router.post("/refresh")

@@ -128,6 +128,38 @@ def update_transaction(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transaksi tidak ditemukan")
 
     updates = payload.model_dump(exclude_unset=True)
+
+    if "wallet_id" in updates and updates["wallet_id"] is not None:
+        wallet = db.scalar(
+            select(Wallet).where(Wallet.id == updates["wallet_id"], Wallet.user_id == user_id)
+        )
+        if wallet is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Dompet tidak ditemukan"
+            )
+
+    if "target_wallet_id" in updates and updates["target_wallet_id"] is not None:
+        target = db.scalar(
+            select(Wallet).where(
+                Wallet.id == updates["target_wallet_id"], Wallet.user_id == user_id
+            )
+        )
+        if target is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Dompet tujuan tidak ditemukan"
+            )
+
+    if "category_id" in updates and updates["category_id"] is not None:
+        cat = db.scalar(
+            select(MoneyCategory).where(
+                MoneyCategory.id == updates["category_id"], MoneyCategory.user_id == user_id
+            )
+        )
+        if cat is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Kategori tidak ditemukan"
+            )
+
     for field, value in updates.items():
         setattr(tx, field, value)
 

@@ -2,7 +2,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.url_safety import STOCK_SYMBOL_RE
 
 
 class WatchlistCreate(BaseModel):
@@ -14,6 +16,14 @@ class WatchlistCreate(BaseModel):
     target_sell_price: Decimal | None = Field(default=None, ge=0)
     notes: str | None = None
     alert_enabled: bool = False
+
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def check_symbol(cls, v: str) -> str:
+        cleaned = str(v).strip().upper()
+        if not STOCK_SYMBOL_RE.fullmatch(cleaned):
+            raise ValueError("Simbol saham hanya boleh huruf, angka, titik, ^, =, _, atau -")
+        return cleaned
 
 
 class WatchlistUpdate(BaseModel):
@@ -102,3 +112,14 @@ class IdxSyncResponse(BaseModel):
 
 class IdxQuoteBatchRequest(BaseModel):
     symbols: list[str] = Field(min_length=1, max_length=30)
+
+    @field_validator("symbols")
+    @classmethod
+    def check_symbols(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for raw in values:
+            sym = str(raw).strip().upper()
+            if not STOCK_SYMBOL_RE.fullmatch(sym):
+                raise ValueError(f"Simbol saham tidak valid: {sym[:20]}")
+            cleaned.append(sym)
+        return cleaned

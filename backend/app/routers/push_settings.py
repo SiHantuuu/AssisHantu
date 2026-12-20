@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.url_safety import WEB_PUSH_HOST_SUFFIXES, validate_outbound_https_url
 from app.models.money import Subscription, Wallet
 from app.models.productivity import StockPriceCache, StockWatchlist
 from app.models.system import AppSetting, PushSubscription, User
@@ -62,7 +63,6 @@ class PushTestScenarioRequest(BaseModel):
 
 class SettingsUpdateRequest(BaseModel):
     yahoo_calendar: dict[str, Any] | None = None
-    usd_idr_rate: dict[str, Any] | None = None
     period_prefs: dict[str, Any] | None = None
     feature_flags: dict[str, bool] | None = None
     notification_prefs: dict[str, Any] | None = None
@@ -88,22 +88,35 @@ def subscribe_push(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict[str, str]:
+    safe_endpoint = validate_outbound_https_url(
+        payload.endpoint,
+        allowed_host_suffixes=WEB_PUSH_HOST_SUFFIXES,
+        field_label="Push endpoint",
+    )
+    existing = db.scalar(
+        select(PushSubscription).where(PushSubscription.endpoint == safe_endpoint)
+    )
+    if existing is not None and existing.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Endpoint notifikasi sudah terdaftar pada akun lain",
+        )
+
     stmt = (
         pg_insert(PushSubscription)
         .values(
             user_id=current_user.id,
-            endpoint=payload.endpoint,
+            endpoint=safe_endpoint,
             p256dh=payload.keys.p256dh,
             auth=payload.keys.auth,
-            device_label=payload.device_label,
+            device_label=(payload.device_label or "")[:100] or None,
         )
         .on_conflict_do_update(
             index_elements=["endpoint"],
             set_={
-                "user_id": current_user.id,
                 "p256dh": payload.keys.p256dh,
                 "auth": payload.keys.auth,
-                "device_label": payload.device_label,
+                "device_label": (payload.device_label or "")[:100] or None,
             },
         )
     )
@@ -252,7 +265,14 @@ def update_app_settings(
 ) -> dict[str, Any]:
     data = payload.model_dump(exclude_none=True)
     for key, value in data.items():
-        if key == "feature_flags":
+        if key == "yahoo_calendar" and isinstance(value, dict):
+            raw_ics = str(value.get("ics_url") or "").strip()
+            if raw_ics:
+                safe_ics = validate_outbound_https_url(
+                    raw_ics, field_label="Yahoo Calendar ICS URL"
+                )
+                value = {**value, "ics_url": safe_ics}
+        elif key == "feature_flags":
             value = {**DEFAULT_FEATURE_FLAGS, **value}
         elif key == "notification_prefs":
             value = {**DEFAULT_NOTIFICATION_PREFS, **value}

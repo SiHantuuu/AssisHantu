@@ -35,6 +35,7 @@ class UserMeResponse(BaseModel):
 class PinUpdateRequest(BaseModel):
     pin: str | None = Field(default=None, pattern=r"^\d{4,6}$")
     current_password: str | None = None
+    current_pin: str | None = Field(default=None, pattern=r"^\d{4,6}$")
 
 
 class PinVerifyRequest(BaseModel):

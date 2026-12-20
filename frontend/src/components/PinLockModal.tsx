@@ -91,7 +91,11 @@ export function PinLockModal() {
           ))}
           <button
             type="button"
-            onClick={logout}
+            onClick={() => {
+              void apiFetch('/auth/logout', { method: 'POST' })
+                .catch(() => undefined)
+                .finally(() => logout());
+            }}
             className="h-14 rounded-2xl text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-rose-500 cursor-pointer"
           >
             Keluar

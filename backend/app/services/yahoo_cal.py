@@ -1,17 +1,21 @@
+import logging
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
 import recurring_ical_events
+from fastapi import HTTPException
 from icalendar import Calendar
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.url_safety import validate_outbound_https_url
 from app.models.productivity import CalendarEvent
 from app.models.system import AppSetting
 from app.schemas.calendar_period import YahooSyncResponse
 
+logger = logging.getLogger(__name__)
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
 
 
@@ -92,15 +96,29 @@ async def sync_yahoo_calendar(db: Session, user_id: int) -> YahooSyncResponse:
         )
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.get(ics_url)
+        safe_url = validate_outbound_https_url(ics_url, field_label="Yahoo Calendar ICS URL")
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
+            resp = await client.get(safe_url)
             resp.raise_for_status()
+            if len(resp.content) > 5 * 1024 * 1024:
+                return YahooSyncResponse(
+                    synced_count=0,
+                    status="error",
+                    message="Ukuran file kalender ICS terlalu besar.",
+                )
             ics_text = resp.text
         count = parse_ics_and_upsert(db, user_id, ics_text)
         return YahooSyncResponse(synced_count=count, status="ok")
-    except Exception as exc:
+    except HTTPException as exc:
         return YahooSyncResponse(
             synced_count=0,
             status="error",
-            message=f"Gagal sinkronisasi Yahoo Calendar: {exc}",
+            message=str(exc.detail),
+        )
+    except Exception as exc:
+        logger.warning("Yahoo Calendar sync failed (%s)", type(exc).__name__)
+        return YahooSyncResponse(
+            synced_count=0,
+            status="error",
+            message="Gagal sinkronisasi Yahoo Calendar. Pastikan URL ICS HTTPS valid dan dapat diakses.",
         )

@@ -1,10 +1,9 @@
-import uuid
 from decimal import Decimal
-from pathlib import Path
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile
 
 from app.core.config import get_settings
+from app.core.url_safety import read_and_sanitize_image_upload, save_user_upload
 from app.schemas.career import CareerScreenshotScanResponse
 from app.services.local_ocr import (
     extract_json_with_gemini_vision,
@@ -13,37 +12,13 @@ from app.services.local_ocr import (
     structure_ocr_text_with_llm,
 )
 
-ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
 MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024
 
 
-async def scan_job_screenshot(file: UploadFile) -> CareerScreenshotScanResponse:
+async def scan_job_screenshot(file: UploadFile, user_id: int) -> CareerScreenshotScanResponse:
     settings = get_settings()
-    if file.content_type not in ALLOWED_MIME:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Format gambar harus JPEG, PNG, atau WebP",
-        )
-
-    raw = await file.read()
-    if len(raw) > MAX_SCREENSHOT_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Ukuran file maksimal 10 MB",
-        )
-
-    ext = (
-        ".jpg"
-        if file.content_type == "image/jpeg"
-        else ".png"
-        if file.content_type == "image/png"
-        else ".webp"
-    )
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"job_{uuid.uuid4().hex}{ext}"
-    (upload_dir / filename).write_bytes(raw)
-    screenshot_url = f"/uploads/{filename}"
+    raw, ext, clean_mime = await read_and_sanitize_image_upload(file, max_bytes=MAX_SCREENSHOT_BYTES)
+    screenshot_url = save_user_upload(settings.UPLOAD_DIR, user_id, "job_", raw, ext)
 
     prompt = (
         "Extract this job posting into strict JSON only: "
@@ -54,7 +29,7 @@ async def scan_job_screenshot(file: UploadFile) -> CareerScreenshotScanResponse:
         '"notes": "short summary of key requirements"}. '
         "Use null or empty string if a field is not visible."
     )
-    parsed = await extract_json_with_gemini_vision(raw, file.content_type or "image/jpeg", prompt)
+    parsed = await extract_json_with_gemini_vision(raw, clean_mime, prompt)
     if parsed is None:
         ocr_text = await extract_text_from_image(raw)
         if not ocr_text.strip():

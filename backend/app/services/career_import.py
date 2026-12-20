@@ -1,3 +1,4 @@
+import zipfile
 from datetime import UTC, datetime
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -7,11 +8,16 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.url_safety import read_upload_bounded, validate_safe_external_href
 from app.models.productivity import JobApplication
 from app.schemas.career import CareerExcelImportResponse
 
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
 MAX_EXCEL_BYTES = 15 * 1024 * 1024
+MAX_EXCEL_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_EXCEL_ZIP_ENTRIES = 200
+MAX_EXCEL_ROWS_PER_SHEET = 5000
+MAX_EXCEL_COLS = 50
 
 SKIP_SHEET_KEYWORDS = ("PILIHAN_FAVORIT", "STATUS_PORTAL")
 
@@ -83,19 +89,37 @@ async def import_career_excel(
             detail="File harus berformat Excel (.xlsx)",
         )
 
-    raw = await file.read()
-    if len(raw) > MAX_EXCEL_BYTES:
+    raw = await read_upload_bounded(file, max_bytes=MAX_EXCEL_BYTES)
+
+    # Guard against ZIP bombs before invoking openpyxl
+    try:
+        with zipfile.ZipFile(BytesIO(raw)) as zf:
+            infos = zf.infolist()
+            if len(infos) > MAX_EXCEL_ZIP_ENTRIES:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Struktur arsip Excel terlalu kompleks",
+                )
+            total_uncompressed = sum(info.file_size for info in infos)
+            if total_uncompressed > MAX_EXCEL_UNCOMPRESSED_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Ukuran data Excel setelah dekompresi melebihi batas aman (50 MB)",
+                )
+    except HTTPException:
+        raise
+    except zipfile.BadZipFile as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Ukuran file Excel maksimal 15 MB",
-        )
+            detail="File bukan arsip Excel (.xlsx) yang valid",
+        ) from exc
 
     try:
         wb = openpyxl.load_workbook(BytesIO(raw), data_only=True)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Gagal membaca file Excel: {exc}",
+            detail="Gagal membaca isi file Excel. Pastikan format .xlsx tidak rusak.",
         ) from exc
 
     existing_apps = db.scalars(select(JobApplication).where(JobApplication.user_id == user_id)).all()
@@ -119,8 +143,10 @@ async def import_career_excel(
         header_row_idx: int | None = None
         headers: list[str] = []
 
-        for r_idx in range(1, min(15, ws.max_row + 1)):
-            row_vals = [_norm(ws.cell(r_idx, c).value) for c in range(1, ws.max_column + 1)]
+        max_row = min(ws.max_row, MAX_EXCEL_ROWS_PER_SHEET)
+        max_col = min(ws.max_column, MAX_EXCEL_COLS)
+        for r_idx in range(1, min(15, max_row + 1)):
+            row_vals = [_norm(ws.cell(r_idx, c).value) for c in range(1, max_col + 1)]
             if _find_col(row_vals, "perusahaan", "company") is not None and _find_col(
                 row_vals, "judul posisi", "posisi", "role"
             ) is not None:
@@ -148,7 +174,7 @@ async def import_career_excel(
 
         assert col_company is not None and col_role is not None
 
-        for r_idx in range(header_row_idx + 1, ws.max_row + 1):
+        for r_idx in range(header_row_idx + 1, max_row + 1):
             company = _norm(ws.cell(r_idx, col_company + 1).value)
             role = _norm(ws.cell(r_idx, col_role + 1).value)
             if not company or not role:
@@ -177,12 +203,18 @@ async def import_career_excel(
             job_url: str | None = None
             if col_link is not None:
                 link_cell = ws.cell(r_idx, col_link + 1)
+                raw_link: str | None = None
                 if link_cell.hyperlink and link_cell.hyperlink.target:
-                    job_url = link_cell.hyperlink.target.strip()
+                    raw_link = link_cell.hyperlink.target.strip()
                 else:
                     val_str = _norm(link_cell.value)
-                    if val_str.startswith("http"):
-                        job_url = val_str
+                    if val_str.startswith(("http://", "https://")):
+                        raw_link = val_str
+                if raw_link:
+                    try:
+                        job_url = validate_safe_external_href(raw_link)
+                    except ValueError:
+                        job_url = None
 
             raw_status = _norm(ws.cell(r_idx, col_status + 1).value) if col_status is not None else ""
             mapped_stage = _map_stage(raw_status) or "wishlist"

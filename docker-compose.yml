@@ -24,6 +24,8 @@ services:
       dockerfile: Dockerfile
     container_name: assisthantu-backend
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - path: .env
         required: false
@@ -56,6 +58,8 @@ services:
         VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
     container_name: assisthantu-web
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8080:80"
     volumes:

@@ -6,5 +6,10 @@ __pycache__
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*firebase*.json
+*service-account*.json
+*credentials*.json
 uploads
 tests

@@ -2,11 +2,14 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
+
+from app.core.url_safety import STOCK_SYMBOL_RE
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 YAHOO_HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -63,9 +66,12 @@ def set_usd_idr_rate(db: Session, rate: Decimal) -> None:
 async def fetch_yahoo_chart_quote(
     client: httpx.AsyncClient, symbol: str
 ) -> dict[str, Any] | None:
+    sym = symbol.strip().upper()
+    if not STOCK_SYMBOL_RE.fullmatch(sym):
+        return None
     try:
         resp = await client.get(
-            YAHOO_CHART_URL.format(symbol=symbol),
+            YAHOO_CHART_URL.format(symbol=quote(sym, safe="")),
             params={"range": "1mo", "interval": "1d"},
             headers=YAHOO_HEADERS,
             timeout=12.0,
@@ -190,11 +196,14 @@ async def _fetch_history_async(symbol: str, range_key: HistoryRange) -> list[Sto
         "3M": ("3mo", "1d"),
         "1Y": ("1y", "1d"),
     }
+    sym = symbol.strip().upper()
+    if not STOCK_SYMBOL_RE.fullmatch(sym):
+        return []
     period, interval = mapping[range_key]
     try:
         async with httpx.AsyncClient(timeout=12.0) as client:
             resp = await client.get(
-                YAHOO_CHART_URL.format(symbol=symbol),
+                YAHOO_CHART_URL.format(symbol=quote(sym, safe="")),
                 params={"range": period, "interval": interval},
                 headers=YAHOO_HEADERS,
             )

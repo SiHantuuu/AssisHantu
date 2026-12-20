@@ -186,6 +186,14 @@ def job_process_subscriptions() -> None:
             pref_days = int(prefs.get("subscription_reminder_days", 5) or 5)
             reminder_triggers = {pref_days, sub.reminder_days_before, 1, 0}
 
+            wallet = (
+                db.scalar(
+                    select(Wallet).where(Wallet.id == sub.wallet_id, Wallet.user_id == sub.user_id)
+                )
+                if sub.wallet_id
+                else None
+            )
+
             if (
                 flags.get("money", True)
                 and flags.get("money_subscriptions", True)
@@ -194,7 +202,6 @@ def job_process_subscriptions() -> None:
                 and days_diff >= 0
                 and sub.last_notified_date != today
             ):
-                wallet = db.get(Wallet, sub.wallet_id) if sub.wallet_id else None
                 due_lbl = "Hari Ini" if days_diff == 0 else f"H-{days_diff}"
                 amt_str = _fmt_idr(sub.amount)
 
@@ -239,13 +246,13 @@ def job_process_subscriptions() -> None:
                 )
                 sub.last_notified_date = today
 
-            if sub.next_billing_date <= today and sub.auto_record_expense and sub.wallet_id:
+            if sub.next_billing_date <= today and sub.auto_record_expense and wallet is not None:
                 db.add(
                     Transaction(
                         user_id=sub.user_id,
                         type="expense",
                         amount=sub.amount,
-                        wallet_id=sub.wallet_id,
+                        wallet_id=wallet.id,
                         category_id=sub.category_id,
                         note=f"Auto-debit Langganan: {sub.name}",
                     )

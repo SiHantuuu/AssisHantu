@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.money import Debt, FixedInvestment, SavingGoal, SplitBill, Subscription
+from app.models.money import Debt, FixedInvestment, MoneyCategory, SavingGoal, SplitBill, Subscription, Wallet
 from app.models.system import User
 from app.schemas.money_advanced import (
     DebtCreate,
@@ -95,12 +95,30 @@ def list_subscriptions(
     )
 
 
+def _validate_subscription_refs(
+    db: Session, user_id: int, wallet_id: int | None, category_id: int | None
+) -> None:
+    if wallet_id is not None:
+        wallet = db.scalar(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == user_id))
+        if wallet is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dompet tidak ditemukan")
+    if category_id is not None:
+        cat = db.scalar(
+            select(MoneyCategory).where(
+                MoneyCategory.id == category_id, MoneyCategory.user_id == user_id
+            )
+        )
+        if cat is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kategori tidak ditemukan")
+
+
 @router.post("/subscriptions", response_model=SubscriptionResponse, status_code=status.HTTP_201_CREATED)
 def create_subscription(
     payload: SubscriptionCreate,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> Subscription:
+    _validate_subscription_refs(db, current_user.id, payload.wallet_id, payload.category_id)
     sub = Subscription(**payload.model_dump(), user_id=current_user.id)
     db.add(sub)
     db.commit()
@@ -118,7 +136,14 @@ def update_subscription(
     sub = db.scalar(select(Subscription).where(Subscription.id == sub_id, Subscription.user_id == current_user.id))
     if sub is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Langganan tidak ditemukan")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    _validate_subscription_refs(
+        db,
+        current_user.id,
+        updates.get("wallet_id") if "wallet_id" in updates else None,
+        updates.get("category_id") if "category_id" in updates else None,
+    )
+    for k, v in updates.items():
         setattr(sub, k, v)
     db.commit()
     db.refresh(sub)
@@ -380,5 +405,8 @@ def delete_fixed_investment(
 
 # --- Receipt Scan OCR ---
 @router.post("/receipts/scan", response_model=ReceiptScanResponse)
-async def scan_receipt(file: UploadFile = File(...)) -> ReceiptScanResponse:
-    return await svc.scan_receipt_image(file)
+async def scan_receipt(
+    current_user: Annotated[User, Depends(get_current_user)],
+    file: UploadFile = File(...),
+) -> ReceiptScanResponse:
+    return await svc.scan_receipt_image(file, current_user.id)

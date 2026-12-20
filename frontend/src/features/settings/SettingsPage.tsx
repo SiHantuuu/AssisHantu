@@ -1,8 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  Calendar,
   Check,
+  ChevronDown,
+  FolderKanban,
   LayoutGrid,
   Lock,
   LogOut,
@@ -12,6 +15,8 @@ import {
   SlidersHorizontal,
   Smartphone,
   Sun,
+  TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
@@ -47,6 +52,16 @@ interface AppSettingsResponse {
 }
 
 type PushTestScenario = 'general' | 'daily_finance' | 'subscription' | 'stock';
+type SectionKey = 'features' | 'notifications' | 'appearance' | 'fab' | 'security' | 'pwa';
+
+const ALL_SECTIONS: SectionKey[] = [
+  'features',
+  'notifications',
+  'appearance',
+  'fab',
+  'security',
+  'pwa',
+];
 
 const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   daily_finance_enabled: true,
@@ -61,78 +76,170 @@ const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   stock_daily_digest_time: '16:15',
 };
 
-const CORE_MODULE_ITEMS: Array<{ key: FeatureFlagKey; label: string; description: string }> = [
+interface FeatureGroupConfig {
+  key: FeatureFlagKey;
+  title: string;
+  description: string;
+  icon: ReactNode;
+  subFeatures: Array<{
+    key: FeatureFlagKey;
+    label: string;
+    description: string;
+  }>;
+}
+
+const FEATURE_GROUPS: FeatureGroupConfig[] = [
   {
     key: 'money',
-    label: 'Money & Wealth',
-    description: 'Dompet, catat transaksi, scan struk AI, budget bulanan, dan laporan arus kas',
+    title: 'Money & Wealth',
+    description: 'Dompet, transaksi harian, scan struk AI, budget bulanan, dan laporan arus kas',
+    icon: <Wallet className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />,
+    subFeatures: [
+      {
+        key: 'money_subscriptions',
+        label: 'Langganan & Pengingat Tagihan',
+        description: 'Daftar langganan rutin lengkap dengan pengingat saldo dompet H-5',
+      },
+      {
+        key: 'money_split_debts',
+        label: 'Split Bill & Utang/Piutang',
+        description: 'Patungan tagihan teman serta pencatatan utang dan piutang',
+      },
+      {
+        key: 'money_goals',
+        label: 'Goals & Saving Planner',
+        description: 'Target tabungan dengan rencana harian, mingguan, bulanan, atau bebas',
+      },
+      {
+        key: 'money_investments',
+        label: 'Investasi Pendapatan Tetap',
+        description: 'Catat deposito, obligasi, emas, atau reksa dana di Money & Ringkasan',
+      },
+    ],
   },
   {
     key: 'stocks',
-    label: 'Stocks & IDX',
-    description: 'Watchlist saham, portofolio, grafik geser, dan direktori emiten IDX',
+    title: 'Stocks & IDX',
+    description: 'Watchlist saham, portofolio, grafik geser interaktif, dan direktori emiten IDX',
+    icon: <TrendingUp className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />,
+    subFeatures: [],
   },
   {
     key: 'calendar',
-    label: 'Calendar',
-    description: 'Agenda harian, hari libur nasional, dan sinkronisasi jadwal tagihan',
+    title: 'Calendar & Siklus',
+    description: 'Agenda harian, hari libur nasional, dan integrasi jadwal tagihan',
+    icon: <Calendar className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />,
+    subFeatures: [
+      {
+        key: 'period_tracker',
+        label: 'Pelacak Siklus Haid',
+        description: 'Tombol mulai/berhenti haid, prediksi siklus, dan pengingat di Calendar & Home',
+      },
+    ],
   },
   {
     key: 'workspace',
-    label: 'Workspace (Notes)',
+    title: 'Workspace & Produktivitas',
     description: 'Catatan pintar dengan tabel visual dan penjumlahan otomatis',
+    icon: <FolderKanban className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />,
+    subFeatures: [
+      {
+        key: 'idea_vault',
+        label: 'Idea Vault',
+        description: 'Bank ide dan catatan inspirasi cepat di dalam Workspace',
+      },
+      {
+        key: 'career_tracker',
+        label: 'Career Tracker & List Loker',
+        description: 'Pelacak lamaran kerja, jadwal wawancara, dan daftar lowongan',
+      },
+    ],
   },
 ];
 
-const OPTIONAL_SUBFEATURE_ITEMS: Array<{
-  key: FeatureFlagKey;
-  label: string;
-  description: string;
-  parent?: FeatureFlagKey;
-}> = [
-  {
-    key: 'period_tracker',
-    label: 'Pelacak Siklus Haid',
-    description: 'Tombol mulai/berhenti haid, prediksi siklus, dan pengingat di Calendar & Home',
-    parent: 'calendar',
-  },
-  {
-    key: 'money_subscriptions',
-    label: 'Langganan & Pengingat Tagihan',
-    description: 'Tab Langganan di Money lengkap dengan pengingat saldo H-5',
-    parent: 'money',
-  },
-  {
-    key: 'money_split_debts',
-    label: 'Split Bill & Utang/Piutang',
-    description: 'Patungan tagihan teman serta pencatatan utang dan piutang di Money',
-    parent: 'money',
-  },
-  {
-    key: 'money_goals',
-    label: 'Goals & Saving Planner',
-    description: 'Target tabungan dengan rencana harian, mingguan, bulanan, atau bebas',
-    parent: 'money',
-  },
-  {
-    key: 'money_investments',
-    label: 'Investasi Pendapatan Tetap',
-    description: 'Catat deposito, obligasi, emas, atau reksa dana di Money & Ringkasan',
-    parent: 'money',
-  },
-  {
-    key: 'idea_vault',
-    label: 'Idea Vault',
-    description: 'Bank ide dan inspirasi cepat di dalam Workspace',
-    parent: 'workspace',
-  },
-  {
-    key: 'career_tracker',
-    label: 'Career Tracker & List Loker',
-    description: 'Pelacak lamaran kerja, jadwal wawancara, dan daftar lowongan di Workspace',
-    parent: 'workspace',
-  },
-];
+interface CollapsibleSectionProps {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  summary: string;
+  badge?: string;
+  badgeTone?: 'neutral' | 'positive' | 'accent';
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}
+
+function CollapsibleSection({
+  id,
+  icon,
+  title,
+  summary,
+  badge,
+  badgeTone = 'neutral',
+  isOpen,
+  onToggle,
+  children,
+}: CollapsibleSectionProps) {
+  const panelId = `settings-panel-${id}`;
+  const headingId = `settings-heading-${id}`;
+  const badgeClasses =
+    badgeTone === 'positive'
+      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-700/20 dark:border-emerald-400/20'
+      : badgeTone === 'accent'
+        ? 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] border-[#2563EB]/20 dark:border-[#60A5FA]/20'
+        : 'bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97] border-[#E9E9E7] dark:border-[#2F2F2F]';
+
+  return (
+    <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] overflow-hidden">
+      <button
+        id={headingId}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className="w-full min-h-[60px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F7F7F5]/80 dark:hover:bg-[#262626] transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919]">
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                {title}
+              </span>
+              {badge && (
+                <span
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${badgeClasses}`}
+                >
+                  {badge}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] truncate mt-0.5">{summary}</p>
+          </div>
+        </div>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-[#5C5C57] dark:text-[#9B9B97] transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          id={panelId}
+          role="region"
+          aria-labelledby={headingId}
+          className="px-4 sm:px-5 pb-5 pt-4 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-4"
+        >
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -169,7 +276,17 @@ export function SettingsPage() {
   const setFeatureFlag = useUIStore((s) => s.setFeatureFlag);
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
 
+  const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
+    features: false,
+    notifications: false,
+    appearance: false,
+    fab: false,
+    security: false,
+    pwa: false,
+  });
+
   const [pin, setPin] = useState('');
+  const [currentPin, setCurrentPin] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [pinMsg, setPinMsg] = useState('');
   const [pinErr, setPinErr] = useState('');
@@ -238,6 +355,23 @@ export function SettingsPage() {
     },
   });
 
+  const toggleSection = (key: SectionKey) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const anySectionOpen = ALL_SECTIONS.some((k) => openSections[k]);
+  const handleToggleAllSections = () => {
+    const nextState = !anySectionOpen;
+    setOpenSections({
+      features: nextState,
+      notifications: nextState,
+      appearance: nextState,
+      fab: nextState,
+      security: nextState,
+      pwa: nextState,
+    });
+  };
+
   const handleToggleFeature = (key: FeatureFlagKey, enabled: boolean) => {
     setFeatureSavedMsg('');
     const nextFlags: FeatureFlags = { ...featureFlags, [key]: enabled };
@@ -252,7 +386,9 @@ export function SettingsPage() {
     saveFeatureFlagsMutation.mutate(allEnabled);
   };
 
-  const hasDisabledFeature = Object.values(featureFlags).some((v) => !v);
+  const totalFeatureCount = Object.keys(DEFAULT_FEATURE_FLAGS).length;
+  const activeFeatureCount = Object.values(featureFlags).filter(Boolean).length;
+  const hasDisabledFeature = activeFeatureCount < totalFeatureCount;
 
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isStandalone =
@@ -270,10 +406,12 @@ export function SettingsPage() {
         body: JSON.stringify({
           pin: remove ? null : pin,
           current_password: isGoogleUser ? null : currentPassword,
+          current_pin: isGoogleUser && hasPin ? currentPin : null,
         }),
       });
       setHasPin(res.has_pin);
       setPin('');
+      setCurrentPin('');
       setCurrentPassword('');
       setPinMsg(res.has_pin ? 'PIN keamanan berhasil disimpan.' : 'PIN keamanan dinonaktifkan.');
     } catch (err) {
@@ -347,655 +485,831 @@ export function SettingsPage() {
     saveNotifPrefsMutation.mutate(notifPrefs);
   };
 
+  const notifSummaryParts: string[] = [];
+  if (notifPrefs.daily_finance_enabled) notifSummaryParts.push(`Harian ${notifPrefs.daily_finance_time}`);
+  if (notifPrefs.subscription_reminder_enabled) {
+    notifSummaryParts.push(`Langganan H-${notifPrefs.subscription_reminder_days}`);
+  }
+  if (notifPrefs.stock_watch_enabled || notifPrefs.stock_daily_digest_enabled) {
+    notifSummaryParts.push('Saham');
+  }
+  const notifSummary =
+    notifSummaryParts.length > 0
+      ? notifSummaryParts.join(' · ')
+      : 'Semua pengingat otomatis sedang nonaktif';
+
+  const fabModeLabel =
+    fabMode === 'contextual'
+      ? 'Kontekstual tiap menu'
+      : fabMode === 'home_only'
+        ? 'Hanya di Home'
+        : 'Disembunyikan';
+
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center gap-3">
-        {photoUrl && (
-          <img
-            src={photoUrl}
-            alt={displayName || username || 'Avatar'}
-            width={44}
-            height={44}
-            className="h-11 w-11 rounded-full object-cover border border-[#E9E9E7] dark:border-[#2F2F2F]"
-          />
-        )}
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-          <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-            Akun aktif:{' '}
-            <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
-              {displayName || username}
-            </span>
-            {email ? ` (${email})` : ''}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {photoUrl && (
+            <img
+              src={photoUrl}
+              alt={displayName || username || 'Avatar'}
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-full object-cover border border-[#E9E9E7] dark:border-[#2F2F2F] shrink-0"
+            />
+          )}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+            <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97] truncate">
+              Akun aktif:{' '}
+              <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
+                {displayName || username}
+              </span>
+              {email ? ` (${email})` : ''}
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleToggleAllSections}
+          className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
+        >
+          {anySectionOpen ? 'Tutup Semua' : 'Buka Semua'}
+        </button>
       </div>
 
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">Kustomisasi Fitur Aktif</h2>
-          </div>
-          {hasDisabledFeature && (
-            <button
-              type="button"
-              onClick={handleResetFeatures}
-              disabled={saveFeatureFlagsMutation.isPending}
-              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Aktifkan Semua
-            </button>
-          )}
-        </div>
-        <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
-          Nonaktifkan menu atau sub-fitur yang tidak Anda pakai agar tampilan lebih ringkas dan
-          notifikasinya juga berhenti otomatis. Data lama tetap aman dan tidak terhapus.
-        </p>
+      {/* Group 1: Fitur & Notifikasi */}
+      <div className="space-y-2.5">
+        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
+          Fitur &amp; Notifikasi
+        </h2>
 
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
-            Modul Utama (Home &amp; Settings selalu aktif)
-          </p>
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F] px-3.5">
-            {CORE_MODULE_ITEMS.map((item) => (
-              <div key={item.key} className="py-1.5">
-                <ToggleSwitch
-                  checked={featureFlags[item.key]}
-                  onChange={(next) => handleToggleFeature(item.key, next)}
-                  label={item.label}
-                  description={item.description}
-                />
-              </div>
-            ))}
+        <CollapsibleSection
+          id="features"
+          icon={<LayoutGrid className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
+          title="Kustomisasi Fitur Aktif"
+          badge={`${activeFeatureCount}/${totalFeatureCount} aktif`}
+          badgeTone={hasDisabledFeature ? 'accent' : 'positive'}
+          summary="Atur modul & sub-fitur yang ingin ditampilkan per kategori"
+          isOpen={openSections.features}
+          onToggle={() => toggleSection('features')}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+              Home &amp; Settings selalu aktif. Fitur yang dimatikan tidak menghapus data lama dan
+              otomatis menghentikan notifikasinya.
+            </p>
+            {hasDisabledFeature && (
+              <button
+                type="button"
+                onClick={handleResetFeatures}
+                disabled={saveFeatureFlagsMutation.isPending}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Aktifkan Semua
+              </button>
+            )}
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
-            Sub-Fitur Opsional
-          </p>
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F] px-3.5">
-            {OPTIONAL_SUBFEATURE_ITEMS.map((item) => {
-              const parentDisabled = item.parent ? !featureFlags[item.parent] : false;
+          <div className="space-y-3">
+            {FEATURE_GROUPS.map((group) => {
+              const parentEnabled = featureFlags[group.key];
               return (
                 <div
-                  key={item.key}
-                  className={`py-1.5 ${parentDisabled ? 'opacity-60' : ''}`}
+                  key={group.key}
+                  className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-2.5"
                 >
-                  <ToggleSwitch
-                    checked={featureFlags[item.key]}
-                    onChange={(next) => handleToggleFeature(item.key, next)}
-                    label={item.label}
-                    description={
-                      parentDisabled
-                        ? `${item.description} (modul induk sedang nonaktif)`
-                        : item.description
-                    }
-                  />
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-2.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F]">
+                      {group.icon}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <ToggleSwitch
+                        checked={parentEnabled}
+                        onChange={(next) => handleToggleFeature(group.key, next)}
+                        label={group.title}
+                        description={group.description}
+                      />
+                    </div>
+                  </div>
+
+                  {group.subFeatures.length > 0 && parentEnabled && (
+                    <div className="ml-3 pl-3.5 border-l-2 border-[#E9E9E7] dark:border-[#2F2F2F] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
+                      {group.subFeatures.map((sub) => (
+                        <div key={sub.key} className="py-1.5 first:pt-0.5 last:pb-0.5">
+                          <ToggleSwitch
+                            checked={featureFlags[sub.key]}
+                            onChange={(next) => handleToggleFeature(sub.key, next)}
+                            label={sub.label}
+                            description={sub.description}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {group.subFeatures.length > 0 && !parentEnabled && (
+                    <p className="ml-9 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                      Modul ini sedang nonaktif ({group.subFeatures.length} sub-fitur ikut
+                      disembunyikan).
+                    </p>
+                  )}
                 </div>
               );
             })}
           </div>
-        </div>
 
-        {featureSavedMsg && (
-          <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            {featureSavedMsg}
-          </p>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-5">
-        <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Notifikasi Pintar &amp; Interaktif</h2>
-        </div>
-
-        {isIOS && !isStandalone ? (
-          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 p-3 text-xs text-amber-800 dark:text-amber-300">
-            Di iPhone, ketuk ikon <strong>Share</strong> lalu pilih{' '}
-            <strong>Add to Home Screen</strong> terlebih dahulu, kemudian buka aplikasi dari Home
-            Screen untuk mengaktifkan Web Push.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleEnablePush()}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors"
-              >
-                Aktifkan Notifikasi Push
-              </button>
-              <button
-                type="button"
-                disabled={testingScenario !== null}
-                onClick={() => void handleTestPush('general', 'Umum')}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50"
-              >
-                {testingScenario === 'general' ? 'Mengirim...' : 'Uji Koneksi Push'}
-              </button>
-            </div>
-            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-              Notifikasi dilengkapi tombol aksi langsung (Catat Transaksi, Scan Struk, Cek Saldo
-              Langganan, dan Lihat Grafik Saham) tanpa harus cari menu secara manual.
+          {featureSavedMsg && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              {featureSavedMsg}
             </p>
-          </div>
-        )}
+          )}
+        </CollapsibleSection>
 
-        <form onSubmit={handleSaveNotifPrefs} className="space-y-4">
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-3">
-            <ToggleSwitch
-              checked={notifPrefs.daily_finance_enabled}
-              onChange={(checked) =>
-                setNotifPrefs((prev) => ({ ...prev, daily_finance_enabled: checked }))
-              }
-              label="Pengingat Catat Keuangan Harian"
-              description="Mengingatkan isi pemasukan & pengeluaran harian dengan tombol langsung Catat Transaksi dan Scan Struk."
-            />
-            {notifPrefs.daily_finance_enabled && (
-              <div className="pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label
-                    htmlFor="notif-daily-time"
-                    className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                  >
-                    Jam Pengingat Harian (WIB)
-                  </label>
-                  <input
-                    id="notif-daily-time"
-                    type="time"
-                    value={notifPrefs.daily_finance_time}
-                    onChange={(e) =>
-                      setNotifPrefs((prev) => ({ ...prev, daily_finance_time: e.target.value }))
+        <CollapsibleSection
+          id="notifications"
+          icon={<Bell className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
+          title="Notifikasi Pintar & Interaktif"
+          summary={notifSummary}
+          isOpen={openSections.notifications}
+          onToggle={() => toggleSection('notifications')}
+        >
+          {isIOS && !isStandalone ? (
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 p-3 text-xs text-amber-800 dark:text-amber-300">
+              Di iPhone, ketuk ikon <strong>Share</strong> lalu pilih{' '}
+              <strong>Add to Home Screen</strong> terlebih dahulu, kemudian buka aplikasi dari Home
+              Screen untuk mengaktifkan Web Push.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleEnablePush()}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors"
+                >
+                  Aktifkan Notifikasi Push
+                </button>
+                <button
+                  type="button"
+                  disabled={testingScenario !== null}
+                  onClick={() => void handleTestPush('general', 'Umum')}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3.5 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50"
+                >
+                  {testingScenario === 'general' ? 'Mengirim...' : 'Uji Koneksi Push'}
+                </button>
+              </div>
+              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                Notifikasi dilengkapi tombol aksi cepat langsung ke Catat Transaksi, Scan Struk,
+                Langganan, atau Grafik Saham.
+              </p>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveNotifPrefs} className="space-y-4">
+            {/* Fitur Keuangan */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Wallet className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                    Notifikasi Keuangan (Money)
+                  </p>
+                </div>
+                {!featureFlags.money && (
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                    Modul Money nonaktif
+                  </span>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F] px-3.5">
+                <div className="py-3 space-y-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.daily_finance_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, daily_finance_enabled: checked }))
                     }
-                    className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-sm font-medium tabular-nums"
+                    label="Pengingat Catat Harian"
+                    description="Ingatkan isi pemasukan & pengeluaran harian dengan tombol Catat Transaksi & Scan Struk."
                   />
+                  {notifPrefs.daily_finance_enabled && (
+                    <div className="space-y-2 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor="notif-daily-time"
+                          className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                        >
+                          Jam Pengingat Harian (WIB)
+                        </label>
+                        <input
+                          id="notif-daily-time"
+                          type="time"
+                          value={notifPrefs.daily_finance_time}
+                          onChange={(e) =>
+                            setNotifPrefs((prev) => ({
+                              ...prev,
+                              daily_finance_time: e.target.value,
+                            }))
+                          }
+                          className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-sm font-medium tabular-nums"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {['19:00', '20:00', '21:00', '22:00'].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() =>
+                              setNotifPrefs((prev) => ({ ...prev, daily_finance_time: preset }))
+                            }
+                            className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+                              notifPrefs.daily_finance_time === preset
+                                ? 'bg-[#2563EB] text-white'
+                                : 'border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97]'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['19:00', '20:00', '21:00', '22:00'].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() =>
-                        setNotifPrefs((prev) => ({ ...prev, daily_finance_time: preset }))
-                      }
-                      className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
-                        notifPrefs.daily_finance_time === preset
-                          ? 'bg-[#2563EB] text-white'
-                          : 'border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97]'
-                      }`}
-                    >
-                      {preset}
-                    </button>
-                  ))}
+
+                <div className="py-3 space-y-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.monthly_recap_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, monthly_recap_enabled: checked }))
+                    }
+                    label="Rekap & Budget Bulanan"
+                    description="Ringkasan arus kas bulan lalu dan pengingat susun budget bulanan (09:00 WIB)."
+                  />
+                  {notifPrefs.monthly_recap_enabled && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <label
+                        htmlFor="notif-monthly-day"
+                        className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                      >
+                        Tanggal Pengingat Bulanan
+                      </label>
+                      <SelectField
+                        id="notif-monthly-day"
+                        wrapperClassName="w-44"
+                        value={String(notifPrefs.monthly_recap_day)}
+                        onChange={(e) =>
+                          setNotifPrefs((prev) => ({
+                            ...prev,
+                            monthly_recap_day: Number(e.target.value),
+                          }))
+                        }
+                      >
+                        {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                          <option key={day} value={day}>
+                            Setiap Tanggal {day}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
 
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-3">
-            <ToggleSwitch
-              checked={notifPrefs.monthly_recap_enabled}
-              onChange={(checked) =>
-                setNotifPrefs((prev) => ({ ...prev, monthly_recap_enabled: checked }))
-              }
-              label="Pengingat Rekap & Budget Bulanan"
-              description="Kirim ringkasan arus kas bulan lalu dan pengingat menyusun budget bulanan setiap awal bulan."
-            />
-            {notifPrefs.monthly_recap_enabled && (
-              <div className="pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F] flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="notif-monthly-day"
-                  className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                >
-                  Tanggal Pengingat Bulanan (09:00 WIB)
-                </label>
-                <SelectField
-                  id="notif-monthly-day"
-                  wrapperClassName="w-44"
-                  value={String(notifPrefs.monthly_recap_day)}
-                  onChange={(e) =>
-                    setNotifPrefs((prev) => ({
-                      ...prev,
-                      monthly_recap_day: Number(e.target.value),
-                    }))
-                  }
-                >
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                    <option key={day} value={day}>
-                      Setiap Tanggal {day}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-3">
-            <ToggleSwitch
-              checked={notifPrefs.subscription_reminder_enabled}
-              onChange={(checked) =>
-                setNotifPrefs((prev) => ({ ...prev, subscription_reminder_enabled: checked }))
-              }
-              label="Pengingat Biaya Langganan & Cek Saldo Dompet"
-              description="Ingatkan sebelum jatuh tempo agar Anda sempat isi saldo sumber pembayaran (mis. GoPay/BCA) dan otomatis hitung kekurangannya."
-            />
-            {notifPrefs.subscription_reminder_enabled && (
-              <div className="pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F] flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="notif-sub-days"
-                  className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                >
-                  Ingatkan Sebelum Jatuh Tempo
-                </label>
-                <SelectField
-                  id="notif-sub-days"
-                  wrapperClassName="w-48"
-                  value={String(notifPrefs.subscription_reminder_days)}
-                  onChange={(e) =>
-                    setNotifPrefs((prev) => ({
-                      ...prev,
-                      subscription_reminder_days: Number(e.target.value),
-                    }))
-                  }
-                >
-                  {[1, 2, 3, 5, 7, 10, 14].map((d) => (
-                    <option key={d} value={d}>
-                      H-{d} ({d} hari sebelum)
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-3">
-            <ToggleSwitch
-              checked={notifPrefs.stock_watch_enabled}
-              onChange={(checked) =>
-                setNotifPrefs((prev) => ({ ...prev, stock_watch_enabled: checked }))
-              }
-              label="Notifikasi Gerakan Saham Watchlist"
-              description="Beri tahu saat saham pantauan mencapai Target Beli/Jual atau bergerak tajam di hari bursa."
-            />
-            {notifPrefs.stock_watch_enabled && (
-              <div className="pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F] flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="notif-stock-pct"
-                  className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                >
-                  Batas Gerakan Harian
-                </label>
-                <SelectField
-                  id="notif-stock-pct"
-                  wrapperClassName="w-48"
-                  value={String(notifPrefs.stock_move_threshold_pct)}
-                  onChange={(e) =>
-                    setNotifPrefs((prev) => ({
-                      ...prev,
-                      stock_move_threshold_pct: Number(e.target.value),
-                    }))
-                  }
-                >
-                  <option value="1">Mulai +-1% per hari</option>
-                  <option value="2">Mulai +-2% (Disarankan)</option>
-                  <option value="3">Mulai +-3% per hari</option>
-                  <option value="5">Mulai +-5% per hari</option>
-                </SelectField>
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-3">
-              <ToggleSwitch
-                checked={notifPrefs.stock_daily_digest_enabled}
-                onChange={(checked) =>
-                  setNotifPrefs((prev) => ({ ...prev, stock_daily_digest_enabled: checked }))
-                }
-                label="Ringkasan Penutupan Bursa Watchlist"
-                description="Kirim rangkuman saham watchlist paling aktif tiap Senin sampai Jumat dengan tombol langsung ke grafik."
-              />
-              {notifPrefs.stock_daily_digest_enabled && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label
-                    htmlFor="notif-stock-time"
-                    className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                  >
-                    Jam Ringkasan Bursa (WIB)
-                  </label>
-                  <input
-                    id="notif-stock-time"
-                    type="time"
-                    value={notifPrefs.stock_daily_digest_time}
-                    onChange={(e) =>
+                <div className="py-3 space-y-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.subscription_reminder_enabled}
+                    onChange={(checked) =>
                       setNotifPrefs((prev) => ({
                         ...prev,
-                        stock_daily_digest_time: e.target.value,
+                        subscription_reminder_enabled: checked,
                       }))
                     }
-                    className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-sm font-medium tabular-nums"
+                    label="Tagihan Langganan & Cek Saldo Dompet"
+                    description="Ingatkan sebelum jatuh tempo agar sempat isi saldo (mis. GoPay/BCA) dan hitung kekurangannya."
                   />
+                  {notifPrefs.subscription_reminder_enabled && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <label
+                        htmlFor="notif-sub-days"
+                        className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                      >
+                        Ingatkan Sebelum Jatuh Tempo
+                      </label>
+                      <SelectField
+                        id="notif-sub-days"
+                        wrapperClassName="w-48"
+                        value={String(notifPrefs.subscription_reminder_days)}
+                        onChange={(e) =>
+                          setNotifPrefs((prev) => ({
+                            ...prev,
+                            subscription_reminder_days: Number(e.target.value),
+                          }))
+                        }
+                      >
+                        {[1, 2, 3, 5, 7, 10, 14].map((d) => (
+                          <option key={d} value={d}>
+                            H-{d} ({d} hari sebelum)
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="submit"
-              disabled={saveNotifPrefsMutation.isPending}
-              className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
-            >
-              {saveNotifPrefsMutation.isPending ? 'Menyimpan...' : 'Simpan Jadwal Notifikasi'}
-            </button>
-            {notifSavedMsg && (
-              <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                {notifSavedMsg}
-              </p>
-            )}
-          </div>
-        </form>
-
-        {!(isIOS && !isStandalone) && (
-          <div className="pt-3 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-2.5">
-            <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-              Coba Tampilan Notifikasi Interaktif di Perangkat Ini
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={testingScenario !== null}
-                onClick={() => void handleTestPush('daily_finance', 'Catat Harian')}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
-              >
-                {testingScenario === 'daily_finance' ? 'Mengirim...' : 'Tes Harian Keuangan'}
-              </button>
-              <button
-                type="button"
-                disabled={testingScenario !== null}
-                onClick={() => void handleTestPush('subscription', 'Langganan H-5')}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
-              >
-                {testingScenario === 'subscription' ? 'Mengirim...' : 'Tes Langganan H-5'}
-              </button>
-              <button
-                type="button"
-                disabled={testingScenario !== null}
-                onClick={() => void handleTestPush('stock', 'Saham Watchlist')}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
-              >
-                {testingScenario === 'stock' ? 'Mengirim...' : 'Tes Saham Watchlist'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {pushStatus && (
-          <p role="status" className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-            {pushStatus}
-          </p>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
-        <h2 className="text-sm font-semibold">Tampilan</h2>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium">Tema Aplikasi</p>
-            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-              Pilih tema terang atau gelap sesuai kenyamanan mata
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-sm font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            )}
-            {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-          </button>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Tombol Aksi Cepat Mobile</h2>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-            Kemunculan Tombol Melayang
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'contextual', label: 'Kontekstual Tiap Menu' },
-                { id: 'home_only', label: 'Hanya di Home' },
-                { id: 'hidden', label: 'Sembunyikan' },
-              ] as Array<{ id: FabMode; label: string }>
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={fabMode === opt.id}
-                onClick={() => setFabMode(opt.id)}
-                className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                  fabMode === opt.id
-                    ? 'bg-[#2563EB] text-white'
-                    : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {fabMode === 'contextual' && (
-          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
-            Tiap halaman otomatis menyesuaikan: <strong>Money</strong> (Transaksi, Struk, Split),{' '}
-            <strong>Stocks</strong> (Tambah Emiten), <strong>Calendar</strong> (Acara dan Siklus),{' '}
-            <strong>Workspace</strong> (Note dan Ide), dan <strong>Home</strong> memakai aksi pilihan di bawah.
-          </p>
-        )}
-
-        {fabMode !== 'hidden' && (
-          <>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-                Aksi Cepat Pilihan (1 aksi = 1-tap langsung)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    { id: 'transaction', label: 'Catat Transaksi' },
-                    { id: 'receipt', label: 'Scan Struk OCR' },
-                    { id: 'split', label: 'Split Bill' },
-                    { id: 'idea', label: 'Tambah Ide' },
-                    { id: 'note', label: 'Tulis Note' },
-                  ] as Array<{ id: QuickActionKey; label: string }>
-                ).map((act) => {
-                  const active = fabActions.includes(act.id);
-                  return (
-                    <button
-                      key={act.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleFabAction(act.id)}
-                      className={`min-h-[44px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/40 dark:border-[#60A5FA]/40'
-                          : 'border border-[#E9E9E7] dark:border-[#2F2F2F] text-[#5C5C57] dark:text-[#9B9B97]'
-                      }`}
-                    >
-                      {active ? (
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      <span>{act.label}</span>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
-            {fabActions.length === 2 && (
+            {/* Fitur Saham */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <TrendingUp className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                    Notifikasi Saham Watchlist (Stocks)
+                  </p>
+                </div>
+                {!featureFlags.stocks && (
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                    Modul Stocks nonaktif
+                  </span>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F] px-3.5">
+                <div className="py-3 space-y-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.stock_watch_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, stock_watch_enabled: checked }))
+                    }
+                    label="Alert Gerakan & Target Beli/Jual"
+                    description="Notifikasi otomatis saat emiten watchlist menyentuh target atau bergerak tajam."
+                  />
+                  {notifPrefs.stock_watch_enabled && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <label
+                        htmlFor="notif-stock-pct"
+                        className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                      >
+                        Batas Gerakan Harian
+                      </label>
+                      <SelectField
+                        id="notif-stock-pct"
+                        wrapperClassName="w-48"
+                        value={String(notifPrefs.stock_move_threshold_pct)}
+                        onChange={(e) =>
+                          setNotifPrefs((prev) => ({
+                            ...prev,
+                            stock_move_threshold_pct: Number(e.target.value),
+                          }))
+                        }
+                      >
+                        <option value="1">Mulai +-1% per hari</option>
+                        <option value="2">Mulai +-2% (Disarankan)</option>
+                        <option value="3">Mulai +-3% per hari</option>
+                        <option value="5">Mulai +-5% per hari</option>
+                      </SelectField>
+                    </div>
+                  )}
+                </div>
+
+                <div className="py-3 space-y-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.stock_daily_digest_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, stock_daily_digest_enabled: checked }))
+                    }
+                    label="Ringkasan Penutupan Bursa"
+                    description="Rangkuman saham watchlist paling aktif tiap Senin sampai Jumat dengan tombol langsung ke grafik."
+                  />
+                  {notifPrefs.stock_daily_digest_enabled && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <label
+                        htmlFor="notif-stock-time"
+                        className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                      >
+                        Jam Ringkasan Bursa (WIB)
+                      </label>
+                      <input
+                        id="notif-stock-time"
+                        type="time"
+                        value={notifPrefs.stock_daily_digest_time}
+                        onChange={(e) =>
+                          setNotifPrefs((prev) => ({
+                            ...prev,
+                            stock_daily_digest_time: e.target.value,
+                          }))
+                        }
+                        className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-sm font-medium tabular-nums"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="submit"
+                disabled={saveNotifPrefsMutation.isPending}
+                className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+              >
+                {saveNotifPrefsMutation.isPending ? 'Menyimpan...' : 'Simpan Jadwal Notifikasi'}
+              </button>
+              {notifSavedMsg && (
+                <p
+                  role="status"
+                  className="text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                >
+                  {notifSavedMsg}
+                </p>
+              )}
+            </div>
+          </form>
+
+          {!(isIOS && !isStandalone) && (
+            <div className="pt-3 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-2.5">
+              <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                Uji Tampilan Notifikasi Interaktif di Perangkat Ini
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  disabled={testingScenario !== null}
+                  onClick={() => void handleTestPush('daily_finance', 'Catat Harian')}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                >
+                  {testingScenario === 'daily_finance' ? 'Mengirim...' : 'Tes Harian Keuangan'}
+                </button>
+                <button
+                  type="button"
+                  disabled={testingScenario !== null}
+                  onClick={() => void handleTestPush('subscription', 'Langganan H-5')}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                >
+                  {testingScenario === 'subscription' ? 'Mengirim...' : 'Tes Langganan H-5'}
+                </button>
+                <button
+                  type="button"
+                  disabled={testingScenario !== null}
+                  onClick={() => void handleTestPush('stock', 'Saham Watchlist')}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                >
+                  {testingScenario === 'stock' ? 'Mengirim...' : 'Tes Saham Watchlist'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {pushStatus && (
+            <p role="status" className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+              {pushStatus}
+            </p>
+          )}
+        </CollapsibleSection>
+      </div>
+
+      {/* Group 2: Tampilan & Navigasi */}
+      <div className="space-y-2.5">
+        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
+          Tampilan &amp; Navigasi
+        </h2>
+
+        <CollapsibleSection
+          id="appearance"
+          icon={
+            theme === 'dark' ? (
+              <Moon className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+            )
+          }
+          title="Tampilan & Tema"
+          badge={theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+          summary="Ubah mode terang atau gelap sesuai kenyamanan mata"
+          isOpen={openSections.appearance}
+          onToggle={() => toggleSection('appearance')}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Tema Aplikasi</p>
+              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                Pilih tema terang atau gelap sesuai kenyamanan mata
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-sm font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+              {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+            </button>
+          </div>
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          id="fab"
+          icon={
+            <SlidersHorizontal
+              className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]"
+              aria-hidden="true"
+            />
+          }
+          title="Tombol Aksi Cepat Mobile"
+          badge={fabModeLabel}
+          summary="Atur tombol melayang (+) dan pintasan favorit di layar HP"
+          isOpen={openSections.fab}
+          onToggle={() => toggleSection('fab')}
+        >
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+              Kemunculan Tombol Melayang
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'contextual', label: 'Kontekstual Tiap Menu' },
+                  { id: 'home_only', label: 'Hanya di Home' },
+                  { id: 'hidden', label: 'Sembunyikan' },
+                ] as Array<{ id: FabMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={fabMode === opt.id}
+                  onClick={() => setFabMode(opt.id)}
+                  className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                    fabMode === opt.id
+                      ? 'bg-[#2563EB] text-white'
+                      : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {fabMode === 'contextual' && (
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+              Tiap halaman otomatis menyesuaikan: <strong>Money</strong> (Transaksi, Struk, Split),{' '}
+              <strong>Stocks</strong> (Tambah Emiten), <strong>Calendar</strong> (Acara dan Siklus),{' '}
+              <strong>Workspace</strong> (Note dan Ide), dan <strong>Home</strong> memakai aksi
+              pilihan di bawah.
+            </p>
+          )}
+
+          {fabMode !== 'hidden' && (
+            <>
               <div className="space-y-2">
                 <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-                  Gaya Saat 2 Aksi Dipilih
+                  Aksi Cepat Pilihan (1 aksi = 1-tap langsung)
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { id: 'auto', label: '2 Tombol Cepat' },
-                      { id: 'sheet', label: '1 Tombol (Pop-up)' },
-                    ] as Array<{ id: FabLayout; label: string }>
-                  ).map((g) => {
-                    const isSelected = fabLayout === g.id || (g.id === 'auto' && fabLayout === 'dual');
+                      { id: 'transaction', label: 'Catat Transaksi' },
+                      { id: 'receipt', label: 'Scan Struk OCR' },
+                      { id: 'split', label: 'Split Bill' },
+                      { id: 'idea', label: 'Tambah Ide' },
+                      { id: 'note', label: 'Tulis Note' },
+                    ] as Array<{ id: QuickActionKey; label: string }>
+                  ).map((act) => {
+                    const active = fabActions.includes(act.id);
                     return (
                       <button
-                        key={g.id}
+                        key={act.id}
                         type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setFabLayout(g.id)}
-                        className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold ${
-                          isSelected
-                            ? 'bg-[#2563EB] text-white'
+                        aria-pressed={active}
+                        onClick={() => toggleFabAction(act.id)}
+                        className={`min-h-[44px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/40 dark:border-[#60A5FA]/40'
                             : 'border border-[#E9E9E7] dark:border-[#2F2F2F] text-[#5C5C57] dark:text-[#9B9B97]'
                         }`}
                       >
-                        {g.label}
+                        {active ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{act.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
-            )}
-          </>
-        )}
-      </section>
 
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">Kunci PIN Opsional</h2>
-          </div>
-          {hasPin && (
-            <button
-              type="button"
-              onClick={() => setPinLocked(true)}
-              className="min-h-[44px] md:min-h-[34px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
-            >
-              Kunci Sekarang
-            </button>
+              {fabActions.length === 2 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                    Gaya Saat 2 Aksi Dipilih
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: 'auto', label: '2 Tombol Cepat' },
+                        { id: 'sheet', label: '1 Tombol (Pop-up)' },
+                      ] as Array<{ id: FabLayout; label: string }>
+                    ).map((g) => {
+                      const isSelected =
+                        fabLayout === g.id || (g.id === 'auto' && fabLayout === 'dual');
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setFabLayout(g.id)}
+                          className={`min-h-[44px] md:min-h-[38px] rounded-lg px-3 py-2 text-xs font-semibold ${
+                            isSelected
+                              ? 'bg-[#2563EB] text-white'
+                              : 'border border-[#E9E9E7] dark:border-[#2F2F2F] text-[#5C5C57] dark:text-[#9B9B97]'
+                          }`}
+                        >
+                          {g.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
           )}
-        </div>
+        </CollapsibleSection>
+      </div>
 
-        <form onSubmit={(e) => void handleSavePin(e, false)} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="settings-pin"
-                className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+      {/* Group 3: Keamanan & Aplikasi */}
+      <div className="space-y-2.5">
+        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
+          Keamanan &amp; Aplikasi
+        </h2>
+
+        <CollapsibleSection
+          id="security"
+          icon={<Lock className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />}
+          title="Kunci PIN Keamanan"
+          badge={hasPin ? 'PIN Aktif' : 'Belum aktif'}
+          badgeTone={hasPin ? 'positive' : 'neutral'}
+          summary="Lindungi data keuangan dengan kunci PIN 4 sampai 6 digit"
+          isOpen={openSections.security}
+          onToggle={() => toggleSection('security')}
+        >
+          {hasPin && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPinLocked(true)}
+                className="min-h-[40px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
               >
-                PIN Baru (4-6 digit)
-              </label>
-              <input
-                id="settings-pin"
-                type="password"
-                inputMode="numeric"
-                pattern="\d{4,6}"
-                maxLength={6}
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                placeholder="Contoh: 123456"
-                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-              />
+                Kunci Layar Sekarang
+              </button>
             </div>
-            {!isGoogleUser && (
+          )}
+
+          <form onSubmit={(e) => void handleSavePin(e, false)} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label
-                  htmlFor="settings-password"
+                  htmlFor="settings-pin"
                   className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
                 >
-                  Password Akun Saat Ini
+                  PIN Baru (4-6 digit)
                 </label>
                 <input
-                  id="settings-password"
+                  id="settings-pin"
                   type="password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Konfirmasi password akun"
+                  inputMode="numeric"
+                  pattern="\d{4,6}"
+                  maxLength={6}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Contoh: 123456"
                   className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                 />
               </div>
+              {!isGoogleUser && (
+                <div>
+                  <label
+                    htmlFor="settings-password"
+                    className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+                  >
+                    Password Akun Saat Ini
+                  </label>
+                  <input
+                    id="settings-password"
+                    type="password"
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Konfirmasi password akun"
+                    className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                  />
+                </div>
+              )}
+              {isGoogleUser && hasPin && (
+                <div>
+                  <label
+                    htmlFor="settings-current-pin"
+                    className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+                  >
+                    PIN Saat Ini (Wajib untuk Ubah/Hapus)
+                  </label>
+                  <input
+                    id="settings-current-pin"
+                    type="password"
+                    inputMode="numeric"
+                    pattern="\d{4,6}"
+                    maxLength={6}
+                    required
+                    value={currentPin}
+                    onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Masukkan PIN lama"
+                    className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                  />
+                </div>
+              )}
+            </div>
+
+            {pinMsg && (
+              <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                {pinMsg}
+              </p>
             )}
-          </div>
+            {pinErr && (
+              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {pinErr}
+              </p>
+            )}
 
-          {pinMsg && (
-            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              {pinMsg}
-            </p>
-          )}
-          {pinErr && (
-            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              {pinErr}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={savingPin || pin.length < 4}
-              className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white disabled:opacity-40 transition-colors"
-            >
-              {hasPin ? 'Ubah PIN' : 'Aktifkan PIN'}
-            </button>
-            {hasPin && (
+            <div className="flex flex-wrap gap-2">
               <button
-                type="button"
-                disabled={savingPin || (!isGoogleUser && !currentPassword)}
-                onClick={(e) => void handleSavePin(e, true)}
-                className="min-h-[44px] md:min-h-[38px] rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 disabled:opacity-40"
+                type="submit"
+                disabled={
+                  savingPin ||
+                  pin.length < 4 ||
+                  (isGoogleUser && hasPin && currentPin.length < 4)
+                }
+                className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white disabled:opacity-40 transition-colors"
               >
-                Nonaktifkan PIN
+                {hasPin ? 'Ubah PIN' : 'Aktifkan PIN'}
               </button>
-            )}
-          </div>
-        </form>
-      </section>
+              {hasPin && (
+                <button
+                  type="button"
+                  disabled={
+                    savingPin ||
+                    (!isGoogleUser && !currentPassword) ||
+                    (isGoogleUser && currentPin.length < 4)
+                  }
+                  onClick={(e) => void handleSavePin(e, true)}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 disabled:opacity-40"
+                >
+                  Nonaktifkan PIN
+                </button>
+              )}
+            </div>
+          </form>
+        </CollapsibleSection>
 
-      <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">
-            Panduan Pasang Aplikasi PWA (Android &amp; iPhone)
-          </h2>
-        </div>
-        <PwaTutorialContent />
-      </section>
+        <CollapsibleSection
+          id="pwa"
+          icon={
+            <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+          }
+          title="Pasang Aplikasi PWA (Android & iPhone)"
+          badge={isStandalone ? 'Terpasang' : 'Panduan'}
+          badgeTone={isStandalone ? 'positive' : 'neutral'}
+          summary="Cara menambah AssistHantu ke Home Screen agar seperti aplikasi native"
+          isOpen={openSections.pwa}
+          onToggle={() => toggleSection('pwa')}
+        >
+          <PwaTutorialContent />
+        </CollapsibleSection>
+      </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          void signOutFirebase().catch(() => undefined);
-          logout();
-        }}
-        className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
-      >
-        <LogOut className="h-4 w-4" aria-hidden="true" />
-        Keluar dari Akun
-      </button>
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => {
+            void apiFetch('/auth/logout', { method: 'POST' })
+              .catch(() => undefined)
+              .finally(() => {
+                void signOutFirebase().catch(() => undefined);
+                logout();
+              });
+          }}
+          className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Keluar dari Akun
+        </button>
+      </div>
     </div>
   );
 }

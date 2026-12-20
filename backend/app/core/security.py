@@ -2,9 +2,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,7 +12,6 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.system import User
 
-settings = get_settings()
 ALGORITHM = "HS256"
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -30,12 +29,22 @@ def verify_secret(plain: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
-    expire = datetime.now(UTC) + (
-        expires_delta or timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
-    )
-    payload = {"sub": subject, "exp": expire}
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
+def create_access_token(
+    subject: str,
+    expires_delta: timedelta | None = None,
+    *,
+    token_version: int = 1,
+) -> str:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    expire = now + (expires_delta or timedelta(minutes=settings.JWT_EXPIRE_MINUTES))
+    payload = {
+        "sub": subject,
+        "tv": token_version,
+        "iat": int(now.timestamp()),
+        "exp": expire,
+    }
+    return str(jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM))
 
 
 def get_current_user(
@@ -47,6 +56,7 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
         )
+    settings = get_settings()
     token = credentials.credentials
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[ALGORITHM])
@@ -56,7 +66,7 @@ def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token subject",
             )
-    except JWTError as exc:
+    except jwt.InvalidTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -67,5 +77,17 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
+        )
+
+    token_tv = payload.get("tv")
+    if token_tv is not None and token_tv != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token sudah dicabut, silakan login kembali",
+        )
+    if token_tv is None and user.token_version > 1:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token sudah dicabut, silakan login kembali",
         )
     return user

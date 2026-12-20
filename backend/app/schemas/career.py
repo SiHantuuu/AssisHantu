@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.url_safety import validate_safe_external_href, validate_safe_upload_url
+
 ApplicationStage = Literal[
     "wishlist",
     "applied",
@@ -38,6 +40,16 @@ class JobApplicationCreate(BaseModel):
     notes: str = ""
     screenshot_url: str | None = None
 
+    @field_validator("job_url", mode="before")
+    @classmethod
+    def check_job_url(cls, v: str | None) -> str | None:
+        return validate_safe_external_href(v)
+
+    @field_validator("screenshot_url", mode="before")
+    @classmethod
+    def check_screenshot_url(cls, v: str | None) -> str | None:
+        return validate_safe_upload_url(v)
+
 
 class JobApplicationUpdate(BaseModel):
     company_name: str | None = Field(default=None, min_length=1, max_length=150)
@@ -58,6 +70,16 @@ class JobApplicationUpdate(BaseModel):
     next_interview_at: datetime | None = None
     notes: str | None = None
     screenshot_url: str | None = None
+
+    @field_validator("job_url", mode="before")
+    @classmethod
+    def check_job_url(cls, v: str | None) -> str | None:
+        return validate_safe_external_href(v)
+
+    @field_validator("screenshot_url", mode="before")
+    @classmethod
+    def check_screenshot_url(cls, v: str | None) -> str | None:
+        return validate_safe_upload_url(v)
 
 
 class JobApplicationResponse(BaseModel):
@@ -145,14 +167,7 @@ class JobListingCreate(BaseModel):
     @field_validator("job_url", mode="before")
     @classmethod
     def normalize_job_url(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        cleaned = str(v).strip()
-        if not cleaned:
-            return None
-        if not cleaned.startswith(("http://", "https://")):
-            return f"https://{cleaned}"
-        return cleaned
+        return validate_safe_external_href(v)
 
 
 class JobListingUpdate(BaseModel):
@@ -171,14 +186,7 @@ class JobListingUpdate(BaseModel):
     @field_validator("job_url", mode="before")
     @classmethod
     def normalize_job_url(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        cleaned = str(v).strip()
-        if not cleaned:
-            return None
-        if not cleaned.startswith(("http://", "https://")):
-            return f"https://{cleaned}"
-        return cleaned
+        return validate_safe_external_href(v)
 
 
 class JobListingResponse(BaseModel):

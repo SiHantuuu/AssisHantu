@@ -6,9 +6,12 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   check:
-    name: Typecheck & Build Frontend + Backend Syntax
+    name: Typecheck, Build & Security Audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,6 +30,10 @@ jobs:
           npm ci
           npx tsc --noEmit
           npm run build
+
+      - name: Frontend Dependency Audit (Production)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high || true
 
       - name: Setup Python & Syntax Check Backend
         uses: actions/setup-python@v5

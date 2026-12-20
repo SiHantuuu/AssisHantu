@@ -6,6 +6,10 @@ cd "$(dirname "$0")"
 echo "==> Pulling latest code..."
 git pull --ff-only origin main
 
+echo "==> Ensuring uploads directory permissions for non-root backend user..."
+mkdir -p backend/uploads
+chmod 777 backend/uploads
+
 echo "==> Building & starting Docker containers..."
 docker compose up -d --build --remove-orphans
 

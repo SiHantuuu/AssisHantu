@@ -152,13 +152,15 @@ async def extract_json_with_gemini_vision(
                     parsed["_ocr_engine"] = "OpenAI Vision (gpt-4o-mini)"
                     return parsed
             except Exception as exc:
-                logger.warning("OpenAI Vision gagal: %s", exc)
+                status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                logger.warning("OpenAI Vision gagal (%s, status=%s)", type(exc).__name__, status_code)
             return None
 
         for model_name in GEMINI_VISION_MODELS:
             try:
                 resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={settings.AI_VISION_API_KEY}",
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                    headers={"x-goog-api-key": settings.AI_VISION_API_KEY},
                     json={
                         "contents": [
                             {
@@ -181,7 +183,13 @@ async def extract_json_with_gemini_vision(
                     parsed["_ocr_engine"] = f"Gemini Vision ({model_name})"
                     return parsed
             except Exception as exc:
-                logger.warning("Gemini Vision (%s) gagal: %s", model_name, exc)
+                status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                logger.warning(
+                    "Gemini Vision (%s) gagal (%s, status=%s)",
+                    model_name,
+                    type(exc).__name__,
+                    status_code,
+                )
                 continue
     return None
 
@@ -216,7 +224,8 @@ async def structure_ocr_text_with_llm(ocr_text: str, schema_instruction: str) ->
                 for model_name in GEMINI_VISION_MODELS:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={settings.AI_VISION_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                            headers={"x-goog-api-key": settings.AI_VISION_API_KEY},
                             json={
                                 "contents": [{"parts": [{"text": prompt}]}],
                                 "generationConfig": {
