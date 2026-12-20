@@ -17,14 +17,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
-    cols = {c["name"] for c in inspector.get_columns("users")}
-    if "token_version" not in cols:
-        op.add_column(
-            "users",
-            sa.Column("token_version", sa.Integer(), server_default="1", nullable=False),
-        )
+    op.execute(
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;"
+    )
 
 
 def downgrade() -> None:
