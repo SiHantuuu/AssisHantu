@@ -47,6 +47,9 @@ interface NotificationPrefs {
   stock_move_threshold_pct: number;
   stock_daily_digest_enabled: boolean;
   stock_daily_digest_time: string;
+  career_job_listing_enabled: boolean;
+  career_email_update_enabled: boolean;
+  career_exclude_telegram_photo: boolean;
 }
 
 interface AppSettingsResponse {
@@ -58,7 +61,7 @@ interface AppSettingsResponse {
   };
 }
 
-type PushTestScenario = 'general' | 'daily_finance' | 'subscription' | 'stock';
+type PushTestScenario = 'general' | 'daily_finance' | 'subscription' | 'stock' | 'career';
 type SectionKey = 'template' | 'features' | 'notifications' | 'appearance' | 'fab' | 'security' | 'pwa';
 
 const ALL_SECTIONS: SectionKey[] = [
@@ -82,6 +85,9 @@ const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   stock_move_threshold_pct: 2.0,
   stock_daily_digest_enabled: true,
   stock_daily_digest_time: '16:15',
+  career_job_listing_enabled: true,
+  career_email_update_enabled: true,
+  career_exclude_telegram_photo: true,
 };
 
 interface FeatureGroupConfig {
@@ -536,6 +542,9 @@ export function SettingsPage() {
   }
   if (notifPrefs.stock_watch_enabled || notifPrefs.stock_daily_digest_enabled) {
     notifSummaryParts.push('Saham');
+  }
+  if (notifPrefs.career_job_listing_enabled || notifPrefs.career_email_update_enabled) {
+    notifSummaryParts.push('Loker');
   }
   const notifSummary =
     notifSummaryParts.length > 0
@@ -1050,6 +1059,59 @@ export function SettingsPage() {
               </div>
             </div>
 
+            {/* Fitur Loker & Karier */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <FolderKanban className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                    Notifikasi Loker &amp; Email Lanjutan (Workspace)
+                  </p>
+                </div>
+                {(!featureFlags.workspace || !featureFlags.career_tracker) && (
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                    Career Tracker nonaktif
+                  </span>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F] px-3.5">
+                <div className="py-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.career_job_listing_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, career_job_listing_enabled: checked }))
+                    }
+                    label="Notif Loker Baru Masuk"
+                    description="Kirim notifikasi saat ada lowongan baru masuk ke List Loker (mis. dari Gmail/LinkedIn/n8n)."
+                  />
+                </div>
+                <div className="py-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.career_email_update_enabled}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({ ...prev, career_email_update_enabled: checked }))
+                    }
+                    label="Notif Email / Loker Lanjutan"
+                    description="Kirim notifikasi saat status lamaran maju (Screening, Tes, Interview, Offering) atau ada jadwal interview baru."
+                  />
+                </div>
+                <div className="py-3">
+                  <ToggleSwitch
+                    checked={notifPrefs.career_exclude_telegram_photo}
+                    onChange={(checked) =>
+                      setNotifPrefs((prev) => ({
+                        ...prev,
+                        career_exclude_telegram_photo: checked,
+                      }))
+                    }
+                    label="Kecualikan Foto dari Telegram"
+                    description="Lewati notifikasi jika sumber loker berasal dari foto/screenshot Telegram (Telegram Photo/Foto/Image/OCR)."
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="submit"
@@ -1074,7 +1136,7 @@ export function SettingsPage() {
               <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
                 Uji Tampilan Notifikasi Interaktif di Perangkat Ini
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={testingScenario !== null}
@@ -1098,6 +1160,14 @@ export function SettingsPage() {
                   className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
                 >
                   {testingScenario === 'stock' ? 'Mengirim...' : 'Tes Saham Watchlist'}
+                </button>
+                <button
+                  type="button"
+                  disabled={testingScenario !== null}
+                  onClick={() => void handleTestPush('career', 'Loker Baru')}
+                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                >
+                  {testingScenario === 'career' ? 'Mengirim...' : 'Tes Notif Loker'}
                 </button>
               </div>
             </div>

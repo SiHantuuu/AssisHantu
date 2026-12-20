@@ -43,6 +43,9 @@ DEFAULT_NOTIFICATION_PREFS: dict[str, Any] = {
     "stock_move_threshold_pct": 2.0,
     "stock_daily_digest_enabled": True,
     "stock_daily_digest_time": "16:15",
+    "career_job_listing_enabled": True,
+    "career_email_update_enabled": True,
+    "career_exclude_telegram_photo": True,
 }
 
 VALID_APP_TEMPLATES: set[str] = {
@@ -71,7 +74,7 @@ class PushSubscribeRequest(BaseModel):
 
 
 class PushTestScenarioRequest(BaseModel):
-    scenario: Literal["general", "daily_finance", "subscription", "stock"] = "general"
+    scenario: Literal["general", "daily_finance", "subscription", "stock", "career"] = "general"
 
 
 class SettingsUpdateRequest(BaseModel):
@@ -233,6 +236,25 @@ def test_push(
             action_urls={
                 "open_chart": target_url,
                 "open_stocks": "/stocks",
+            },
+        )
+        return {"sent": sent}
+
+    if scenario == "career":
+        sent = send_push_to_user(
+            db,
+            current_user.id,
+            title="Loker Baru: Backend Engineer",
+            body="PT Contoh Teknologi (Hybrid, Jakarta) dari Gmail. Ketuk untuk cek detail atau pindahkan ke Tracker.",
+            url="/workspace?tab=listings",
+            tag="test-career",
+            actions=[
+                {"action": "open_listings", "title": "Lihat Loker"},
+                {"action": "open_tracker", "title": "Buka Tracker"},
+            ],
+            action_urls={
+                "open_listings": "/workspace?tab=listings",
+                "open_tracker": "/workspace?tab=career",
             },
         )
         return {"sent": sent}
