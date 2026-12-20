@@ -259,7 +259,8 @@ function InteractiveTableEditor({
 
 function NotesTab() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftContent, setDraftContent] = useState('');
@@ -271,10 +272,20 @@ function NotesTab() {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const { data: notes, isLoading, isError, refetch } = useQuery({
-    queryKey: ['notes', search],
-    queryFn: () => apiFetch<NoteItem[]>(`/notes?q=${encodeURIComponent(search)}`),
+    queryKey: ['notes', appliedSearch],
+    queryFn: () => apiFetch<NoteItem[]>(`/notes?q=${encodeURIComponent(appliedSearch)}`),
     placeholderData: keepPreviousData,
   });
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+  };
+
+  const handleResetSearch = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+  };
 
   const createNote = useMutation({
     mutationFn: (payload: { title: string; content: string }) =>
@@ -542,21 +553,38 @@ function NotesTab() {
       {/* Sidebar List (hidden on mobile when a note is open so editor appears immediately) */}
       <div className={`space-y-3 ${selectedNote ? 'hidden md:block' : 'block'}`}>
         <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari catatan..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
-          </div>
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari catatan..."
+                className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="min-h-[40px] shrink-0 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
+            >
+              Cari
+            </button>
+            {(appliedSearch || searchInput) && (
+              <button
+                type="button"
+                onClick={handleResetSearch}
+                className="min-h-[40px] shrink-0 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-2 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+              >
+                Reset
+              </button>
+            )}
+          </form>
           <button
             type="button"
             onClick={() => void createNote.mutateAsync({ title: 'Catatan Baru', content: '' })}
             aria-label="Buat catatan baru"
-            className="inline-flex items-center gap-1 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span className="md:hidden">Baru</span>
@@ -570,15 +598,15 @@ function NotesTab() {
         ) : noteList.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
-            title={search.trim() ? 'Catatan tidak ditemukan' : 'Belum ada catatan'}
+            title={appliedSearch ? 'Catatan tidak ditemukan' : 'Belum ada catatan'}
             description={
-              search.trim()
+              appliedSearch
                 ? 'Coba kata kunci lain untuk menemukan catatan Anda.'
                 : 'Buat catatan bebas dengan list, checklist, tabel interaktif, dan hitung otomatis.'
             }
-            actionLabel={search.trim() ? undefined : '+ Catatan Baru'}
+            actionLabel={appliedSearch ? undefined : '+ Catatan Baru'}
             onAction={
-              search.trim()
+              appliedSearch
                 ? undefined
                 : () => void createNote.mutateAsync({ title: 'Catatan Baru', content: '' })
             }

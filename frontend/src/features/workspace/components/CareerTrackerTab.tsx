@@ -17,7 +17,7 @@ import {
 import { apiFetch } from '@/api/client';
 import { useAuthStore } from '@/stores/authStore';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
-import { Modal } from '@/components/Modal';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
 import { safeExternalHref } from '@/lib/urlSafety';
@@ -109,22 +109,34 @@ type QuickFilter = 'all' | 'not_ro' | 'ro' | 'followup';
 
 export function CareerTrackerTab() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [stageFilter, setStageFilter] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<JobApplication | null>(null);
 
   const qs = new URLSearchParams();
-  if (search.trim()) qs.set('q', search.trim());
+  if (appliedSearch.trim()) qs.set('q', appliedSearch.trim());
   if (stageFilter) qs.set('stage', stageFilter);
   if (quickFilter === 'ro') qs.set('has_reached_out', 'true');
   if (quickFilter === 'not_ro') qs.set('has_reached_out', 'false');
   if (quickFilter === 'followup') qs.set('needs_followup', 'true');
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['career-apps', search, quickFilter, stageFilter],
+    queryKey: ['career-apps', appliedSearch, quickFilter, stageFilter],
     queryFn: () => apiFetch<CareerListResponse>(`/career/applications?${qs.toString()}`),
     placeholderData: keepPreviousData,
   });
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+  };
+
+  const handleResetSearch = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+  };
 
   const createApp = useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
@@ -328,16 +340,34 @@ export function CareerTrackerTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari perusahaan, posisi, atau HR..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-          />
-        </div>
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-0">
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari perusahaan, posisi, atau HR..."
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-[40px] shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            Cari
+          </button>
+          {(appliedSearch || searchInput) && (
+            <button
+              type="button"
+              onClick={handleResetSearch}
+              className="min-h-[40px] shrink-0 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-2 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+            >
+              Reset
+            </button>
+          )}
+        </form>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -451,14 +481,14 @@ export function CareerTrackerTab() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-6 w-6" />}
-          title={search.trim() ? 'Lowongan tidak ditemukan' : 'Belum ada data lowongan'}
+          title={appliedSearch ? 'Lowongan tidak ditemukan' : 'Belum ada data lowongan'}
           description={
-            search.trim()
+            appliedSearch
               ? 'Coba kata kunci lain untuk menemukan perusahaan atau posisi yang Anda cari.'
               : 'Catat perusahaan target, pantau status Reach Out (RO), atau scan screenshot loker.'
           }
-          actionLabel={search.trim() ? undefined : '+ Tambah Perusahaan'}
-          onAction={search.trim() ? undefined : openCreateModal}
+          actionLabel={appliedSearch ? undefined : '+ Tambah Perusahaan'}
+          onAction={appliedSearch ? undefined : openCreateModal}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -516,11 +546,7 @@ export function CareerTrackerTab() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (confirm(`Hapus ${app.company_name}?`)) {
-                          void deleteApp.mutateAsync(app.id);
-                        }
-                      }}
+                      onClick={() => setDeleteTarget(app)}
                       aria-label="Hapus lowongan"
                       className="rounded-lg p-1.5 text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-500 cursor-pointer"
                     >
@@ -815,6 +841,23 @@ export function CareerTrackerTab() {
           )}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Lamaran"
+        message={
+          deleteTarget
+            ? `Yakin ingin menghapus lamaran "${deleteTarget.role_title}" di ${deleteTarget.company_name}?`
+            : ''
+        }
+        loading={deleteApp.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteApp.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

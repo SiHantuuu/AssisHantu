@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRightCircle,
@@ -140,20 +140,35 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<'all' | JobListingStatus>('all');
   const [dateFilter, setDateFilter] = useState<'all' | '1d' | '7d' | '30d'>('all');
-  const [sourceFilter, setSourceFilter] = useState('');
-  const [search, setSearch] = useState('');
+  const [sourceInput, setSourceInput] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSource, setAppliedSource] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<JobListing | null>(null);
 
   const queryParams = new URLSearchParams();
   if (statusFilter !== 'all') queryParams.set('status', statusFilter);
-  if (sourceFilter.trim()) queryParams.set('source', sourceFilter.trim());
-  if (search.trim()) queryParams.set('q', search.trim());
+  if (appliedSource.trim()) queryParams.set('source', appliedSource.trim());
+  if (appliedSearch.trim()) queryParams.set('q', appliedSearch.trim());
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ['job-listings', statusFilter, sourceFilter, search],
+    queryKey: ['job-listings', statusFilter, appliedSource, appliedSearch],
     queryFn: () => apiFetch<JobListingListResponse>(`/career/job-listings?${queryParams.toString()}`),
     placeholderData: keepPreviousData,
   });
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+    setAppliedSource(sourceInput.trim());
+  };
+
+  const handleResetSearch = () => {
+    setSearchInput('');
+    setSourceInput('');
+    setAppliedSearch('');
+    setAppliedSource('');
+  };
 
   const updateStatus = useMutation({
     mutationFn: ({ id, status }: { id: number; status: JobListingStatus }) =>
@@ -245,30 +260,50 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]"
-          />
-          <input
-            type="text"
-            aria-label="Cari perusahaan, posisi, atau catatan"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari perusahaan, posisi, atau catatan..."
-            className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-          />
+      <form onSubmit={handleSearchSubmit} className="space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]"
+            />
+            <input
+              type="text"
+              aria-label="Cari perusahaan, posisi, atau catatan"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari perusahaan, posisi, atau catatan..."
+              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              aria-label="Filter sumber loker"
+              value={sourceInput}
+              onChange={(e) => setSourceInput(e.target.value)}
+              placeholder="Filter sumber (Telegram, Gmail, LinkedIn...)"
+              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            />
+            <button
+              type="submit"
+              className="min-h-[42px] shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              Cari
+            </button>
+            {(appliedSearch || appliedSource || searchInput || sourceInput) && (
+              <button
+                type="button"
+                onClick={handleResetSearch}
+                className="min-h-[42px] shrink-0 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
-        <input
-          type="text"
-          aria-label="Filter sumber loker"
-          value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value)}
-          placeholder="Filter sumber (Telegram, Gmail, LinkedIn...)"
-          className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-        />
-      </div>
+      </form>
 
       {isLoading && !data ? (
         <CardSkeleton />
@@ -280,14 +315,14 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
           title={
             statusFilter === 'dismissed'
               ? 'Belum ada loker yang diabaikan'
-              : search.trim() || sourceFilter.trim()
+              : appliedSearch || appliedSource
                 ? 'Tidak ada loker yang cocok'
                 : 'List Loker masih kosong'
           }
           description={
             statusFilter === 'dismissed'
               ? 'Lowongan yang Anda abaikan akan muncul di tab ini dan bisa dipulihkan atau dihapus.'
-              : search.trim() || sourceFilter.trim()
+              : appliedSearch || appliedSource
                 ? 'Coba ubah kata kunci pencarian atau filter status di atas.'
                 : 'Lowongan yang dikirim otomatis dari n8n (Telegram, Gmail, LinkedIn) akan masuk ke sini untuk Anda pilih sebelum dilamar.'
           }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -37,7 +37,8 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
   const [walletFilter, setWalletFilter] = useState<string>(
     initialWalletId ? String(initialWalletId) : '',
   );
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
   const [viewingReceipt, setViewingReceipt] = useState<{
     tx: Transaction;
@@ -89,8 +90,18 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
     month: month || undefined,
     type: typeFilter || undefined,
     wallet_id: walletFilter ? Number(walletFilter) : undefined,
-    search: search || undefined,
+    search: appliedSearch || undefined,
   });
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+  };
+
+  const handleResetSearch = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+  };
   const { data: walletsData } = useWallets();
   const { data: categories } = useCategories();
   const deleteTx = useDeleteTransaction();
@@ -102,20 +113,37 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
     <div className="space-y-4">
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari catatan / toko / lokasi..."
-              className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-            />
-          </div>
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5C5C57] dark:text-[#9B9B97]" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari catatan / toko / lokasi..."
+                className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="min-h-[40px] shrink-0 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
+            >
+              Cari
+            </button>
+            {(appliedSearch || searchInput) && (
+              <button
+                type="button"
+                onClick={handleResetSearch}
+                className="min-h-[40px] shrink-0 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-2 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+              >
+                Reset
+              </button>
+            )}
+          </form>
           <button
             type="button"
             onClick={onOpenNewTx}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white shrink-0 transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-sm font-medium text-white shrink-0 transition-colors"
           >
             <Plus className="h-4 w-4" />
             Catat

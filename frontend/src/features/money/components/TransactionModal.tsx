@@ -8,7 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CurrencyInput, SelectField, ToggleSwitch } from '@/components/FormControls';
-import { Modal } from '@/components/Modal';
+import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { parseDigitalReceiptNote, type DigitalReceiptData } from '@/features/money/digitalReceipt';
 import {
@@ -105,6 +105,7 @@ export function TransactionModal({
   const [showNewCat, setShowNewCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [newCatColor, setNewCatColor] = useState(CATEGORY_COLORS[0]);
+  const [confirmDeleteCatOpen, setConfirmDeleteCatOpen] = useState(false);
 
   // Inline budget setup while recording regular expense
   const [setBudgetInline, setSetBudgetInline] = useState(false);
@@ -455,6 +456,7 @@ export function TransactionModal({
   const isRegularIncome = mainType === 'income' && incomePurpose === 'regular';
 
   return (
+    <>
     <Modal open={open} onClose={onClose} title="Catat Transaksi" maxWidthClass="md:max-w-lg">
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {/* Clean 3-Tab Main Switcher */}
@@ -878,7 +880,7 @@ export function TransactionModal({
                   {categoryId && (
                     <button
                       type="button"
-                      onClick={() => void handleDeleteSelectedCategory()}
+                      onClick={() => setConfirmDeleteCatOpen(true)}
                       aria-label="Hapus kategori terpilih"
                       className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400"
                     >
@@ -1151,5 +1153,23 @@ export function TransactionModal({
         </button>
       </form>
     </Modal>
+
+    <ConfirmModal
+      open={confirmDeleteCatOpen}
+      onClose={() => setConfirmDeleteCatOpen(false)}
+      title="Hapus Kategori"
+      message={(() => {
+        const found = (categories ?? []).find((c) => String(c.id) === categoryId);
+        return found
+          ? `Yakin ingin menghapus kategori "${found.name}"?`
+          : 'Yakin ingin menghapus kategori terpilih?';
+      })()}
+      loading={deleteCategory.isPending}
+      onConfirm={async () => {
+        await handleDeleteSelectedCategory();
+        setConfirmDeleteCatOpen(false);
+      }}
+    />
+    </>
   );
 }

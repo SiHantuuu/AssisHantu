@@ -514,20 +514,24 @@ function IdxDirectoryTab({
 }) {
   const qc = useQueryClient();
   const [searchInput, setSearchInput] = useState('');
-  const [debouncedQ, setDebouncedQ] = useState('');
+  const [appliedQ, setAppliedQ] = useState('');
   const [sector, setSector] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
   const [liveQuotes, setLiveQuotes] = useState<BatchQuoteMap>({});
   const [loadingQuotes, setLoadingQuotes] = useState(false);
 
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setDebouncedQ(searchInput.trim());
-      setPage(1);
-    }, 250);
-    return () => window.clearTimeout(t);
-  }, [searchInput]);
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAppliedQ(searchInput.trim());
+    setPage(1);
+  };
+
+  const handleResetSearch = () => {
+    setSearchInput('');
+    setAppliedQ('');
+    setPage(1);
+  };
 
   const { data: sectors } = useQuery({
     queryKey: ['idx-sectors'],
@@ -535,13 +539,13 @@ function IdxDirectoryTab({
   });
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['idx-directory', debouncedQ, sector, statusFilter, page],
+    queryKey: ['idx-directory', appliedQ, sector, statusFilter, page],
     queryFn: () => {
       const params = new URLSearchParams({
         page: String(page),
         limit: '30',
       });
-      if (debouncedQ) params.set('q', debouncedQ);
+      if (appliedQ) params.set('q', appliedQ);
       if (sector !== 'all') params.set('sector', sector);
       if (statusFilter === 'syariah') params.set('syariah', 'true');
       if (statusFilter === 'non_syariah') params.set('syariah', 'false');
@@ -593,21 +597,38 @@ function IdxDirectoryTab({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <div className="relative flex-1 min-w-0">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Cari kode (BBCA, BBRI) atau nama..."
-            className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:border-indigo-500"
-          />
-        </div>
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari kode (BBCA, BBRI) atau nama..."
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-[40px] shrink-0 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
+          >
+            Cari
+          </button>
+          {(appliedQ || searchInput) && (
+            <button
+              type="button"
+              onClick={handleResetSearch}
+              className="min-h-[40px] shrink-0 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-2 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+            >
+              Reset
+            </button>
+          )}
+        </form>
         <button
           type="button"
           disabled={syncMutation.isPending}
           onClick={() => void syncMutation.mutateAsync()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium cursor-pointer shrink-0"
+          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium cursor-pointer shrink-0"
           title="Perbarui Daftar Emiten IDX"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
