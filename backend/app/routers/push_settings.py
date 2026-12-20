@@ -45,6 +45,19 @@ DEFAULT_NOTIFICATION_PREFS: dict[str, Any] = {
     "stock_daily_digest_time": "16:15",
 }
 
+VALID_APP_TEMPLATES: set[str] = {
+    "all_in_one",
+    "finance_focus",
+    "wealth_investor",
+    "productivity_career",
+    "daily_life",
+}
+
+DEFAULT_APP_TEMPLATE: dict[str, Any] = {
+    "id": "all_in_one",
+    "onboarded": False,
+}
+
 
 class PushKeys(BaseModel):
     p256dh: str
@@ -66,6 +79,7 @@ class SettingsUpdateRequest(BaseModel):
     period_prefs: dict[str, Any] | None = None
     feature_flags: dict[str, bool] | None = None
     notification_prefs: dict[str, Any] | None = None
+    app_template: dict[str, Any] | None = None
 
 
 def _fmt_idr(val: object) -> str:
@@ -254,6 +268,12 @@ def get_app_settings(
         **DEFAULT_NOTIFICATION_PREFS,
         **(data.get("notification_prefs") or {}),
     }
+    raw_tpl = data.get("app_template") or {}
+    tpl_id = str(raw_tpl.get("id") or "all_in_one")
+    data["app_template"] = {
+        "id": tpl_id if tpl_id in VALID_APP_TEMPLATES else "all_in_one",
+        "onboarded": bool(raw_tpl.get("onboarded", False)),
+    }
     return data
 
 
@@ -276,6 +296,12 @@ def update_app_settings(
             value = {**DEFAULT_FEATURE_FLAGS, **value}
         elif key == "notification_prefs":
             value = {**DEFAULT_NOTIFICATION_PREFS, **value}
+        elif key == "app_template" and isinstance(value, dict):
+            raw_id = str(value.get("id") or "all_in_one")
+            value = {
+                "id": raw_id if raw_id in VALID_APP_TEMPLATES else "all_in_one",
+                "onboarded": bool(value.get("onboarded", True)),
+            }
         stmt = (
             pg_insert(AppSetting)
             .values(user_id=current_user.id, key=key, value=value, updated_at=datetime.now(UTC))
@@ -292,5 +318,11 @@ def update_app_settings(
     out["notification_prefs"] = {
         **DEFAULT_NOTIFICATION_PREFS,
         **(out.get("notification_prefs") or {}),
+    }
+    raw_out_tpl = out.get("app_template") or {}
+    out_tpl_id = str(raw_out_tpl.get("id") or "all_in_one")
+    out["app_template"] = {
+        "id": out_tpl_id if out_tpl_id in VALID_APP_TEMPLATES else "all_in_one",
+        "onboarded": bool(raw_out_tpl.get("onboarded", False)),
     }
     return out

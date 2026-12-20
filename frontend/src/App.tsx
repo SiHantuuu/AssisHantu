@@ -9,6 +9,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StocksPage } from '@/features/stocks/StocksPage';
 import { WorkspacePage } from '@/features/workspace/WorkspacePage';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores/uiStore';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const token = useAuthStore((s) => s.token);
@@ -16,6 +17,15 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   return <Layout>{children}</Layout>;
+}
+
+function HomeEntry() {
+  const appTemplate = useUIStore((s) => s.appTemplate);
+  const moneyEnabled = useUIStore((s) => s.featureFlags.money);
+  if (appTemplate === 'finance_focus' && moneyEnabled) {
+    return <Navigate to="/money?tab=overview" replace />;
+  }
+  return <DashboardPage />;
 }
 
 export default function App() {
@@ -26,7 +36,7 @@ export default function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <DashboardPage />
+            <HomeEntry />
           </ProtectedRoute>
         }
       />

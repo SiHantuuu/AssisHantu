@@ -14,6 +14,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Sun,
   TrendingUp,
   Wallet,
@@ -21,11 +22,13 @@ import {
 import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { PwaTutorialContent } from '@/components/PwaInstallGuide';
+import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
 import {
   DEFAULT_FEATURE_FLAGS,
   useUIStore,
+  type AppTemplateId,
   type FabLayout,
   type FabMode,
   type FeatureFlagKey,
@@ -49,12 +52,17 @@ interface NotificationPrefs {
 interface AppSettingsResponse {
   feature_flags?: Partial<FeatureFlags>;
   notification_prefs?: Partial<NotificationPrefs>;
+  app_template?: {
+    id?: AppTemplateId;
+    onboarded?: boolean;
+  };
 }
 
 type PushTestScenario = 'general' | 'daily_finance' | 'subscription' | 'stock';
-type SectionKey = 'features' | 'notifications' | 'appearance' | 'fab' | 'security' | 'pwa';
+type SectionKey = 'template' | 'features' | 'notifications' | 'appearance' | 'fab' | 'security' | 'pwa';
 
 const ALL_SECTIONS: SectionKey[] = [
+  'template',
   'features',
   'notifications',
   'appearance',
@@ -272,11 +280,16 @@ export function SettingsPage() {
   const setFabLayout = useUIStore((s) => s.setFabLayout);
   const fabActions = useUIStore((s) => s.fabActions);
   const toggleFabAction = useUIStore((s) => s.toggleFabAction);
+  const setFabActions = useUIStore((s) => s.setFabActions);
   const featureFlags = useUIStore((s) => s.featureFlags);
   const setFeatureFlag = useUIStore((s) => s.setFeatureFlag);
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
+  const appTemplate = useUIStore((s) => s.appTemplate);
+  const setAppTemplate = useUIStore((s) => s.setAppTemplate);
+  const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
 
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
+    template: false,
     features: false,
     notifications: false,
     appearance: false,
@@ -294,6 +307,7 @@ export function SettingsPage() {
 
   const [pushStatus, setPushStatus] = useState('');
   const [testingScenario, setTestingScenario] = useState<PushTestScenario | null>(null);
+  const [templateSavedMsg, setTemplateSavedMsg] = useState('');
   const [featureSavedMsg, setFeatureSavedMsg] = useState('');
   const [notifSavedMsg, setNotifSavedMsg] = useState('');
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
@@ -310,6 +324,9 @@ export function SettingsPage() {
     if (appSettings.feature_flags) {
       setFeatureFlags(appSettings.feature_flags);
     }
+    if (appSettings.app_template?.id) {
+      setAppTemplate(appSettings.app_template.id, Boolean(appSettings.app_template.onboarded));
+    }
     if (appSettings.notification_prefs && !prefsHydrated) {
       setNotifPrefs({
         ...DEFAULT_NOTIFICATION_PREFS,
@@ -317,7 +334,33 @@ export function SettingsPage() {
       });
       setPrefsHydrated(true);
     }
-  }, [appSettings, prefsHydrated, setFeatureFlags]);
+  }, [appSettings, prefsHydrated, setFeatureFlags, setAppTemplate]);
+
+  const applyTemplateMutation = useMutation({
+    mutationFn: async (tplId: AppTemplateId) => {
+      const cfg = getAppTemplateConfig(tplId);
+      setAppTemplate(cfg.id, true);
+      setFeatureFlags(cfg.featureFlags);
+      setFabActions(cfg.recommendedFabActions);
+      await apiFetch<AppSettingsResponse>('/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          app_template: { id: cfg.id, onboarded: true },
+          feature_flags: cfg.featureFlags,
+        }),
+      });
+      return cfg;
+    },
+    onSuccess: (cfg) => {
+      setTemplateSavedMsg(
+        `Template "${cfg.name}" aktif! Navigasi bawah, sidebar, dan fitur langsung menyesuaikan.`,
+      );
+      void qc.invalidateQueries({ queryKey: ['app-settings'] });
+    },
+    onError: (err) => {
+      setTemplateSavedMsg(err instanceof Error ? err.message : 'Gagal menerapkan template.');
+    },
+  });
 
   const saveFeatureFlagsMutation = useMutation({
     mutationFn: (nextFlags: FeatureFlags) =>
@@ -363,6 +406,7 @@ export function SettingsPage() {
   const handleToggleAllSections = () => {
     const nextState = !anySectionOpen;
     setOpenSections({
+      template: nextState,
       features: nextState,
       notifications: nextState,
       appearance: nextState,
@@ -505,6 +549,8 @@ export function SettingsPage() {
         ? 'Hanya di Home'
         : 'Disembunyikan';
 
+  const activeTemplateCfg = getAppTemplateConfig(appTemplate);
+
   return (
     <div className="space-y-6 max-w-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -544,6 +590,101 @@ export function SettingsPage() {
         <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
           Fitur &amp; Notifikasi
         </h2>
+
+        <CollapsibleSection
+          id="template"
+          icon={<Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
+          title="Template Fokus Aplikasi"
+          badge={activeTemplateCfg.shortName}
+          badgeTone="accent"
+          summary={`Navigasi aktif: ${activeTemplateCfg.navPreview.join(' · ')}`}
+          isOpen={openSections.template}
+          onToggle={() => toggleSection('template')}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+              Pilih template agar BottomNav, Sidebar, dan fitur otomatis berubah sesuai fokus Anda.
+              Data lama tetap aman saat berganti template.
+            </p>
+            <button
+              type="button"
+              onClick={() => setTemplateModalOpen(true)}
+              className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
+            >
+              Buka Pop-up Pilihan
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {APP_TEMPLATES.map((tpl) => {
+              const Icon = tpl.icon;
+              const isSelected = appTemplate === tpl.id;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  disabled={applyTemplateMutation.isPending}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setTemplateSavedMsg('');
+                    applyTemplateMutation.mutate(tpl.id);
+                  }}
+                  className={`w-full text-left rounded-xl border p-3.5 transition-colors disabled:opacity-60 ${
+                    isSelected
+                      ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/[0.06] dark:bg-[#2563EB]/15'
+                      : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                          isSelected
+                            ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                            : 'bg-[#FFFFFF] dark:bg-[#202020] border-[#E9E9E7] dark:border-[#2F2F2F] text-[#2563EB] dark:text-[#60A5FA]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                            {tpl.name}
+                          </span>
+                          {isSelected && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-700/20 dark:border-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              <Check className="h-3 w-3" aria-hidden="true" />
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] mt-0.5 leading-relaxed">
+                          {tpl.description}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {tpl.navPreview.map((tabLabel) => (
+                            <span
+                              key={tabLabel}
+                              className="inline-flex items-center rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-2 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]"
+                            >
+                              {tabLabel}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {templateSavedMsg && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              {templateSavedMsg}
+            </p>
+          )}
+        </CollapsibleSection>
 
         <CollapsibleSection
           id="features"

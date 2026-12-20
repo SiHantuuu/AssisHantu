@@ -15,6 +15,13 @@ export type QuickActionKey = Exclude<QuickActionType, null>;
 export type FabMode = 'contextual' | 'home_only' | 'hidden';
 export type FabLayout = 'auto' | 'dual' | 'sheet';
 
+export type AppTemplateId =
+  | 'all_in_one'
+  | 'finance_focus'
+  | 'wealth_investor'
+  | 'productivity_career'
+  | 'daily_life';
+
 export interface FeatureFlags {
   money: boolean;
   stocks: boolean;
@@ -56,6 +63,9 @@ interface UIState {
   fabLayout: FabLayout;
   fabActions: QuickActionKey[];
   featureFlags: FeatureFlags;
+  appTemplate: AppTemplateId;
+  templateOnboarded: boolean;
+  templateModalOpen: boolean;
   toggleTheme: () => void;
   togglePrivacyBlur: () => void;
   setPinLocked: (locked: boolean) => void;
@@ -65,8 +75,11 @@ interface UIState {
   setFabMode: (mode: FabMode) => void;
   setFabLayout: (layout: FabLayout) => void;
   toggleFabAction: (action: QuickActionKey) => void;
+  setFabActions: (actions: QuickActionKey[]) => void;
   setFeatureFlag: (key: FeatureFlagKey, enabled: boolean) => void;
   setFeatureFlags: (flags: Partial<FeatureFlags>) => void;
+  setAppTemplate: (template: AppTemplateId, onboarded?: boolean) => void;
+  setTemplateModalOpen: (open: boolean) => void;
 }
 
 function applyThemeToDom(theme: 'dark' | 'light') {
@@ -92,6 +105,9 @@ export const useUIStore = create<UIState>()(
       fabLayout: 'auto',
       fabActions: ['transaction', 'receipt', 'idea', 'note'],
       featureFlags: { ...DEFAULT_FEATURE_FLAGS },
+      appTemplate: 'all_in_one',
+      templateOnboarded: false,
+      templateModalOpen: false,
       toggleTheme: () =>
         set((state) => {
           const next = state.theme === 'dark' ? 'light' : 'dark';
@@ -117,6 +133,7 @@ export const useUIStore = create<UIState>()(
             : [...state.fabActions, action];
           return { fabActions: next };
         }),
+      setFabActions: (fabActions) => set({ fabActions }),
       setFeatureFlag: (key, enabled) =>
         set((state) => ({
           featureFlags: { ...state.featureFlags, [key]: enabled },
@@ -125,6 +142,12 @@ export const useUIStore = create<UIState>()(
         set((state) => ({
           featureFlags: { ...DEFAULT_FEATURE_FLAGS, ...state.featureFlags, ...flags },
         })),
+      setAppTemplate: (appTemplate, onboarded) =>
+        set((state) => ({
+          appTemplate,
+          templateOnboarded: onboarded !== undefined ? onboarded : state.templateOnboarded,
+        })),
+      setTemplateModalOpen: (templateModalOpen) => set({ templateModalOpen }),
     }),
     {
       name: 'assisthantu-ui',
@@ -136,11 +159,16 @@ export const useUIStore = create<UIState>()(
         fabLayout: state.fabLayout,
         fabActions: state.fabActions,
         featureFlags: state.featureFlags,
+        appTemplate: state.appTemplate,
+        templateOnboarded: state.templateOnboarded,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyThemeToDom(state.theme);
           state.featureFlags = { ...DEFAULT_FEATURE_FLAGS, ...(state.featureFlags ?? {}) };
+          if (!state.appTemplate) {
+            state.appTemplate = 'all_in_one';
+          }
         }
       },
     },

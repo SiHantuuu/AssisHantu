@@ -1,55 +1,39 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
-  FolderKanban,
-  Home,
   Moon,
   Plus,
   Settings,
   Sun,
-  TrendingUp,
-  Wallet,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
+import { PinLockModal } from '@/components/PinLockModal';
+import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
+import { TemplateOnboardingModal } from '@/components/TemplateOnboardingModal';
+import {
+  getAppTemplateConfig,
+  isTemplateNavItemActive,
+  type TemplateNavItem,
+} from '@/lib/appTemplates';
 import {
   useUIStore,
+  type AppTemplateId,
   type FeatureFlags,
   type QuickActionKey,
 } from '@/stores/uiStore';
-import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
-import { PinLockModal } from '@/components/PinLockModal';
 
-type NavModuleKey = 'home' | 'money' | 'stocks' | 'calendar' | 'workspace';
-
-const NAV_GROUPS: Array<{
-  label: string;
-  items: Array<{ to: string; label: string; icon: typeof Home; moduleKey: NavModuleKey }>;
-}> = [
-  {
-    label: 'Ringkasan',
-    items: [{ to: '/', label: 'Home', icon: Home, moduleKey: 'home' }],
-  },
-  {
-    label: 'Keuangan',
-    items: [
-      { to: '/money', label: 'Money', icon: Wallet, moduleKey: 'money' },
-      { to: '/stocks', label: 'Stocks', icon: TrendingUp, moduleKey: 'stocks' },
-    ],
-  },
-  {
-    label: 'Produktivitas',
-    items: [
-      { to: '/calendar', label: 'Calendar', icon: CalendarDays, moduleKey: 'calendar' },
-      { to: '/workspace', label: 'Workspace', icon: FolderKanban, moduleKey: 'workspace' },
-    ],
-  },
-];
+interface LayoutSettingsResponse {
+  feature_flags?: Partial<FeatureFlags>;
+  app_template?: {
+    id?: AppTemplateId;
+    onboarded?: boolean;
+  };
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -59,6 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const toggleTheme = useUIStore((s) => s.toggleTheme);
   const privacyBlur = useUIStore((s) => s.privacyBlur);
   const togglePrivacyBlur = useUIStore((s) => s.togglePrivacyBlur);
+  const pinLocked = useUIStore((s) => s.pinLocked);
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setQuickActionMenuOpen = useUIStore((s) => s.setQuickActionMenuOpen);
@@ -68,32 +53,61 @@ export function Layout({ children }: { children: ReactNode }) {
   const fabActions = useUIStore((s) => s.fabActions);
   const featureFlags = useUIStore((s) => s.featureFlags);
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
+  const appTemplate = useUIStore((s) => s.appTemplate);
+  const setAppTemplate = useUIStore((s) => s.setAppTemplate);
+  const templateModalOpen = useUIStore((s) => s.templateModalOpen);
+  const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
 
-  // Sync user's custom feature flags from backend settings across devices
+  const [autoPromptedThisSession, setAutoPromptedThisSession] = useState(false);
+
+  // Sync user's custom feature flags & active app template across devices
   const { data: serverSettings } = useQuery({
     queryKey: ['app-settings'],
-    queryFn: () =>
-      apiFetch<{ feature_flags?: Partial<FeatureFlags> }>('/settings'),
+    queryFn: () => apiFetch<LayoutSettingsResponse>('/settings'),
     staleTime: 60_000,
   });
 
   useEffect(() => {
-    if (serverSettings?.feature_flags) {
+    if (!serverSettings) return;
+    if (serverSettings.feature_flags) {
       setFeatureFlags(serverSettings.feature_flags);
     }
-  }, [serverSettings, setFeatureFlags]);
+    if (serverSettings.app_template?.id) {
+      setAppTemplate(serverSettings.app_template.id, Boolean(serverSettings.app_template.onboarded));
+    }
+    if (
+      serverSettings.app_template &&
+      !serverSettings.app_template.onboarded &&
+      !autoPromptedThisSession &&
+      !pinLocked
+    ) {
+      setAutoPromptedThisSession(true);
+      setTemplateModalOpen(true);
+    }
+  }, [
+    serverSettings,
+    autoPromptedThisSession,
+    pinLocked,
+    setFeatureFlags,
+    setAppTemplate,
+    setTemplateModalOpen,
+  ]);
 
-  const isModuleEnabled = (key: NavModuleKey) => {
-    if (key === 'home') return true;
-    return featureFlags[key];
+  const templateConfig = getAppTemplateConfig(appTemplate);
+
+  const isNavItemVisible = (item: TemplateNavItem): boolean => {
+    if (!item.requiresFlag) return true;
+    return featureFlags[item.requiresFlag];
   };
 
-  const visibleNavGroups = NAV_GROUPS.map((g) => ({
-    ...g,
-    items: g.items.filter((item) => isModuleEnabled(item.moduleKey)),
-  })).filter((g) => g.items.length > 0);
+  const visibleNavGroups = templateConfig.sidebarGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(isNavItemVisible),
+    }))
+    .filter((group) => group.items.length > 0);
 
-  const visibleMobileNavItems = visibleNavGroups.flatMap((g) => g.items);
+  const visibleMobileNavItems = templateConfig.mobileNavItems.filter(isNavItemVisible);
 
   const isQuickActionAllowed = (key: QuickActionKey): boolean => {
     if (key === 'transaction' || key === 'receipt') return featureFlags.money;
@@ -146,7 +160,9 @@ export function Layout({ children }: { children: ReactNode }) {
         }`}
       >
         <div className="p-3 space-y-5 overflow-y-auto">
-          <div className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between px-1.5'}`}>
+          <div
+            className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between px-1.5'}`}
+          >
             {!sidebarCollapsed && (
               <div className="flex items-center gap-2 min-w-0">
                 <img
@@ -157,6 +173,11 @@ export function Layout({ children }: { children: ReactNode }) {
                   className="h-6 w-6 rounded-md object-cover shrink-0"
                 />
                 <span className="text-sm font-semibold tracking-tight truncate">AssistHantu</span>
+                {templateConfig.brandBadge && (
+                  <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
+                    {templateConfig.brandBadge}
+                  </span>
+                )}
               </div>
             )}
             <button
@@ -196,36 +217,31 @@ export function Layout({ children }: { children: ReactNode }) {
                 )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const isActive = isTemplateNavItemActive(item, location.pathname, location.search);
                   return (
-                    <NavLink
-                      key={item.to}
+                    <Link
+                      key={`${item.to}-${item.label}`}
                       to={item.to}
-                      end={item.to === '/'}
                       aria-label={item.label}
+                      aria-current={isActive ? 'page' : undefined}
                       title={sidebarCollapsed ? item.label : undefined}
-                      className={({ isActive }) =>
-                        `relative flex items-center ${
-                          sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
-                        } h-10 rounded-lg text-sm transition-colors ${
-                          isActive
-                            ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#1F1F1F] dark:text-[#ECECEC] font-semibold'
-                            : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
-                        }`
-                      }
+                      className={`relative flex items-center ${
+                        sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                      } h-10 rounded-lg text-sm transition-colors ${
+                        isActive
+                          ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#1F1F1F] dark:text-[#ECECEC] font-semibold'
+                          : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
+                      }`}
                     >
-                      {({ isActive }) => (
-                        <>
-                          {isActive && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2563EB] dark:bg-[#60A5FA]"
-                            />
-                          )}
-                          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                        </>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2563EB] dark:bg-[#60A5FA]"
+                        />
                       )}
-                    </NavLink>
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
                   );
                 })}
               </div>
@@ -314,6 +330,11 @@ export function Layout({ children }: { children: ReactNode }) {
               className="h-6 w-6 rounded-md object-cover shrink-0"
             />
             <span className="text-sm font-semibold tracking-tight truncate">AssistHantu</span>
+            {templateConfig.brandBadge && (
+              <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
+                {templateConfig.brandBadge}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -411,53 +432,54 @@ export function Layout({ children }: { children: ReactNode }) {
         </button>
       )}
 
-      <nav
-        aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] pb-safe px-2"
-      >
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: `repeat(${Math.max(1, visibleMobileNavItems.length)}, minmax(0, 1fr))`,
-          }}
+      {visibleMobileNavItems.length > 0 && (
+        <nav
+          aria-label="Navigasi bawah"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] pb-safe px-2"
         >
-          {visibleMobileNavItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `relative flex flex-col items-center justify-center min-h-[48px] py-1.5 text-[11px] transition-colors ${
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(1, visibleMobileNavItems.length)}, minmax(0, 1fr))`,
+            }}
+          >
+            {visibleMobileNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = isTemplateNavItemActive(item, location.pathname, location.search);
+              return (
+                <Link
+                  key={`${item.to}-${item.label}`}
+                  to={item.to}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative flex flex-col items-center justify-center min-h-[48px] py-1.5 text-[11px] transition-colors ${
                     isActive
                       ? 'text-[#2563EB] dark:text-[#60A5FA] font-semibold'
                       : 'text-[#5C5C57] dark:text-[#9B9B97] font-medium'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]"
-                      />
-                    )}
-                    <Icon className="h-5 w-5 mb-0.5" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+                  }`}
+                >
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]"
+                    />
+                  )}
+                  <Icon className="h-5 w-5 mb-0.5" aria-hidden="true" />
+                  <span className="truncate max-w-full px-0.5">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       <QuickActionSheet
         actions={mobileActions.length > 0 ? mobileActions : allowedFabActions}
       />
       <PinLockModal />
+      <TemplateOnboardingModal
+        open={templateModalOpen}
+        onClose={() => setTemplateModalOpen(false)}
+      />
     </div>
   );
 }
