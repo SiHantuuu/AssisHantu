@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRightCircle,
   Bookmark,
@@ -8,11 +8,13 @@ import {
   ExternalLink,
   Inbox,
   MapPin,
+  RotateCcw,
   Search,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
+import { ConfirmModal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
 import { safeExternalHref } from '@/lib/urlSafety';
@@ -140,15 +142,17 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
   const [dateFilter, setDateFilter] = useState<'all' | '1d' | '7d' | '30d'>('all');
   const [sourceFilter, setSourceFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<JobListing | null>(null);
 
   const queryParams = new URLSearchParams();
   if (statusFilter !== 'all') queryParams.set('status', statusFilter);
   if (sourceFilter.trim()) queryParams.set('source', sourceFilter.trim());
   if (search.trim()) queryParams.set('q', search.trim());
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['job-listings', statusFilter, sourceFilter, search],
     queryFn: () => apiFetch<JobListingListResponse>(`/career/job-listings?${queryParams.toString()}`),
+    placeholderData: keepPreviousData,
   });
 
   const updateStatus = useMutation({
@@ -175,10 +179,8 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['job-listings'] }),
   });
 
-  if (isLoading) return <CardSkeleton />;
-  if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
-
-  const { items: rawItems, summary } = data;
+  const summary = data?.summary ?? { total: 0, new: 0, saved: 0, applied: 0, dismissed: 0 };
+  const rawItems = data?.items ?? [];
   const items = rawItems.filter((item) => {
     if (dateFilter === 'all') return true;
     const createdMs = new Date(item.created_at).getTime();
@@ -268,14 +270,30 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
         />
       </div>
 
-      {items.length === 0 ? (
+      {isLoading && !data ? (
+        <CardSkeleton />
+      ) : isError && !data ? (
+        <ErrorState onRetry={() => void refetch()} />
+      ) : items.length === 0 ? (
         <EmptyState
           icon={<Inbox className="h-6 w-6" />}
-          title="List Loker masih kosong"
-          description="Lowongan yang dikirim otomatis dari n8n (Telegram, Gmail, LinkedIn) akan masuk ke sini untuk Anda pilih sebelum dilamar."
+          title={
+            statusFilter === 'dismissed'
+              ? 'Belum ada loker yang diabaikan'
+              : search.trim() || sourceFilter.trim()
+                ? 'Tidak ada loker yang cocok'
+                : 'List Loker masih kosong'
+          }
+          description={
+            statusFilter === 'dismissed'
+              ? 'Lowongan yang Anda abaikan akan muncul di tab ini dan bisa dipulihkan atau dihapus.'
+              : search.trim() || sourceFilter.trim()
+                ? 'Coba ubah kata kunci pencarian atau filter status di atas.'
+                : 'Lowongan yang dikirim otomatis dari n8n (Telegram, Gmail, LinkedIn) akan masuk ke sini untuk Anda pilih sebelum dilamar.'
+          }
         />
       ) : (
-        <div className="space-y-3">
+        <div className={`space-y-3 transition-opacity ${isFetching ? 'opacity-70' : 'opacity-100'}`}>
           {items.map((item) => {
             const badge = STATUS_BADGE[item.status] ?? STATUS_BADGE.new;
             const department = extractDepartment(item.notes);
@@ -349,7 +367,7 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E9E9E7] dark:border-[#2F2F2F]">
                   <div className="flex flex-wrap gap-2">
-                    {item.status !== 'applied' && (
+                    {item.status !== 'applied' ? (
                       <button
                         type="button"
                         disabled={moveToTracker.isPending}
@@ -358,6 +376,15 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                       >
                         <ArrowRightCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         Pindahkan ke Tracker Lamaran
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onMovedToTracker?.()}
+                        className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                      >
+                        <ArrowRightCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        Lihat di Career Tracker
                       </button>
                     )}
                     {item.status !== 'saved' && item.status !== 'applied' && (
@@ -370,9 +397,21 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
                         Simpan
                       </button>
                     )}
+                    {item.status === 'dismissed' && (
+                      <button
+                        type="button"
+                        disabled={updateStatus.isPending}
+                        onClick={() => void updateStatus.mutateAsync({ id: item.id, status: 'new' })}
+                        className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Pulihkan
+                      </button>
+                    )}
                     {item.status !== 'dismissed' && item.status !== 'applied' && (
                       <button
                         type="button"
+                        disabled={updateStatus.isPending}
                         onClick={() => void updateStatus.mutateAsync({ id: item.id, status: 'dismissed' })}
                         className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]"
                       >
@@ -384,12 +423,14 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
 
                   <button
                     type="button"
-                    onClick={() => void deleteListing.mutateAsync(item.id)}
+                    disabled={deleteListing.isPending}
+                    onClick={() => setDeleteTarget(item)}
                     aria-label={`Hapus loker ${item.role_title}`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/5"
-                    title="Hapus"
+                    className="min-h-[40px] md:min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-rose-600/30 dark:border-rose-400/30 px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 disabled:opacity-50 transition-colors"
+                    title="Hapus langsung"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Hapus
                   </button>
                 </div>
               </div>
@@ -397,6 +438,23 @@ export function JobListingsTab({ onMovedToTracker }: { onMovedToTracker?: () => 
           })}
         </div>
       )}
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Hapus Loker"
+        message={
+          deleteTarget
+            ? `Hapus loker "${deleteTarget.role_title}" di ${deleteTarget.company_name} secara permanen?`
+            : ''
+        }
+        loading={deleteListing.isPending}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteListing.mutateAsync(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

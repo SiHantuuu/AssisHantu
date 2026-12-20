@@ -322,6 +322,88 @@ def touch_application(
     return _to_response(app)
 
 
+def _ensure_tracker_for_listing(db: Session, listing: JobListing) -> JobApplication:
+    """Create or reuse the linked JobApplication when a JobListing is marked as applied."""
+    if listing.application_id is not None:
+        existing = db.scalar(
+            select(JobApplication).where(
+                JobApplication.id == listing.application_id,
+                JobApplication.user_id == listing.user_id,
+            )
+        )
+        if existing is not None:
+            return existing
+
+    # Deduplicate by (user_id, company_name, role_title)
+    same_job = db.scalar(
+        select(JobApplication).where(
+            JobApplication.user_id == listing.user_id,
+            JobApplication.company_name.ilike(listing.company_name.strip()),
+            JobApplication.role_title.ilike(listing.role_title.strip()),
+        )
+    )
+    if same_job is not None:
+        listing.application_id = same_job.id
+        listing.status = "applied"
+        return same_job
+
+    now_utc = datetime.now(UTC)
+    today_jkt = datetime.now(JAKARTA_TZ).date()
+    app = JobApplication(
+        user_id=listing.user_id,
+        company_name=listing.company_name,
+        role_title=listing.role_title,
+        application_stage="applied",
+        work_mode=listing.work_mode,
+        location=listing.location,
+        salary_min=listing.salary_min,
+        salary_max=listing.salary_max,
+        source=listing.source,
+        job_url=listing.job_url,
+        applied_date=today_jkt,
+        deadline_date=listing.deadline_date,
+        notes=listing.notes,
+        last_activity_at=now_utc,
+        last_followup_milestone=0,
+    )
+    db.add(app)
+    db.flush()
+    listing.status = "applied"
+    listing.application_id = app.id
+    return app
+
+
+def _sync_listing_fields_to_tracker(db: Session, listing: JobListing, updates: dict[str, object]) -> None:
+    if listing.application_id is None:
+        return
+    sync_fields = (
+        "company_name",
+        "role_title",
+        "work_mode",
+        "location",
+        "salary_min",
+        "salary_max",
+        "source",
+        "job_url",
+        "deadline_date",
+        "notes",
+    )
+    changed_fields = [f for f in sync_fields if f in updates]
+    if not changed_fields:
+        return
+    app = db.scalar(
+        select(JobApplication).where(
+            JobApplication.id == listing.application_id,
+            JobApplication.user_id == listing.user_id,
+        )
+    )
+    if app is None:
+        return
+    for f in changed_fields:
+        setattr(app, f, updates[f])
+    app.last_activity_at = datetime.now(UTC)
+
+
 @router.delete("/applications/{app_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_application(
     app_id: int,
@@ -335,6 +417,16 @@ def delete_application(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Data lamaran tidak ditemukan"
         )
+    linked_listings = db.scalars(
+        select(JobListing).where(
+            JobListing.user_id == current_user.id,
+            JobListing.application_id == app.id,
+        )
+    ).all()
+    for l in linked_listings:
+        l.application_id = None
+        if l.status == "applied":
+            l.status = "saved"
     db.delete(app)
     db.commit()
 
@@ -422,6 +514,9 @@ def create_job_listing(
 ) -> JobListing:
     listing = JobListing(user_id=current_user.id, **payload.model_dump())
     db.add(listing)
+    db.flush()
+    if listing.status == "applied":
+        _ensure_tracker_for_listing(db, listing)
     db.commit()
     db.refresh(listing)
 
@@ -473,8 +568,12 @@ def update_job_listing(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Lowongan tidak ditemukan"
         )
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    for k, v in updates.items():
         setattr(listing, k, v)
+    if listing.status == "applied":
+        _ensure_tracker_for_listing(db, listing)
+    _sync_listing_fields_to_tracker(db, listing, updates)
     db.commit()
     db.refresh(listing)
     return listing
@@ -494,30 +593,7 @@ def move_listing_to_tracker(
             status_code=status.HTTP_404_NOT_FOUND, detail="Lowongan tidak ditemukan"
         )
 
-    now_utc = datetime.now(UTC)
-    today_jkt = datetime.now(JAKARTA_TZ).date()
-    app = JobApplication(
-        user_id=current_user.id,
-        company_name=listing.company_name,
-        role_title=listing.role_title,
-        application_stage="applied",
-        work_mode=listing.work_mode,
-        location=listing.location,
-        salary_min=listing.salary_min,
-        salary_max=listing.salary_max,
-        source=listing.source,
-        job_url=listing.job_url,
-        applied_date=today_jkt,
-        deadline_date=listing.deadline_date,
-        notes=listing.notes,
-        last_activity_at=now_utc,
-        last_followup_milestone=0,
-    )
-    db.add(app)
-    db.flush()
-
-    listing.status = "applied"
-    listing.application_id = app.id
+    app = _ensure_tracker_for_listing(db, listing)
     db.commit()
     db.refresh(app)
     return _to_response(app)

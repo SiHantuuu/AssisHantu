@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calculator,
@@ -273,6 +273,7 @@ function NotesTab() {
   const { data: notes, isLoading, isError, refetch } = useQuery({
     queryKey: ['notes', search],
     queryFn: () => apiFetch<NoteItem[]>(`/notes?q=${encodeURIComponent(search)}`),
+    placeholderData: keepPreviousData,
   });
 
   const createNote = useMutation({
@@ -533,10 +534,8 @@ function NotesTab() {
     }
   };
 
-  if (isLoading) return <CardSkeleton />;
-  if (isError || !notes) return <ErrorState onRetry={() => void refetch()} />;
-
-  const selectedNote = notes.find((n) => n.id === selectedId) ?? null;
+  const noteList = notes ?? [];
+  const selectedNote = noteList.find((n) => n.id === selectedId) ?? null;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -564,17 +563,29 @@ function NotesTab() {
           </button>
         </div>
 
-        {notes.length === 0 ? (
+        {isLoading && !notes ? (
+          <CardSkeleton />
+        ) : isError && !notes ? (
+          <ErrorState onRetry={() => void refetch()} />
+        ) : noteList.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
-            title="Belum ada catatan"
-            description="Buat catatan bebas dengan list, checklist, tabel interaktif, dan hitung otomatis."
-            actionLabel="+ Catatan Baru"
-            onAction={() => void createNote.mutateAsync({ title: 'Catatan Baru', content: '' })}
+            title={search.trim() ? 'Catatan tidak ditemukan' : 'Belum ada catatan'}
+            description={
+              search.trim()
+                ? 'Coba kata kunci lain untuk menemukan catatan Anda.'
+                : 'Buat catatan bebas dengan list, checklist, tabel interaktif, dan hitung otomatis.'
+            }
+            actionLabel={search.trim() ? undefined : '+ Catatan Baru'}
+            onAction={
+              search.trim()
+                ? undefined
+                : () => void createNote.mutateAsync({ title: 'Catatan Baru', content: '' })
+            }
           />
         ) : (
           <div className="space-y-2">
-            {notes.map((n) => (
+            {noteList.map((n) => (
               <div
                 key={n.id}
                 className={`group relative flex items-start justify-between gap-2 rounded-xl border p-3.5 transition-colors ${

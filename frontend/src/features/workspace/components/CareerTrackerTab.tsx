@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Briefcase,
   Camera,
@@ -123,6 +123,7 @@ export function CareerTrackerTab() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['career-apps', search, quickFilter, stageFilter],
     queryFn: () => apiFetch<CareerListResponse>(`/career/applications?${qs.toString()}`),
+    placeholderData: keepPreviousData,
   });
 
   const createApp = useMutation({
@@ -315,10 +316,14 @@ export function CareerTrackerTab() {
     resetForm();
   };
 
-  if (isLoading) return <CardSkeleton />;
-  if (isError || !data) return <ErrorState onRetry={() => void refetch()} />;
-
-  const { items, summary } = data;
+  const items = data?.items ?? [];
+  const summary = data?.summary ?? {
+    total: 0,
+    reached_out: 0,
+    not_reached_out: 0,
+    needs_followup_7d: 0,
+    interview: 0,
+  };
 
   return (
     <div className="space-y-5">
@@ -439,13 +444,21 @@ export function CareerTrackerTab() {
         </select>
       </div>
 
-      {items.length === 0 ? (
+      {isLoading && !data ? (
+        <CardSkeleton />
+      ) : isError && !data ? (
+        <ErrorState onRetry={() => void refetch()} />
+      ) : items.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-6 w-6" />}
-          title="Belum ada data lowongan"
-          description="Catat perusahaan target, pantau status Reach Out (RO), atau scan screenshot loker."
-          actionLabel="+ Tambah Perusahaan"
-          onAction={openCreateModal}
+          title={search.trim() ? 'Lowongan tidak ditemukan' : 'Belum ada data lowongan'}
+          description={
+            search.trim()
+              ? 'Coba kata kunci lain untuk menemukan perusahaan atau posisi yang Anda cari.'
+              : 'Catat perusahaan target, pantau status Reach Out (RO), atau scan screenshot loker.'
+          }
+          actionLabel={search.trim() ? undefined : '+ Tambah Perusahaan'}
+          onAction={search.trim() ? undefined : openCreateModal}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
