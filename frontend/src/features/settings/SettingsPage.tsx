@@ -529,6 +529,34 @@ export function SettingsPage() {
     }
   };
 
+  const handleLocalSoundTest = async () => {
+    setPushStatus('');
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+      setPushStatus('Browser ini tidak mendukung notifikasi Service Worker.');
+      return;
+    }
+    try {
+      const perm = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      if (perm !== 'granted') {
+        setPushStatus('Izin notifikasi belum diberikan.');
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification('Tes Suara PWA', {
+        body: 'Kalau berhasil, notifikasi ini seharusnya berbunyi.',
+        silent: false,
+        tag: `sound-test-${Date.now()}`,
+      });
+      setPushStatus(
+        'Notifikasi lokal SW sudah dipicu (tag unik, silent: false). Cek apakah muncul banner & berbunyi.',
+      );
+    } catch (err) {
+      setPushStatus(err instanceof Error ? err.message : 'Gagal memicu notifikasi lokal SW.');
+    }
+  };
+
   const handleSaveNotifPrefs = (e: FormEvent) => {
     e.preventDefault();
     setNotifSavedMsg('');
@@ -1170,6 +1198,13 @@ export function SettingsPage() {
                   {testingScenario === 'career' ? 'Mengirim...' : 'Tes Notif Loker'}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => void handleLocalSoundTest()}
+                className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/5 px-3 py-2 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 transition-colors"
+              >
+                Tes Suara Lokal (SW langsung, bandingkan A/B/C)
+              </button>
             </div>
           )}
 

@@ -33,12 +33,15 @@ self.addEventListener('push', (event) => {
   const options: NotificationOptions & {
     actions?: NotificationActionItem[];
     renotify?: boolean;
+    vibrate?: number[];
   } = {
     body: payload.body ?? '',
     icon: '/pwa-192x192.png?v=3',
     badge: '/pwa-192x192.png?v=3',
-    tag: payload.tag ?? 'assisthantu-notif',
+    tag: payload.tag ?? `assisthantu-${Date.now()}`,
     renotify: true,
+    silent: false,
+    vibrate: [200, 100, 200],
     data: {
       url: payload.url ?? '/',
       action_urls: payload.action_urls ?? {},

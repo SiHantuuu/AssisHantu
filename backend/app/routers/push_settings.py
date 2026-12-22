@@ -149,6 +149,7 @@ def test_push(
     payload: PushTestScenarioRequest | None = None,
 ) -> dict[str, int]:
     scenario = payload.scenario if payload else "general"
+    ts = int(datetime.now(UTC).timestamp() * 1000)
 
     if scenario == "daily_finance":
         sent = send_push_to_user(
@@ -157,7 +158,7 @@ def test_push(
             title="Waktunya Catat Keuangan Hari Ini",
             body="Sudah catat pengeluaran & pemasukan hari ini? Ketuk tombol di bawah untuk langsung isi.",
             url="/money?action=transaction",
-            tag="test-daily-finance",
+            tag=f"test-daily-finance-{ts}",
             actions=[
                 {"action": "record_tx", "title": "Catat Transaksi"},
                 {"action": "scan_receipt", "title": "Scan Struk"},
@@ -192,7 +193,7 @@ def test_push(
             title=title,
             body=body,
             url="/money?tab=subscriptions",
-            tag="test-subscription",
+            tag=f"test-subscription-{ts}",
             actions=[
                 {"action": "open_subs", "title": "Cek Langganan"},
                 {"action": "topup_tx", "title": "Catat / Transfer Saldo"},
@@ -228,7 +229,7 @@ def test_push(
             title=title,
             body=body,
             url=target_url,
-            tag="test-stock",
+            tag=f"test-stock-{ts}",
             actions=[
                 {"action": "open_chart", "title": "Lihat Grafik"},
                 {"action": "open_stocks", "title": "Buka Watchlist"},
@@ -247,7 +248,7 @@ def test_push(
             title="Loker Baru: Backend Engineer",
             body="PT Contoh Teknologi (Hybrid, Jakarta) dari Gmail. Ketuk untuk cek detail atau pindahkan ke Tracker.",
             url="/workspace?tab=listings",
-            tag="test-career",
+            tag=f"test-career-{ts}",
             actions=[
                 {"action": "open_listings", "title": "Lihat Loker"},
                 {"action": "open_tracker", "title": "Buka Tracker"},
@@ -265,7 +266,7 @@ def test_push(
         title="AssistHantu",
         body="Notifikasi Web Push interaktif aktif dan terhubung di perangkat ini!",
         url="/settings",
-        tag="test-push",
+        tag=f"test-push-{ts}",
         actions=[
             {"action": "open_money", "title": "Catat Transaksi"},
             {"action": "open_settings", "title": "Buka Settings"},

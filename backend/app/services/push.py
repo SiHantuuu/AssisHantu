@@ -60,6 +60,7 @@ def send_push_to_user(
                 data=payload,
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
                 vapid_claims={"sub": claim_email},
+                headers={"Urgency": "high"},
                 ttl=3600,
             )
             sent += 1
@@ -105,6 +106,7 @@ def send_push_to_all(
                 data=payload,
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
                 vapid_claims={"sub": settings.VAPID_CLAIM_EMAIL},
+                headers={"Urgency": "high"},
                 ttl=3600,
             )
             sent += 1
