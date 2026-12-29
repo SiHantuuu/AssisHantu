@@ -1,7 +1,15 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Download, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, Download, Heart, ShieldCheck, Wrench } from 'lucide-react';
 
 const TOOLS = [
+  {
+    to: '/relationship',
+    title: 'For Relationship (Love)',
+    description:
+      'Catatan Do & Don\'t, hal penting tentang dia, tanggal spesial, ide kencan, budget nikah, dan kalkulator kehamilan.',
+    icon: Heart,
+    badge: 'Pribadi',
+  },
   {
     to: '/watermark-ktp',
     title: 'Watermark KTP (Lokal)',

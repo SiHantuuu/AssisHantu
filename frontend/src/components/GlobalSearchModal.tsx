@@ -46,6 +46,7 @@ const QUICK_COMMANDS = [
   { label: 'Buka Budget Bulanan', url: '/money?tab=budgets' },
   { label: 'Buka Obligasi & Aset Tetap', url: '/money?tab=investments' },
   { label: 'Buka Notes Pintar', url: '/workspace?tab=notes' },
+  { label: 'For Relationship (Love)', url: '/relationship' },
   { label: 'Tools (Alat Lokal)', url: '/tools' },
   { label: 'Watermark KTP (Lokal)', url: '/watermark-ktp' },
   { label: 'Buka Pengaturan & Template', url: '/settings' },

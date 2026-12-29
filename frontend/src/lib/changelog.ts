@@ -5,10 +5,22 @@ export interface ChangelogEntry {
   highlights: string[];
 }
 
-export const APP_VERSION = '2026.12.29';
+export const APP_VERSION = '2026.12.29.2';
 export const SEEN_VERSION_KEY = 'assisthantu_seen_version';
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    version: '2026.12.29.2',
+    date: '29 Des 2026',
+    title: 'Fitur Baru: For Relationship (Love)',
+    highlights: [
+      'Tab Pacaran: catatan Do & Don\'t dua kolom dengan bintang, Hal Penting tentang Dia (Love Map), dan Tanggal Spesial.',
+      'Tab Ide Kencan: daftar rencana kencan dengan estimasi biaya dan tombol Acak Ide Kencan.',
+      'Tab Menikah: Budget Nikah dengan total otomatis, kolom penanggung, pos bawaan, dan Checklist linimasa.',
+      'Tab Hamil: kalkulator usia kehamilan & HPL dari HPHT dengan tautan ke Kalender & Log Siklus.',
+      'Bisa dibuka lewat sidebar Tools & Alat Lokal, ikon Tools di HP/PWA, atau Pencarian Global (Ctrl+K).',
+    ],
+  },
   {
     version: '2026.12.29',
     date: '29 Des 2026',

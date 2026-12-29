@@ -22,6 +22,7 @@ from app.routers import (
     money_core,
     productivity_pro,
     push_settings,
+    relationship,
     search,
     shared_spaces,
     stocks,
@@ -96,6 +97,7 @@ app.include_router(productivity_pro.router, prefix="/api/v1")
 app.include_router(workspace.router, prefix="/api/v1")
 app.include_router(career.router, prefix="/api/v1")
 app.include_router(push_settings.router, prefix="/api/v1")
+app.include_router(relationship.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(shared_spaces.router, prefix="/api/v1")
 app.include_router(uploads.router, prefix="/api/v1")

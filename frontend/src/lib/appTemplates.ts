@@ -4,6 +4,7 @@ import {
   CalendarDays,
   FileText,
   FolderKanban,
+  Heart,
   Home,
   Landmark,
   Layers,
@@ -615,6 +616,12 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
 const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
   label: 'Tools & Alat Lokal',
   items: [
+    {
+      to: '/relationship',
+      label: 'For Relationship',
+      icon: Heart,
+      matchPath: '/relationship',
+    },
     {
       to: '/tools',
       label: 'Semua Tools',
