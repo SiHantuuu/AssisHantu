@@ -2,13 +2,23 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import {
   Camera,
   ChevronDown,
+  Crop,
   Download,
   ImagePlus,
   RotateCcw,
+  RotateCw,
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/FormControls';
+import { PerspectiveCropper } from '@/features/watermark/PerspectiveCropper';
+import {
+  DEFAULT_CORNERS,
+  rotateDecodedImage90,
+  warpPerspectiveFromImage,
+  type CropAspectPreset,
+  type QuadCorners,
+} from '@/features/watermark/perspectiveCrop';
 import {
   buildOutputFilename,
   buildWatermarkText,
@@ -41,13 +51,20 @@ export function WatermarkKtpPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
-  const decodedRef = useRef<DecodedImage | null>(null);
+  const originalRef = useRef<DecodedImage | null>(null);
+  const croppedRef = useRef<DecodedImage | null>(null);
 
   const [imageMeta, setImageMeta] = useState<{
     name: string;
     width: number;
     height: number;
   } | null>(null);
+  const [renderVersion, setRenderVersion] = useState(0);
+  const [isCropping, setIsCropping] = useState(false);
+  const [isCropped, setIsCropped] = useState(false);
+  const [isApplyingCrop, setIsApplyingCrop] = useState(false);
+  const [cropCorners, setCropCorners] = useState<QuadCorners>(DEFAULT_CORNERS);
+  const [cropAspectPreset, setCropAspectPreset] = useState<CropAspectPreset>('ktp');
   const [text, setText] = useState('');
   const [includeDate, setIncludeDate] = useState(true);
   const [mode, setMode] = useState<WatermarkMode>('tiled');
@@ -76,9 +93,13 @@ export function WatermarkKtpPage() {
   useEffect(() => {
     const canvas = canvasRef.current;
     return () => {
-      if (decodedRef.current) {
-        decodedRef.current.dispose();
-        decodedRef.current = null;
+      if (croppedRef.current) {
+        croppedRef.current.dispose();
+        croppedRef.current = null;
+      }
+      if (originalRef.current) {
+        originalRef.current.dispose();
+        originalRef.current = null;
       }
       clearCanvasMemory(canvas);
     };
@@ -86,15 +107,16 @@ export function WatermarkKtpPage() {
 
   // Live preview setiap kali gambar atau opsi berubah
   useEffect(() => {
-    const decoded = decodedRef.current;
+    if (isCropping) return;
+    const activeImage = croppedRef.current ?? originalRef.current;
     const canvas = canvasRef.current;
-    if (!decoded || !canvas || !imageMeta) return;
+    if (!activeImage || !canvas || !imageMeta) return;
 
     const frameId = window.requestAnimationFrame(() => {
       try {
         renderWatermarkToCanvas(
           canvas,
-          decoded,
+          activeImage,
           { text, includeDate, mode, color, opacity, fontScale },
           todayStr,
         );
@@ -111,7 +133,7 @@ export function WatermarkKtpPage() {
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [imageMeta, text, includeDate, mode, color, opacity, fontScale, todayStr]);
+  }, [imageMeta, renderVersion, isCropping, text, includeDate, mode, color, opacity, fontScale, todayStr]);
 
   const handleFileSelected = async (file: File | null | undefined) => {
     if (!file) return;
@@ -126,15 +148,23 @@ export function WatermarkKtpPage() {
 
     try {
       const nextDecoded = await decodeImageFile(file);
-      if (decodedRef.current) {
-        decodedRef.current.dispose();
+      if (croppedRef.current) {
+        croppedRef.current.dispose();
+        croppedRef.current = null;
       }
-      decodedRef.current = nextDecoded;
+      if (originalRef.current) {
+        originalRef.current.dispose();
+      }
+      originalRef.current = nextDecoded;
+      setIsCropped(false);
+      setIsCropping(false);
+      setCropCorners(DEFAULT_CORNERS);
       setImageMeta({
         name: file.name,
         width: nextDecoded.width,
         height: nextDecoded.height,
       });
+      setRenderVersion((v) => v + 1);
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -175,17 +205,104 @@ export function WatermarkKtpPage() {
   };
 
   const handleReset = () => {
-    if (decodedRef.current) {
-      decodedRef.current.dispose();
-      decodedRef.current = null;
+    if (croppedRef.current) {
+      croppedRef.current.dispose();
+      croppedRef.current = null;
+    }
+    if (originalRef.current) {
+      originalRef.current.dispose();
+      originalRef.current = null;
     }
     clearCanvasMemory(canvasRef.current);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (cameraInputRef.current) cameraInputRef.current.value = '';
     setImageMeta(null);
+    setIsCropping(false);
+    setIsCropped(false);
+    setCropCorners(DEFAULT_CORNERS);
     setText('');
     setErrorMessage(null);
     setStatusMessage('Foto dan preview telah dihapus dari memori.');
+  };
+
+  const handleRotateOriginal = () => {
+    const orig = originalRef.current;
+    if (!orig || !imageMeta) return;
+    try {
+      const rotated = rotateDecodedImage90(orig);
+      orig.dispose();
+      originalRef.current = rotated;
+      if (croppedRef.current) {
+        croppedRef.current.dispose();
+        croppedRef.current = null;
+      }
+      setIsCropped(false);
+      setCropCorners(DEFAULT_CORNERS);
+      setImageMeta({
+        name: imageMeta.name,
+        width: rotated.width,
+        height: rotated.height,
+      });
+      setRenderVersion((v) => v + 1);
+      setErrorMessage(null);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Gagal memutar foto.',
+      );
+    }
+  };
+
+  const handleApplyCrop = (corners: QuadCorners) => {
+    const orig = originalRef.current;
+    if (!orig || !imageMeta) return;
+    setIsApplyingCrop(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    window.setTimeout(() => {
+      try {
+        const warped = warpPerspectiveFromImage(orig, corners, cropAspectPreset);
+        if (croppedRef.current) {
+          croppedRef.current.dispose();
+        }
+        croppedRef.current = warped;
+        setCropCorners(corners);
+        setIsCropped(true);
+        setIsCropping(false);
+        setImageMeta({
+          name: imageMeta.name,
+          width: warped.width,
+          height: warped.height,
+        });
+        setRenderVersion((v) => v + 1);
+        setStatusMessage('Foto berhasil dirapikan ke fokus KTP.');
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memotong foto. Pastikan keempat sudut tidak saling menyilang.',
+        );
+      } finally {
+        setIsApplyingCrop(false);
+      }
+    }, 16);
+  };
+
+  const handleRestoreOriginal = () => {
+    const orig = originalRef.current;
+    if (!orig || !imageMeta) return;
+    if (croppedRef.current) {
+      croppedRef.current.dispose();
+      croppedRef.current = null;
+    }
+    setIsCropped(false);
+    setImageMeta({
+      name: imageMeta.name,
+      width: orig.width,
+      height: orig.height,
+    });
+    setRenderVersion((v) => v + 1);
+    setStatusMessage('Foto dikembalikan ke ukuran asli.');
   };
 
   const handleDownload = async () => {
@@ -349,7 +466,20 @@ export function WatermarkKtpPage() {
               </div>
             )}
 
-            <div className={imageMeta && !isDecoding ? 'p-3 sm:p-4 space-y-3' : 'hidden'}>
+            {imageMeta && !isDecoding && isCropping && originalRef.current && (
+              <PerspectiveCropper
+                image={originalRef.current}
+                initialCorners={cropCorners}
+                aspectPreset={cropAspectPreset}
+                onAspectPresetChange={setCropAspectPreset}
+                onRotate90={handleRotateOriginal}
+                onApply={handleApplyCrop}
+                onCancel={() => setIsCropping(false)}
+                isApplying={isApplyingCrop}
+              />
+            )}
+
+            <div className={imageMeta && !isDecoding && !isCropping ? 'p-3 sm:p-4 space-y-3' : 'hidden'}>
               <div className="flex items-center justify-center rounded-lg bg-[#FFFFFF] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] overflow-hidden">
                 <canvas
                   ref={canvasRef}
@@ -361,20 +491,49 @@ export function WatermarkKtpPage() {
               {imageMeta && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C5C57] dark:text-[#9B9B97]">
                   <p className="truncate max-w-full tabular-nums">
-                    Resolusi asli: <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">{imageMeta.width} x {imageMeta.height} px</span>
+                    {isCropped ? 'Hasil crop' : 'Resolusi asli'}:{' '}
+                    <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">
+                      {imageMeta.width} x {imageMeta.height} px
+                    </span>
                   </p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsCropping(true)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/5 dark:bg-[#60A5FA]/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 transition-colors"
+                    >
+                      <Crop className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isCropped ? 'Edit Crop KTP' : 'Potong / Scan KTP'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRotateOriginal}
+                      aria-label="Putar foto 90 derajat"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Putar
+                    </button>
+                    {isCropped && (
+                      <button
+                        type="button"
+                        onClick={handleRestoreOriginal}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
+                      >
+                        Asli
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
                     >
                       Ganti Foto
                     </button>
                     <button
                       type="button"
                       onClick={() => cameraInputRef.current?.click()}
-                      className="min-h-[36px] sm:hidden inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] transition-colors"
+                      className="min-h-[38px] sm:hidden inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#252525] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] transition-colors"
                     >
                       <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                       Kamera
@@ -549,7 +708,7 @@ export function WatermarkKtpPage() {
           <div className="border-t border-[#E9E9E7] dark:border-[#2F2F2F] pt-4 space-y-2.5">
             <button
               type="button"
-              disabled={!imageMeta || isDecoding || isExporting}
+              disabled={!imageMeta || isDecoding || isExporting || isCropping}
               onClick={() => void handleDownload()}
               className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
             >
