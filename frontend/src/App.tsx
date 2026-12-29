@@ -21,6 +21,9 @@ const SettingsPage = lazy(() =>
 const StocksPage = lazy(() =>
   import('@/features/stocks/StocksPage').then((m) => ({ default: m.StocksPage })),
 );
+const ToolsPage = lazy(() =>
+  import('@/features/tools/ToolsPage').then((m) => ({ default: m.ToolsPage })),
+);
 const WatermarkKtpPage = lazy(() =>
   import('@/features/watermark/WatermarkKtpPage').then((m) => ({ default: m.WatermarkKtpPage })),
 );
@@ -99,6 +102,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <WorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tools"
+        element={
+          <ProtectedRoute>
+            <ToolsPage />
           </ProtectedRoute>
         }
       />

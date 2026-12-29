@@ -29,6 +29,7 @@ import { PwaTutorialContent } from '@/components/PwaInstallGuide';
 import { CsvImportPanel } from '@/features/settings/CsvImportPanel';
 import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
+import { APP_VERSION } from '@/lib/changelog';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -1607,7 +1608,15 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <div className="pt-2">
+      <div className="pt-2 flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('assisthantu:open-whats-new'))}
+          className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-4 py-2 text-sm font-medium hover:border-[#2563EB] transition-colors"
+        >
+          <Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+          Lihat Update Baru (v{APP_VERSION})
+        </button>
         <button
           type="button"
           onClick={() => {

@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -612,8 +613,14 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
 ];
 
 const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
-  label: 'Alat Lokal',
+  label: 'Tools & Alat Lokal',
   items: [
+    {
+      to: '/tools',
+      label: 'Semua Tools',
+      icon: Wrench,
+      matchPath: '/tools',
+    },
     {
       to: '/watermark-ktp',
       label: 'Watermark KTP',

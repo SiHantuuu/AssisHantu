@@ -11,6 +11,7 @@ import {
   Search,
   Settings,
   Sun,
+  Wrench,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { GlobalSearchModal } from '@/components/GlobalSearchModal';
@@ -18,6 +19,8 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { PinLockModal } from '@/components/PinLockModal';
 import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
 import { TemplateOnboardingModal } from '@/components/TemplateOnboardingModal';
+import { WhatsNewModal } from '@/components/WhatsNewModal';
+import { hasUnseenUpdate } from '@/lib/changelog';
 import {
   getAppTemplateConfig,
   isTemplateNavItemActive,
@@ -63,6 +66,13 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const [autoPromptedThisSession, setAutoPromptedThisSession] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(() => hasUnseenUpdate());
+
+  useEffect(() => {
+    const onOpenWhatsNew = () => setWhatsNewOpen(true);
+    window.addEventListener('assisthantu:open-whats-new', onOpenWhatsNew);
+    return () => window.removeEventListener('assisthantu:open-whats-new', onOpenWhatsNew);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -380,6 +390,19 @@ export function Layout({ children }: { children: ReactNode }) {
             >
               <Search className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
+            <NavLink
+              to="/tools"
+              aria-label="Tools"
+              className={({ isActive }) =>
+                `inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
+                  isActive
+                    ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#2563EB] dark:text-[#60A5FA]'
+                    : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10'
+                }`
+              }
+            >
+              <Wrench className="h-[18px] w-[18px]" aria-hidden="true" />
+            </NavLink>
             <button
               type="button"
               onClick={togglePrivacyBlur}
@@ -525,6 +548,7 @@ export function Layout({ children }: { children: ReactNode }) {
         onClose={() => setTemplateModalOpen(false)}
       />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <WhatsNewModal open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
     </div>
   );
 }
