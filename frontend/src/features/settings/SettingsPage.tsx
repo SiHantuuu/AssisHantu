@@ -27,7 +27,6 @@ import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { PwaTutorialContent } from '@/components/PwaInstallGuide';
 import { CsvImportPanel } from '@/features/settings/CsvImportPanel';
-import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
 import { APP_VERSION } from '@/lib/changelog';
 import { signOutFirebase } from '@/lib/firebase';
@@ -1602,9 +1601,14 @@ export function SettingsPage() {
             <h3 className="text-sm font-semibold">Ruang Bersama (Shared Space)</h3>
           </div>
           <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-            Buat ruang bersama untuk berbagi catatan atau anggaran dengan pasangan, keluarga, atau tim.
+            Pengaturan berbagi &amp; hapus ruang bersama sekarang dipindahkan ke menu <strong>For Relationship</strong> agar kamu bisa mencentang bagian mana saja yang ingin dibagikan.
           </p>
-          <SharedSpacesPanel />
+          <Link
+            to="/relationship?tab=berbagi"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+          >
+            Kelola Ruang Bersama di Love
+          </Link>
         </div>
       </div>
 

@@ -5,10 +5,20 @@ export interface ChangelogEntry {
   highlights: string[];
 }
 
-export const APP_VERSION = '2026.12.29.2';
+export const APP_VERSION = '2026.12.29.3';
 export const SEEN_VERSION_KEY = 'assisthantu_seen_version';
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    version: '2026.12.29.3',
+    date: '29 Des 2026',
+    title: 'Ruang Bersama Dipindahkan ke Love + Hapus Massal',
+    highlights: [
+      'Tab Berbagi baru di For Relationship: buat ruang bersama, undang email, lalu centang bagian mana saja yang ingin di-share (Lihat atau Edit).',
+      'Ruang bersama kini bisa dihapus satuan maupun hapus massal (bulk delete) dengan satu konfirmasi.',
+      'Data Kalkulator & Info Hamil tetap dibatasi hanya izin Lihat saat dibagikan.',
+    ],
+  },
   {
     version: '2026.12.29.2',
     date: '29 Des 2026',

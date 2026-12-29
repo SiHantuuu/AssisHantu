@@ -23,6 +23,30 @@ def _ser(val: Any) -> Any:
     return val
 
 
+ShareSection = Literal[
+    "do_dont",
+    "love_map",
+    "dates",
+    "date_ideas",
+    "wedding_budget",
+    "wedding_tasks",
+    "pregnancy",
+]
+
+
+class SharedSpaceSectionItem(BaseModel):
+    section: ShareSection
+    permission: Literal["view", "edit"] = "view"
+
+
+class SharedSpaceSectionsUpdate(BaseModel):
+    sections: list[SharedSpaceSectionItem]
+
+
+class BulkDeleteSpacesRequest(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+
 class SharedSpaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     description: str = ""
@@ -64,8 +88,20 @@ def list_shared_spaces(
             ),
             {"sid": r["id"]},
         ).mappings().all()
+        sections = db.execute(
+            text(
+                """
+                SELECT section, permission
+                FROM shared_space_sections
+                WHERE space_id = :sid
+                ORDER BY section ASC
+                """
+            ),
+            {"sid": r["id"]},
+        ).mappings().all()
         item = {k: _ser(v) for k, v in dict(r).items()}
         item["members"] = [dict(mem) for mem in members]
+        item["shared_sections"] = [dict(sec) for sec in sections]
         out.append(item)
     return out
 
@@ -108,6 +144,7 @@ def create_shared_space(
             "role": "owner",
         }
     ]
+    item["shared_sections"] = []
     return item
 
 
@@ -151,6 +188,59 @@ def invite_member(
         "username": target_user.username,
         "role": payload.role,
     }
+
+
+@router.put("/{space_id}/sections")
+def update_shared_sections(
+    space_id: int,
+    payload: SharedSpaceSectionsUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict[str, Any]:
+    owner_check = db.execute(
+        text("SELECT id FROM shared_spaces WHERE id = :sid AND owner_id = :uid"),
+        {"sid": space_id, "uid": current_user.id},
+    ).first()
+    if owner_check is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya pemilik ruang bersama yang dapat mengubah pilihan berbagi",
+        )
+    db.execute(text("DELETE FROM shared_space_sections WHERE space_id = :sid"), {"sid": space_id})
+    saved: list[dict[str, str]] = []
+    for item in payload.sections:
+        # Force pregnancy health data to view-only
+        perm = "view" if item.section == "pregnancy" else item.permission
+        db.execute(
+            text(
+                """
+                INSERT INTO shared_space_sections (space_id, section, permission)
+                VALUES (:sid, :section, :perm)
+                ON CONFLICT (space_id, section) DO UPDATE SET permission = EXCLUDED.permission
+                """
+            ),
+            {"sid": space_id, "section": item.section, "perm": perm},
+        )
+        saved.append({"section": item.section, "permission": perm})
+    db.commit()
+    return {"space_id": space_id, "shared_sections": saved}
+
+
+@router.post("/bulk-delete")
+def bulk_delete_shared_spaces(
+    payload: BulkDeleteSpacesRequest,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict[str, int]:
+    deleted = 0
+    for sid in set(payload.ids):
+        res = db.execute(
+            text("DELETE FROM shared_spaces WHERE id = :sid AND owner_id = :uid"),
+            {"sid": sid, "uid": current_user.id},
+        )
+        deleted += res.rowcount or 0
+    db.commit()
+    return {"deleted_count": deleted}
 
 
 @router.delete("/{space_id}", status_code=status.HTTP_204_NO_CONTENT)

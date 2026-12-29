@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Baby,
@@ -17,8 +17,9 @@ import { CurrencyInput, SelectField } from '@/components/FormControls';
 import { ConfirmModal } from '@/components/Modal';
 import { EmptyState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
+import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 
-type RelationshipTab = 'pacaran' | 'kencan' | 'menikah' | 'hamil';
+type RelationshipTab = 'pacaran' | 'kencan' | 'menikah' | 'hamil' | 'berbagi';
 type NoteKind = 'do' | 'dont' | 'love_map' | 'agreement' | 'reflection' | 'wishlist';
 
 interface RelNote {
@@ -79,7 +80,21 @@ interface WeddingTask {
 
 export function RelationshipPage() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<RelationshipTab>('pacaran');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<RelationshipTab>(
+    initialTab === 'kencan' ||
+      initialTab === 'menikah' ||
+      initialTab === 'hamil' ||
+      initialTab === 'berbagi'
+      ? initialTab
+      : 'pacaran',
+  );
+
+  const changeTab = (next: RelationshipTab) => {
+    setTab(next);
+    setSearchParams({ tab: next }, { replace: true });
+  };
 
   // Pacaran form states
   const [noteKind, setNoteKind] = useState<'do' | 'dont'>('do');
@@ -310,6 +325,7 @@ export function RelationshipPage() {
     { id: 'kencan', label: 'Ide Kencan' },
     { id: 'menikah', label: 'Menikah' },
     { id: 'hamil', label: 'Hamil' },
+    { id: 'berbagi', label: 'Berbagi' },
   ];
 
   const budgetItems = weddingBudget?.items ?? [];
@@ -336,7 +352,7 @@ export function RelationshipPage() {
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => changeTab(t.id)}
             className={`min-h-[40px] flex-1 sm:flex-none rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-colors ${
               tab === t.id
                 ? 'bg-[#2563EB] text-white'
@@ -1137,6 +1153,19 @@ export function RelationshipPage() {
               Buka Kalender &amp; Log Harian Siklus
             </Link>
           </div>
+        </section>
+      )}
+
+      {/* TAB: BERBAGI (Shared Space Selective Sharing) */}
+      {tab === 'berbagi' && (
+        <section className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold">Ruang Bersama &amp; Pengaturan Berbagi</h2>
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+              Semua data awalnya pribadi. Buat ruang bersama, undang pasangan lewat email terdaftar, lalu centang bagian mana saja yang ingin dibagikan (dan hapus banyak sekaligus bila perlu).
+            </p>
+          </div>
+          <SharedSpacesPanel />
         </section>
       )}
 
