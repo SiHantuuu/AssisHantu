@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     FIREBASE_PROJECT_ID: str = ""
     ALLOWED_EMAILS: str = ""
     ALLOW_OPEN_REGISTRATION: bool = False
+    MAX_USERS: int = 0
 
     @property
     def is_production(self) -> bool:

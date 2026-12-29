@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -154,10 +154,17 @@ def login_with_firebase(
 
     user = db.scalar(select(User).where((User.firebase_uid == uid) | (User.email == email)))
     if user is None:
-        if not allowed and not settings.ALLOW_OPEN_REGISTRATION:
+        if settings.MAX_USERS > 0:
+            total_users = db.scalar(select(func.count()).select_from(User)) or 0
+            if total_users >= settings.MAX_USERS:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Kuota pengguna server sudah penuh. Hubungi pemilik server.",
+                )
+        elif not allowed and not settings.ALLOW_OPEN_REGISTRATION:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Pendaftaran akun baru ditutup. Tambahkan email ke ALLOWED_EMAILS di server.",
+                detail="Pendaftaran akun baru ditutup. Tambahkan email ke ALLOWED_EMAILS atau atur MAX_USERS di server.",
             )
         base_username = email.split("@")[0][:40]
         candidate = base_username
