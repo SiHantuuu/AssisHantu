@@ -279,6 +279,79 @@ def list_stock_dividends(
     }
 
 
+class CsvImportRow(BaseModel):
+    transaction_date: str | None = None
+    type: Literal["income", "expense"] = "expense"
+    amount: Decimal = Field(gt=0)
+    note: str | None = Field(default=None, max_length=500)
+    category_name: str | None = Field(default=None, max_length=100)
+
+
+class CsvImportRequest(BaseModel):
+    wallet_id: int
+    rows: list[CsvImportRow] = Field(min_length=1, max_length=500)
+
+
+def _parse_flexible_date(raw: str | None) -> datetime:
+    if not raw or not raw.strip():
+        return datetime.utcnow()
+    s = raw.strip()
+    for fmt in (
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+        "%d-%m-%Y",
+        "%Y/%m/%d",
+        "%Y-%m-%d %H:%M:%S",
+        "%d/%m/%Y %H:%M",
+    ):
+        try:
+            return datetime.strptime(s[:19], fmt)
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).replace(tzinfo=None)
+    except ValueError:
+        return datetime.utcnow()
+
+
+@router.post("/import/transactions", status_code=status.HTTP_201_CREATED)
+def import_transactions_csv(
+    payload: CsvImportRequest,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict[str, Any]:
+    wallet = db.scalar(
+        select(Wallet).where(Wallet.id == payload.wallet_id, Wallet.user_id == current_user.id)
+    )
+    if wallet is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dompet tidak ditemukan")
+
+    existing_cats = {
+        (c.type, c.name.strip().lower()): c.id
+        for c in db.scalars(select(MoneyCategory).where(MoneyCategory.user_id == current_user.id)).all()
+    }
+    imported = 0
+    for row in payload.rows:
+        cat_id: int | None = None
+        if row.category_name and row.category_name.strip():
+            cat_id = existing_cats.get((row.type, row.category_name.strip().lower()))
+        db.add(
+            Transaction(
+                user_id=current_user.id,
+                type=row.type,
+                amount=row.amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                wallet_id=wallet.id,
+                category_id=cat_id,
+                transaction_date=_parse_flexible_date(row.transaction_date),
+                note=(row.note or "").strip() or "Impor CSV",
+            )
+        )
+        imported += 1
+
+    db.commit()
+    return {"imported_count": imported}
+
+
 @router.post("/stocks/dividends", status_code=status.HTTP_201_CREATED)
 def create_stock_dividend(
     payload: StockDividendCreate,

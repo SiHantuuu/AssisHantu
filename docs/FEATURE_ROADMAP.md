@@ -3,7 +3,7 @@
 - **Tanggal:** 2026-12-20
 - **Dasar penyusunan:** fitur yang sudah ada saat ini (Money & Wealth, Stocks IDX, Calendar & Siklus, Workspace Notes/Ide/Karier, Template Fokus, Notifikasi Interaktif, PWA) serta celah yang terlihat saat pengembangan.
 - **Terakhir diperbarui:** 2026-12-29
-- **Status:** 13 dari 17 item utama sudah diimplementasikan (Fase A-E). Lihat kolom **Status** di bawah.
+- **Status:** 16 dari 17 item utama sudah diimplementasikan. #15 (keamanan akun 2FA/Passkey) dipending sementara karena lingkup masih kecil. Lihat kolom **Status** di bawah.
 
 Legenda:
 - **Dampak:** Tinggi / Sedang / Rendah (seberapa terasa manfaatnya untuk pengguna)
@@ -18,7 +18,7 @@ Legenda:
 | 1 | Transaksi berulang (recurring) otomatis | Money | Tinggi | M | [x] Selesai |
 | 2 | Input cepat bahasa alami ("kopi 25rb gopay") | Money | Tinggi | M | [x] Selesai |
 | 3 | Insight & ringkasan pengeluaran otomatis | Money | Tinggi | M | [x] Selesai |
-| 4 | Ekspor & impor data (CSV/Excel, backup) | Semua | Tinggi | M | [~] Ekspor CSV & backup JSON selesai (impor CSV bank menyusul) |
+| 4 | Ekspor & impor data (CSV/Excel, backup) | Semua | Tinggi | M | [x] Selesai (ekspor CSV, backup JSON & impor mutasi CSV) |
 | 5 | Mode offline + antrean sinkron | PWA | Tinggi | L | [x] Selesai |
 | 6 | Tren Net Worth historis | Money | Tinggi | S | [x] Selesai |
 | 7 | Amplop budget / rollover sisa budget | Money | Sedang | M | [x] Selesai |
@@ -27,11 +27,11 @@ Legenda:
 | 10 | Widget & shortcut PWA | PWA | Sedang | S | [x] Selesai |
 | 11 | Kalender: event berulang & tugas | Calendar | Sedang | M | [x] Tugas selesai (API + panel) |
 | 12 | Siklus: log gejala harian & tren | Calendar | Sedang | S | [x] Log harian selesai (API + panel) |
-| 13 | Notes: lampiran, tautan antar catatan, template | Workspace | Sedang | M | [ ] Belum dikerjakan |
+| 13 | Notes: lampiran, tautan antar catatan, template | Workspace | Sedang | M | [x] Template & wikilink backlinks selesai (lampiran file menyusul) |
 | 14 | Shared space (berbagi dompet/split dengan pasangan) | Money | Sedang | L | [x] Selesai (API + panel di Settings) |
-| 15 | Login 2FA / Passkey | Keamanan | Sedang | M | [ ] Belum dikerjakan |
-| 16 | Code splitting & performa | Teknis | Sedang | S | [ ] Belum dikerjakan |
-| 17 | Tes otomatis di CI (pytest + Postgres) | Teknis | Sedang | M | [ ] Belum dikerjakan |
+| 15 | Login 2FA / Passkey | Keamanan | Sedang | M | [~] Dipending (lingkup masih kecil) |
+| 16 | Code splitting & performa | Teknis | Sedang | S | [x] Selesai (`React.lazy` + `manualChunks`) |
+| 17 | Tes otomatis di CI (pytest + Postgres) | Teknis | Sedang | M | [x] Selesai (job `backend-tests` di `ci-cd.yml`) |
 
 ---
 

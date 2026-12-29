@@ -26,6 +26,7 @@ import {
 import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { PwaTutorialContent } from '@/components/PwaInstallGuide';
+import { CsvImportPanel } from '@/features/settings/CsvImportPanel';
 import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
 import { signOutFirebase } from '@/lib/firebase';
@@ -1591,6 +1592,7 @@ export function SettingsPage() {
               {backupStatus}
             </p>
           )}
+          <CsvImportPanel />
         </div>
 
         <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">

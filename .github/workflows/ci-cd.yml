@@ -44,9 +44,43 @@ jobs:
         working-directory: backend
         run: python -m compileall -q app alembic
 
+  backend-tests:
+    name: Backend Tests (pytest + Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: assisthantu_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d assisthantu_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies & run pytest
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt pytest
+          pytest -q
+
   deploy:
     name: Deploy on Self-Hosted Server
-    needs: check
+    needs: [check, backend-tests]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: self-hosted
     steps:

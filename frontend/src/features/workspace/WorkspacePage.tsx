@@ -548,6 +548,50 @@ function NotesTab() {
   const noteList = notes ?? [];
   const selectedNote = noteList.find((n) => n.id === selectedId) ?? null;
 
+  const noteTemplates = [
+    {
+      label: 'Notulen Rapat',
+      title: 'Notulen Rapat',
+      content:
+        'Tanggal: \nPeserta: \n\nAgenda:\n- \n\nKeputusan:\n- \n\nTindak Lanjut:\n- [ ] \n',
+    },
+    {
+      label: 'Jurnal Harian',
+      title: 'Jurnal Harian',
+      content:
+        'Suasana hati: \n\nHal yang disyukuri:\n- \n\nFokus hari ini:\n- [ ] \n\nRefleksi singkat:\n',
+    },
+    {
+      label: 'Rencana Belanja',
+      title: 'Rencana Belanja',
+      content:
+        'Daftar belanja (angka otomatis dijumlahkan):\n\n| Barang | Qty | Harga |\n| --- | --- | --- |\n| Beras 5kg | 1 | 75000 |\n| Minyak goreng | 2 | 36000 |\n| Telur 1kg | 1 | 28000 |\n',
+    },
+  ];
+
+  const wikilinks = useMemo(() => {
+    const out = new Set<string>();
+    const re = /\[\[([^\[\]]+)\]\]/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(draftContent)) !== null) {
+      const target = m[1].trim();
+      if (target) out.add(target);
+    }
+    return Array.from(out).map((label) => ({
+      label,
+      match: noteList.find((n) => n.title.trim().toLowerCase() === label.toLowerCase()) ?? null,
+    }));
+  }, [draftContent, noteList]);
+
+  const backlinks = useMemo(() => {
+    if (!selectedNote) return [];
+    const needle = `[[${selectedNote.title.trim().toLowerCase()}]]`;
+    if (!selectedNote.title.trim()) return [];
+    return noteList.filter(
+      (n) => n.id !== selectedNote.id && n.content.toLowerCase().includes(needle),
+    );
+  }, [selectedNote, noteList]);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* Sidebar List (hidden on mobile when a note is open so editor appears immediately) */}
@@ -589,6 +633,21 @@ function NotesTab() {
             <Plus className="h-4 w-4" />
             <span className="md:hidden">Baru</span>
           </button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {noteTemplates.map((tpl) => (
+            <button
+              key={tpl.label}
+              type="button"
+              onClick={() =>
+                void createNote.mutateAsync({ title: tpl.title, content: tpl.content })
+              }
+              className="min-h-[32px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-2.5 py-1 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:border-[#2563EB] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+            >
+              + {tpl.label}
+            </button>
+          ))}
         </div>
 
         {isLoading && !notes ? (
@@ -888,6 +947,55 @@ function NotesTab() {
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {(wikilinks.length > 0 || backlinks.length > 0) && (
+              <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2">
+                {wikilinks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
+                      Tautan:
+                    </span>
+                    {wikilinks.map((wl) => (
+                      <button
+                        key={wl.label}
+                        type="button"
+                        onClick={() => {
+                          if (wl.match) {
+                            setSelectedId(wl.match.id);
+                          } else {
+                            void createNote.mutateAsync({ title: wl.label, content: '' });
+                          }
+                        }}
+                        className={`min-h-[28px] rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors ${
+                          wl.match
+                            ? 'border-[#2563EB]/30 bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'border-dashed border-[#D4D4D0] dark:border-[#404040] text-[#5C5C57] dark:text-[#9B9B97]'
+                        }`}
+                      >
+                        {wl.match ? `[[${wl.label}]]` : `+ Buat "${wl.label}"`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {backlinks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
+                      Disebut di:
+                    </span>
+                    {backlinks.map((bn) => (
+                      <button
+                        key={bn.id}
+                        type="button"
+                        onClick={() => setSelectedId(bn.id)}
+                        className="min-h-[28px] rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#252525] px-2 py-0.5 text-[11px] font-medium hover:border-[#2563EB]"
+                      >
+                        {bn.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
