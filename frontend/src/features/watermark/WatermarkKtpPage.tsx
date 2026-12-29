@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/FormControls';
 import { PerspectiveCropper } from '@/features/watermark/PerspectiveCropper';
+import { detectDocumentCorners } from '@/features/watermark/autoDetectKtp';
 import {
   DEFAULT_CORNERS,
   rotateDecodedImage90,
@@ -64,6 +65,8 @@ export function WatermarkKtpPage() {
   const [isCropped, setIsCropped] = useState(false);
   const [isApplyingCrop, setIsApplyingCrop] = useState(false);
   const [cropCorners, setCropCorners] = useState<QuadCorners>(DEFAULT_CORNERS);
+  const [hasAutoDetectedOnce, setHasAutoDetectedOnce] = useState(false);
+  const [detectMessage, setDetectMessage] = useState<string | null>(null);
   const [cropAspectPreset, setCropAspectPreset] = useState<CropAspectPreset>('ktp');
   const [text, setText] = useState('');
   const [includeDate, setIncludeDate] = useState(true);
@@ -159,6 +162,8 @@ export function WatermarkKtpPage() {
       setIsCropped(false);
       setIsCropping(false);
       setCropCorners(DEFAULT_CORNERS);
+      setHasAutoDetectedOnce(false);
+      setDetectMessage(null);
       setImageMeta({
         name: file.name,
         width: nextDecoded.width,
@@ -220,9 +225,34 @@ export function WatermarkKtpPage() {
     setIsCropping(false);
     setIsCropped(false);
     setCropCorners(DEFAULT_CORNERS);
+    setHasAutoDetectedOnce(false);
+    setDetectMessage(null);
     setText('');
     setErrorMessage(null);
     setStatusMessage('Foto dan preview telah dihapus dari memori.');
+  };
+
+  const runAutoDetect = (source: DecodedImage) => {
+    const detected = detectDocumentCorners(source);
+    if (detected) {
+      setCropCorners(detected);
+      setDetectMessage('Tepi KTP terdeteksi otomatis. Anda masih bisa menyesuaikan 4 titiknya.');
+    } else {
+      setCropCorners(DEFAULT_CORNERS);
+      setDetectMessage(
+        'Tepi KTP belum terdeteksi otomatis (coba background yang lebih kontras). Geser 4 titik secara manual.',
+      );
+    }
+    setHasAutoDetectedOnce(true);
+  };
+
+  const handleOpenCrop = () => {
+    const orig = originalRef.current;
+    if (!orig) return;
+    if (!hasAutoDetectedOnce && !isCropped) {
+      runAutoDetect(orig);
+    }
+    setIsCropping(true);
   };
 
   const handleRotateOriginal = () => {
@@ -238,6 +268,8 @@ export function WatermarkKtpPage() {
       }
       setIsCropped(false);
       setCropCorners(DEFAULT_CORNERS);
+      setHasAutoDetectedOnce(false);
+      setDetectMessage(null);
       setImageMeta({
         name: imageMeta.name,
         width: rotated.width,
@@ -471,7 +503,11 @@ export function WatermarkKtpPage() {
                 image={originalRef.current}
                 initialCorners={cropCorners}
                 aspectPreset={cropAspectPreset}
+                detectMessage={detectMessage}
                 onAspectPresetChange={setCropAspectPreset}
+                onAutoDetect={() => {
+                  if (originalRef.current) runAutoDetect(originalRef.current);
+                }}
                 onRotate90={handleRotateOriginal}
                 onApply={handleApplyCrop}
                 onCancel={() => setIsCropping(false)}
@@ -499,7 +535,7 @@ export function WatermarkKtpPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsCropping(true)}
+                      onClick={handleOpenCrop}
                       className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/5 dark:bg-[#60A5FA]/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 transition-colors"
                     >
                       <Crop className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Check, RotateCw, X } from 'lucide-react';
+import { Check, RotateCw, ScanLine, X } from 'lucide-react';
 import {
   clampNormalizedPoint,
   type CropAspectPreset,
@@ -18,7 +18,9 @@ interface PerspectiveCropperProps {
   image: DecodedImage;
   initialCorners: QuadCorners;
   aspectPreset: CropAspectPreset;
+  detectMessage?: string | null;
   onAspectPresetChange: (preset: CropAspectPreset) => void;
+  onAutoDetect: () => void;
   onRotate90: () => void;
   onApply: (corners: QuadCorners) => void;
   onCancel: () => void;
@@ -29,7 +31,9 @@ export function PerspectiveCropper({
   image,
   initialCorners,
   aspectPreset,
+  detectMessage,
   onAspectPresetChange,
+  onAutoDetect,
   onRotate90,
   onApply,
   onCancel,
@@ -129,7 +133,8 @@ export function PerspectiveCropper({
       <div className="space-y-1">
         <p className="text-sm font-semibold">Geser 4 titik ke pojok KTP</p>
         <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-          Tarik setiap lingkaran biru ke sudut dokumen agar hasil menjadi lurus dan fokus ke KTP.
+          {detectMessage ??
+            'Tarik setiap lingkaran biru ke sudut dokumen agar hasil menjadi lurus dan fokus ke KTP.'}
         </p>
       </div>
 
@@ -225,6 +230,14 @@ export function PerspectiveCropper({
             }`}
           >
             Sesuai area
+          </button>
+          <button
+            type="button"
+            onClick={onAutoDetect}
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/5 dark:bg-[#60A5FA]/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10 transition-colors"
+          >
+            <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
+            Deteksi Otomatis
           </button>
           <button
             type="button"
