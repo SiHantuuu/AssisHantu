@@ -317,10 +317,16 @@ def parse_receipt_text_heuristic(ocr_text: str) -> dict[str, Any]:
     merchant_parts: list[str] = []
     for ln in lines[:4]:
         if len(ln) >= 3 and not re.match(r"^[\d\W]+$", ln) and not _METADATA_LINE_RE.search(ln):
-            if not re.search(r"\b(struk|receipt|jl\.|bar)\b", ln, re.I) and not re.search(r"\d{2}[./-]\d{2}[./-]\d{2,4}", ln):
+            if (
+                not re.search(r"\b(struk|receipt|jl\.|bar)\b", ln, re.I)
+                and not re.search(r"\d{2}[./-]\d{2}[./-]\d{2,4}", ln)
+                and not _AMOUNT_TOKEN_RE.search(ln)
+            ):
                 merchant_parts.append(ln)
                 if len(merchant_parts) >= 2:
                     break
+            elif merchant_parts:
+                break
     merchant = " ".join(merchant_parts)[:100] if merchant_parts else (lines[0][:100] if lines else "")
 
     date_match = re.search(r"(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})", ocr_text)

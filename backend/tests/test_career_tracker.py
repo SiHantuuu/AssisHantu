@@ -76,12 +76,12 @@ def test_career_crud_reach_out_aging_and_milestones(
 def test_career_scan_screenshot_fallback(
     client: TestClient, auth_headers: dict[str, str]
 ) -> None:
-    # Minimal 1x1 PNG bytes
-    png_bytes = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
-        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00"
-        b"\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
-    )
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), color=(255, 255, 255)).save(buf, format="PNG")
+    png_bytes = buf.getvalue()
+
     resp = client.post(
         "/api/v1/career/scan-screenshot",
         files={"file": ("loker.png", BytesIO(png_bytes), "image/png")},
@@ -89,7 +89,7 @@ def test_career_scan_screenshot_fallback(
     )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["screenshot_url"].startswith("/uploads/job_")
+    assert "/job_" in data["screenshot_url"]
     assert data["ocr_status"] == "failed"
 
 

@@ -22,6 +22,7 @@ def test_firebase_login_allowlist_and_isolation(
             return {
                 "uid": "fb-uid-1",
                 "email": "teman1@gmail.com",
+                "email_verified": True,
                 "name": "Teman Satu",
                 "picture": "https://example.com/1.png",
             }
@@ -29,12 +30,14 @@ def test_firebase_login_allowlist_and_isolation(
             return {
                 "uid": "fb-uid-2",
                 "email": "teman2@gmail.com",
+                "email_verified": True,
                 "name": "Teman Dua",
                 "picture": "https://example.com/2.png",
             }
         return {
             "uid": "fb-uid-outsider",
             "email": "outsider@gmail.com",
+            "email_verified": True,
             "name": "Outsider",
         }
 
