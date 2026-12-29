@@ -11,6 +11,7 @@ import {
   PieChart,
   Receipt,
   Repeat,
+  ShieldCheck,
   Sparkles,
   Target,
   TrendingUp,
@@ -610,8 +611,24 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
   },
 ];
 
+const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
+  label: 'Alat Lokal',
+  items: [
+    {
+      to: '/watermark-ktp',
+      label: 'Watermark KTP',
+      icon: ShieldCheck,
+      matchPath: '/watermark-ktp',
+    },
+  ],
+};
+
 export function getAppTemplateConfig(id: AppTemplateId): AppTemplateConfig {
-  return APP_TEMPLATES.find((t) => t.id === id) ?? APP_TEMPLATES[APP_TEMPLATES.length - 1];
+  const base = APP_TEMPLATES.find((t) => t.id === id) ?? APP_TEMPLATES[APP_TEMPLATES.length - 1];
+  return {
+    ...base,
+    sidebarGroups: [...base.sidebarGroups, LOCAL_TOOLS_NAV_GROUP],
+  };
 }
 
 export function isTemplateNavItemActive(

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   Bell,
   Calendar,
@@ -13,6 +14,7 @@ import {
   Moon,
   Plus,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
@@ -1538,6 +1540,23 @@ export function SettingsPage() {
         >
           <PwaTutorialContent />
         </CollapsibleSection>
+
+        <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Watermark KTP (Lokal)</h3>
+          </div>
+          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+            Tambahkan teks verifikasi dan tanggal pada foto KTP. Diproses 100% di browser tanpa upload ke server.
+          </p>
+          <Link
+            to="/watermark-ktp"
+            className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#F7F7F5] dark:bg-[#191919] px-3.5 py-2 text-xs font-semibold hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Buka Watermark KTP
+          </Link>
+        </div>
 
         <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">

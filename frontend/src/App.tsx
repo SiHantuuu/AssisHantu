@@ -7,6 +7,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { MoneyPage } from '@/features/money/MoneyPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StocksPage } from '@/features/stocks/StocksPage';
+import { WatermarkKtpPage } from '@/features/watermark/WatermarkKtpPage';
 import { WorkspacePage } from '@/features/workspace/WorkspacePage';
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -69,6 +70,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <WorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/watermark-ktp"
+        element={
+          <ProtectedRoute>
+            <WatermarkKtpPage />
           </ProtectedRoute>
         }
       />
