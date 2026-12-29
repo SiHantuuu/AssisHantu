@@ -128,6 +128,9 @@ class MonthlyBudget(Base):
     )
     month_year: Mapped[str] = mapped_column(String(7), nullable=False)
     limit_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    rollover_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
 
 
 class Subscription(Base):
@@ -310,6 +313,76 @@ class FixedInvestment(Base):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     maturity_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class NetWorthSnapshot(Base):
+    __tablename__ = "net_worth_snapshots"
+    __table_args__ = (
+        UniqueConstraint("user_id", "snapshot_date", name="uq_net_worth_snapshots_user_date"),
+        Index("idx_net_worth_snapshots_user_date", "user_id", "snapshot_date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    snapshot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    liquid_balance: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    fixed_investment_total: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    stock_portfolio_idr: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    net_worth: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class RecurringTransaction(Base):
+    __tablename__ = "recurring_transactions"
+    __table_args__ = (
+        CheckConstraint("type IN ('income', 'expense')", name="chk_recurring_tx_type"),
+        CheckConstraint("amount > 0", name="chk_recurring_tx_amount"),
+        CheckConstraint(
+            "frequency IN ('daily', 'weekly', 'monthly')", name="chk_recurring_tx_frequency"
+        ),
+        CheckConstraint(
+            "execution_mode IN ('auto', 'confirm')", name="chk_recurring_tx_mode"
+        ),
+        Index("idx_recurring_tx_user", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    wallet_id: Mapped[int] = mapped_column(
+        ForeignKey("wallets.id", ondelete="CASCADE"), nullable=False
+    )
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("money_categories.id", ondelete="SET NULL"), nullable=True
+    )
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    frequency: Mapped[str] = mapped_column(String(20), nullable=False)
+    next_run_date: Mapped[date] = mapped_column(Date, nullable=False)
+    execution_mode: Mapped[str] = mapped_column(
+        String(20), default="auto", server_default="auto", nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
+    last_notified_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

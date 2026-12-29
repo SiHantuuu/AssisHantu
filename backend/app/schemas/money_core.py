@@ -136,6 +136,7 @@ class BudgetUpsert(BaseModel):
     category_id: int
     month_year: str = Field(pattern=r"^\d{4}-\d{2}$")
     limit_amount: Decimal = Field(gt=0)
+    rollover_enabled: bool = False
 
 
 class BudgetStatusResponse(BaseModel):
@@ -145,6 +146,9 @@ class BudgetStatusResponse(BaseModel):
     category_color: str | None
     month_year: str
     limit_amount: Decimal
+    rollover_enabled: bool = False
+    rollover_amount: Decimal = Decimal("0.00")
+    effective_limit: Decimal = Decimal("0.00")
     spent_amount: Decimal
     remaining_amount: Decimal
     percent: float

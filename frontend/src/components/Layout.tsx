@@ -8,10 +8,13 @@ import {
   EyeOff,
   Moon,
   Plus,
+  Search,
   Settings,
   Sun,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
+import { GlobalSearchModal } from '@/components/GlobalSearchModal';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { PinLockModal } from '@/components/PinLockModal';
 import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
 import { TemplateOnboardingModal } from '@/components/TemplateOnboardingModal';
@@ -59,6 +62,18 @@ export function Layout({ children }: { children: ReactNode }) {
   const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
 
   const [autoPromptedThisSession, setAutoPromptedThisSession] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sync user's custom feature flags & active app template across devices
   const { data: serverSettings } = useQuery({
@@ -207,6 +222,26 @@ export function Layout({ children }: { children: ReactNode }) {
             {!sidebarCollapsed && <span>Aksi Cepat</span>}
           </button>
 
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Cari global (Ctrl+K)"
+            title="Cari (Ctrl+K)"
+            className={`w-full h-9 flex items-center ${
+              sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'
+            } rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] text-xs text-[#5C5C57] dark:text-[#9B9B97] hover:border-[#2563EB]/40 transition-colors`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span>Cari...</span>}
+            </span>
+            {!sidebarCollapsed && (
+              <kbd className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[10px]">
+                Ctrl K
+              </kbd>
+            )}
+          </button>
+
           <nav className="space-y-4">
             {visibleNavGroups.map((group) => (
               <div key={group.label} className="space-y-1">
@@ -339,6 +374,14 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-1">
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Pencarian global"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15"
+            >
+              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={togglePrivacyBlur}
               aria-label={privacyBlur ? 'Nonaktifkan samarkan angka' : 'Samarkan angka sensitif'}
               aria-pressed={privacyBlur}
@@ -379,6 +422,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
 
         <main className="flex-1 min-w-0 max-w-5xl w-full mx-auto overflow-x-clip px-4 py-5 md:px-10 md:py-8 pb-[calc(7.5rem_+_max(0.75rem,env(safe-area-inset-bottom)))] md:pb-10">
+          <OfflineBanner />
           {children}
         </main>
       </div>
@@ -480,6 +524,7 @@ export function Layout({ children }: { children: ReactNode }) {
         open={templateModalOpen}
         onClose={() => setTemplateModalOpen(false)}
       />
+      <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

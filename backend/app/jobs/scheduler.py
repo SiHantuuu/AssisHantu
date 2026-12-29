@@ -9,11 +9,13 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.models.money import Subscription, Transaction, Wallet
+from app.models.money import RecurringTransaction, Subscription, Transaction, Wallet
 from app.models.productivity import CalendarEvent, JobApplication, StockPriceCache, StockWatchlist
 from app.models.system import AppSetting, User
 from app.routers.push_settings import DEFAULT_FEATURE_FLAGS, DEFAULT_NOTIFICATION_PREFS
+from app.routers.finance_smart import advance_recurring_date
 from app.services.money_advanced import advance_subscription_date
+from app.services.net_worth import upsert_net_worth_snapshot
 from app.services.period import compute_period_prediction
 from app.services.push import send_push_to_user
 from app.services.stocks import refresh_all_stocks
@@ -603,6 +605,65 @@ def job_send_career_reminders() -> None:
         db.close()
 
 
+def job_snapshot_net_worth() -> None:
+    db = SessionLocal()
+    try:
+        today = datetime.now(JAKARTA_TZ).date()
+        users = db.scalars(select(User)).all()
+        for user in users:
+            try:
+                upsert_net_worth_snapshot(db, user.id, today)
+            except Exception:
+                db.rollback()
+    finally:
+        db.close()
+
+
+def job_process_recurring_transactions() -> None:
+    db = SessionLocal()
+    try:
+        today = datetime.now(JAKARTA_TZ).date()
+        recs = db.scalars(
+            select(RecurringTransaction).where(
+                RecurringTransaction.is_active.is_(True),
+                RecurringTransaction.next_run_date <= today,
+            )
+        ).all()
+        for rec in recs:
+            wallet = db.scalar(
+                select(Wallet).where(Wallet.id == rec.wallet_id, Wallet.user_id == rec.user_id)
+            )
+            if wallet is None:
+                continue
+            if rec.execution_mode == "auto":
+                db.add(
+                    Transaction(
+                        user_id=rec.user_id,
+                        type=rec.type,
+                        amount=rec.amount,
+                        wallet_id=wallet.id,
+                        category_id=rec.category_id,
+                        note=f"[Rutin] {rec.note}",
+                    )
+                )
+                rec.next_run_date = advance_recurring_date(rec.next_run_date, rec.frequency)
+            elif rec.last_notified_date != today:
+                send_push_to_user(
+                    db,
+                    rec.user_id,
+                    title=f"Transaksi Rutin Jatuh Tempo: {rec.note}",
+                    body=f"{_fmt_idr(rec.amount)} ({wallet.name}). Ketuk untuk catat sekarang.",
+                    url="/money?tab=transactions",
+                    tag=f"rec-{rec.id}-{today.isoformat()}",
+                    actions=[{"action": "open_tx", "title": "Catat Sekarang"}],
+                    action_urls={"open_tx": "/money?tab=transactions"},
+                )
+                rec.last_notified_date = today
+        db.commit()
+    finally:
+        db.close()
+
+
 def start_scheduler() -> None:
     global scheduler
     if scheduler.running:
@@ -662,6 +723,22 @@ def start_scheduler() -> None:
         hour=8,
         minute=30,
         id="send_career_reminders",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        job_snapshot_net_worth,
+        "cron",
+        hour=23,
+        minute=55,
+        id="snapshot_net_worth",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        job_process_recurring_transactions,
+        "cron",
+        hour=7,
+        minute=5,
+        id="process_recurring_transactions",
         replace_existing=True,
     )
     scheduler.start()

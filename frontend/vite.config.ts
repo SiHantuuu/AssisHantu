@@ -22,6 +22,38 @@ export default defineConfig({
         background_color: '#09090B',
         display: 'standalone',
         start_url: '/',
+        shortcuts: [
+          {
+            name: 'Catat Transaksi',
+            short_name: 'Transaksi',
+            description: 'Catat pengeluaran atau pemasukan cepat',
+            url: '/money?action=transaction',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Scan Struk',
+            short_name: 'Scan Struk',
+            description: 'Import foto struk menjadi struk digital',
+            url: '/money?action=receipt',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Tulis Catatan',
+            short_name: 'Note',
+            description: 'Buka catatan pintar di Workspace',
+            url: '/workspace?tab=notes',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          },
+        ],
+        share_target: {
+          action: '/money?action=receipt',
+          method: 'GET',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+          },
+        },
         icons: [
           {
             src: '/pwa-192x192.png',

@@ -28,6 +28,7 @@ from app.schemas.money_core import (
     WalletUpdate,
 )
 from app.services import money_core as svc
+from app.services.net_worth import list_net_worth_history
 
 router = APIRouter(tags=["money-core"])
 
@@ -345,3 +346,13 @@ def reports_overview(
     months: int = Query(default=6, ge=1, le=24),
 ) -> ReportsOverviewResponse:
     return svc.get_reports_overview(db, current_user.id, months)
+
+
+@router.get("/reports/net-worth-history")
+def net_worth_history(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    range_key: Literal["3m", "1y", "all"] = Query(default="3m", alias="range"),
+) -> dict[str, object]:
+    items = list_net_worth_history(db, current_user.id, range_key=range_key)
+    return {"range": range_key, "items": items}

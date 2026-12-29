@@ -11,6 +11,7 @@ import { CurrencyInput, SelectField, ToggleSwitch } from '@/components/FormContr
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { parseDigitalReceiptNote, type DigitalReceiptData } from '@/features/money/digitalReceipt';
+import { parseQuickTransactionText } from '@/lib/quickTxParser';
 import {
   useContributeGoal,
   useCreateDebt,
@@ -127,6 +128,8 @@ export function TransactionModal({
   const [newSubCycle, setNewSubCycle] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
 
   const [selectedGoalId, setSelectedGoalId] = useState('');
+  const [quickText, setQuickText] = useState('');
+  const [quickFeedback, setQuickFeedback] = useState('');
   const [error, setError] = useState('');
 
   const wallets = walletsData?.items ?? [];
@@ -257,6 +260,27 @@ export function TransactionModal({
     createSub.isPending ||
     contributeGoal.isPending ||
     upsertBudget.isPending;
+
+  const applyQuickText = () => {
+    setQuickFeedback('');
+    const parsed = parseQuickTransactionText(quickText, wallets, categories ?? []);
+    if (!parsed) {
+      setQuickFeedback('Contoh: "kopi 25rb gopay" atau "gaji 8jt bca kemarin"');
+      return;
+    }
+    setMainType(parsed.type);
+    if (parsed.type === 'expense') setExpensePurpose('regular');
+    else setIncomePurpose('regular');
+    setAmount(parsed.amount);
+    setNote(parsed.note);
+    setTxDate(parsed.date);
+    if (parsed.walletId) setWalletId(parsed.walletId);
+    if (parsed.categoryId) setCategoryId(parsed.categoryId);
+    setQuickFeedback(
+      `Terisi: ${parsed.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${formatIDR(parsed.amount)} (${parsed.note})`,
+    );
+    setQuickText('');
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -459,6 +483,35 @@ export function TransactionModal({
     <>
     <Modal open={open} onClose={onClose} title="Catat Transaksi" maxWidthClass="md:max-w-lg">
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        {/* Quick Natural Language Input Bar */}
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={quickText}
+              onChange={(e) => setQuickText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  applyQuickText();
+                }
+              }}
+              placeholder='Ketik cepat: "kopi 25rb gopay"'
+              className="w-full min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#F7F7F5] dark:bg-[#191919] px-3 py-1.5 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            />
+            <button
+              type="button"
+              onClick={applyQuickText}
+              className="min-h-[38px] shrink-0 rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#2563EB]/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/20 transition-colors"
+            >
+              Isi
+            </button>
+          </div>
+          {quickFeedback && (
+            <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">{quickFeedback}</p>
+          )}
+        </div>
+
         {/* Clean 3-Tab Main Switcher */}
         <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F7F7F5] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] p-1">
           {(

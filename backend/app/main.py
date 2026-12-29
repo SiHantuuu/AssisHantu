@@ -16,9 +16,14 @@ from app.routers import (
     calendar_period,
     career,
     dashboard,
+    data_portability,
+    finance_smart,
     money_advanced,
     money_core,
+    productivity_pro,
     push_settings,
+    search,
+    shared_spaces,
     stocks,
     uploads,
     workspace,
@@ -83,11 +88,16 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(money_core.router, prefix="/api/v1")
 app.include_router(money_advanced.router, prefix="/api/v1")
+app.include_router(finance_smart.router, prefix="/api/v1")
+app.include_router(data_portability.router, prefix="/api/v1")
 app.include_router(stocks.router, prefix="/api/v1")
 app.include_router(calendar_period.router, prefix="/api/v1")
+app.include_router(productivity_pro.router, prefix="/api/v1")
 app.include_router(workspace.router, prefix="/api/v1")
 app.include_router(career.router, prefix="/api/v1")
 app.include_router(push_settings.router, prefix="/api/v1")
+app.include_router(search.router, prefix="/api/v1")
+app.include_router(shared_spaces.router, prefix="/api/v1")
 app.include_router(uploads.router, prefix="/api/v1")
 
 

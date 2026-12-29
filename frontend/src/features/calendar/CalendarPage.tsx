@@ -29,6 +29,8 @@ import { ToggleSwitch } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import { CalendarTasksPanel } from '@/features/calendar/components/CalendarTasksPanel';
+import { PeriodDailyLogPanel } from '@/features/calendar/components/PeriodDailyLogPanel';
 import { formatDateID, formatDateTimeID } from '@/lib/formatters';
 import { useUIStore } from '@/stores/uiStore';
 
@@ -944,6 +946,10 @@ export function CalendarPage() {
           </div>
         </div>
       )}
+
+      <CalendarTasksPanel />
+
+      {periodEnabled && <PeriodDailyLogPanel />}
 
       {/* Create Event Modal */}
       <Modal

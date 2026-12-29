@@ -2,7 +2,8 @@
 
 - **Tanggal:** 2026-12-20
 - **Dasar penyusunan:** fitur yang sudah ada saat ini (Money & Wealth, Stocks IDX, Calendar & Siklus, Workspace Notes/Ide/Karier, Template Fokus, Notifikasi Interaktif, PWA) serta celah yang terlihat saat pengembangan.
-- **Status:** usulan (belum dikerjakan). Prioritas bisa diubah sesuai kebutuhan.
+- **Terakhir diperbarui:** 2026-12-29
+- **Status:** 13 dari 17 item utama sudah diimplementasikan (Fase A-E). Lihat kolom **Status** di bawah.
 
 Legenda:
 - **Dampak:** Tinggi / Sedang / Rendah (seberapa terasa manfaatnya untuk pengguna)
@@ -12,25 +13,25 @@ Legenda:
 
 ## Ringkasan Prioritas
 
-| # | Fitur | Modul | Dampak | Usaha |
-|---|---|---|---|---|
-| 1 | Transaksi berulang (recurring) otomatis | Money | Tinggi | M |
-| 2 | Input cepat bahasa alami ("kopi 25rb gopay") | Money | Tinggi | M |
-| 3 | Insight & ringkasan pengeluaran otomatis | Money | Tinggi | M |
-| 4 | Ekspor & impor data (CSV/Excel, backup) | Semua | Tinggi | M |
-| 5 | Mode offline + antrean sinkron | PWA | Tinggi | L |
-| 6 | Tren Net Worth historis | Money | Tinggi | S |
-| 7 | Amplop budget / rollover sisa budget | Money | Sedang | M |
-| 8 | Dividen & riwayat transaksi saham | Stocks | Sedang | M |
-| 9 | Pencarian global (Ctrl+K) | Semua | Sedang | M |
-| 10 | Widget & shortcut PWA | PWA | Sedang | S |
-| 11 | Kalender: event berulang & tugas | Calendar | Sedang | M |
-| 12 | Siklus: log gejala harian & tren | Calendar | Sedang | S |
-| 13 | Notes: lampiran, tautan antar catatan, template | Workspace | Sedang | M |
-| 14 | Shared space (berbagi dompet/split dengan pasangan) | Money | Sedang | L |
-| 15 | Login 2FA / Passkey | Keamanan | Sedang | M |
-| 16 | Code splitting & performa | Teknis | Sedang | S |
-| 17 | Tes otomatis di CI (pytest + Postgres) | Teknis | Sedang | M |
+| # | Fitur | Modul | Dampak | Usaha | Status |
+|---|---|---|---|---|---|
+| 1 | Transaksi berulang (recurring) otomatis | Money | Tinggi | M | [x] Selesai |
+| 2 | Input cepat bahasa alami ("kopi 25rb gopay") | Money | Tinggi | M | [x] Selesai |
+| 3 | Insight & ringkasan pengeluaran otomatis | Money | Tinggi | M | [x] Selesai |
+| 4 | Ekspor & impor data (CSV/Excel, backup) | Semua | Tinggi | M | [~] Ekspor CSV & backup JSON selesai (impor CSV bank menyusul) |
+| 5 | Mode offline + antrean sinkron | PWA | Tinggi | L | [x] Selesai |
+| 6 | Tren Net Worth historis | Money | Tinggi | S | [x] Selesai |
+| 7 | Amplop budget / rollover sisa budget | Money | Sedang | M | [x] Selesai |
+| 8 | Dividen & riwayat transaksi saham | Stocks | Sedang | M | [x] Selesai |
+| 9 | Pencarian global (Ctrl+K) | Semua | Sedang | M | [x] Selesai |
+| 10 | Widget & shortcut PWA | PWA | Sedang | S | [x] Selesai |
+| 11 | Kalender: event berulang & tugas | Calendar | Sedang | M | [x] Tugas selesai (API + panel) |
+| 12 | Siklus: log gejala harian & tren | Calendar | Sedang | S | [x] Log harian selesai (API + panel) |
+| 13 | Notes: lampiran, tautan antar catatan, template | Workspace | Sedang | M | [ ] Belum dikerjakan |
+| 14 | Shared space (berbagi dompet/split dengan pasangan) | Money | Sedang | L | [x] Selesai (API + panel di Settings) |
+| 15 | Login 2FA / Passkey | Keamanan | Sedang | M | [ ] Belum dikerjakan |
+| 16 | Code splitting & performa | Teknis | Sedang | S | [ ] Belum dikerjakan |
+| 17 | Tes otomatis di CI (pytest + Postgres) | Teknis | Sedang | M | [ ] Belum dikerjakan |
 
 ---
 

@@ -36,6 +36,7 @@ import { CurrencyInput, ToggleSwitch } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import { StockTradesDividendsPanel } from '@/features/stocks/components/StockTradesDividendsPanel';
 import { formatIDR, formatUSD } from '@/lib/formatters';
 import { useUIStore } from '@/stores/uiStore';
 
@@ -1576,6 +1577,8 @@ export function StocksPage() {
           )}
         </div>
       </div>
+
+      <StockTradesDividendsPanel />
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Tambah Emiten Saham">
         <form onSubmit={(e) => void handleAdd(e)} className="space-y-4">

@@ -196,10 +196,14 @@ def upsert_budget(db: Session, user_id: int, payload: BudgetUpsert) -> MonthlyBu
             category_id=payload.category_id,
             month_year=payload.month_year,
             limit_amount=payload.limit_amount,
+            rollover_enabled=payload.rollover_enabled,
         )
         .on_conflict_do_update(
             constraint="uq_monthly_budgets_user_cat_month",
-            set_={"limit_amount": payload.limit_amount},
+            set_={
+                "limit_amount": payload.limit_amount,
+                "rollover_enabled": payload.rollover_enabled,
+            },
         )
         .returning(MonthlyBudget.id)
     )
@@ -243,12 +247,48 @@ def list_budgets_status(
     ).all()
     spent_map = {row[0]: Decimal(row[1]) for row in spent_rows}
 
+    # Optional previous-month rollover lookup
+    b_year, b_mon = map(int, month_year.split("-"))
+    prev_my = f"{b_year - 1:04d}-12" if b_mon == 1 else f"{b_year:04d}-{b_mon - 1:02d}"
+    prev_budgets = {
+        pb.category_id: Decimal(pb.limit_amount)
+        for pb in db.scalars(
+            select(MonthlyBudget).where(
+                MonthlyBudget.user_id == user_id, MonthlyBudget.month_year == prev_my
+            )
+        ).all()
+    }
+    prev_spent_map: dict[int | None, Decimal] = {}
+    if any(b.rollover_enabled for b in budgets):
+        p_start, p_end = _month_bounds_utc(prev_my)
+        p_rows = db.execute(
+            select(
+                Transaction.category_id,
+                func.coalesce(func.sum(Transaction.amount + Transaction.admin_fee), 0),
+            )
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.type == "expense",
+                Transaction.transaction_date >= p_start,
+                Transaction.transaction_date < p_end,
+            )
+            .group_by(Transaction.category_id)
+        ).all()
+        prev_spent_map = {row[0]: Decimal(row[1]) for row in p_rows}
+
     results: list[BudgetStatusResponse] = []
     for b in budgets:
         cat = categories.get(b.category_id)
         spent = spent_map.get(b.category_id, Decimal("0.00"))
-        remaining = b.limit_amount - spent
-        pct = float((spent / b.limit_amount) * Decimal("100")) if b.limit_amount > 0 else 0.0
+        rollover_amt = Decimal("0.00")
+        if b.rollover_enabled and b.category_id in prev_budgets:
+            prev_rem = prev_budgets[b.category_id] - prev_spent_map.get(
+                b.category_id, Decimal("0.00")
+            )
+            rollover_amt = max(Decimal("0.00"), prev_rem)
+        effective_limit = Decimal(b.limit_amount) + rollover_amt
+        remaining = effective_limit - spent
+        pct = float((spent / effective_limit) * Decimal("100")) if effective_limit > 0 else 0.0
         if pct > 100:
             status_str = "overbudget"
         elif pct >= 80:
@@ -264,6 +304,9 @@ def list_budgets_status(
                 category_color=cat.color if cat else "#64748b",
                 month_year=b.month_year,
                 limit_amount=b.limit_amount,
+                rollover_enabled=b.rollover_enabled,
+                rollover_amount=rollover_amt,
+                effective_limit=effective_limit,
                 spent_amount=spent,
                 remaining_amount=remaining,
                 percent=round(pct, 1),

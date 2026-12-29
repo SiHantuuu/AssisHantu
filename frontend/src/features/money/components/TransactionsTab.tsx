@@ -16,6 +16,7 @@ import {
   parseDigitalReceiptNote,
   type DigitalReceiptData,
 } from '@/features/money/digitalReceipt';
+import { RecurringTransactionsPanel } from '@/features/money/components/RecurringTransactionsPanel';
 import {
   useCategories,
   useDeleteTransaction,
@@ -181,6 +182,8 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
           </select>
         </div>
       </div>
+
+      <RecurringTransactionsPanel />
 
       {isLoading ? (
         <div className="space-y-3">

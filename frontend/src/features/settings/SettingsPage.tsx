@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  Download,
   FolderKanban,
   LayoutGrid,
   Lock,
@@ -17,11 +18,13 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
 import { PwaTutorialContent } from '@/components/PwaInstallGuide';
+import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
@@ -312,6 +315,8 @@ export function SettingsPage() {
   const [savingPin, setSavingPin] = useState(false);
 
   const [pushStatus, setPushStatus] = useState('');
+  const [backupStatus, setBackupStatus] = useState('');
+  const [downloadingBackup, setDownloadingBackup] = useState<'csv' | 'json' | null>(null);
   const [testingScenario, setTestingScenario] = useState<PushTestScenario | null>(null);
   const [templateSavedMsg, setTemplateSavedMsg] = useState('');
   const [featureSavedMsg, setFeatureSavedMsg] = useState('');
@@ -526,6 +531,37 @@ export function SettingsPage() {
       setPushStatus(err instanceof Error ? err.message : 'Gagal mengirim notifikasi uji.');
     } finally {
       setTestingScenario(null);
+    }
+  };
+
+  const handleDownloadExport = async (kind: 'csv' | 'json') => {
+    setDownloadingBackup(kind);
+    setBackupStatus('');
+    try {
+      const token = useAuthStore.getState().token;
+      const url = kind === 'csv' ? '/api/v1/export/transactions' : '/api/v1/export/backup';
+      const filename =
+        kind === 'csv'
+          ? `transaksi_assisthantu_${new Date().toISOString().slice(0, 10)}.csv`
+          : `backup_assisthantu_${new Date().toISOString().slice(0, 10)}.json`;
+      const res = await fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) throw new Error('Gagal mengunduh file ekspor.');
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objUrl);
+      setBackupStatus(`Berhasil mengunduh ${filename}.`);
+    } catch (err) {
+      setBackupStatus(err instanceof Error ? err.message : 'Gagal mengunduh data.');
+    } finally {
+      setDownloadingBackup(null);
     }
   };
 
@@ -1502,6 +1538,52 @@ export function SettingsPage() {
         >
           <PwaTutorialContent />
         </CollapsibleSection>
+
+        <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Download className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Ekspor &amp; Backup Data</h3>
+          </div>
+          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+            Unduh seluruh riwayat transaksi ke Excel/CSV atau simpan cadangan lengkap akun Anda dalam format JSON.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={downloadingBackup !== null}
+              onClick={() => void handleDownloadExport('csv')}
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#F7F7F5] dark:bg-[#191919] px-3.5 py-2 text-xs font-semibold hover:bg-[#E9E9E7]/60 dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {downloadingBackup === 'csv' ? 'Menyiapkan...' : 'Ekspor Transaksi (CSV)'}
+            </button>
+            <button
+              type="button"
+              disabled={downloadingBackup !== null}
+              onClick={() => void handleDownloadExport('json')}
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {downloadingBackup === 'json' ? 'Menyiapkan...' : 'Unduh Semua Data (JSON)'}
+            </button>
+          </div>
+          {backupStatus && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              {backupStatus}
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Ruang Bersama (Shared Space)</h3>
+          </div>
+          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+            Buat ruang bersama untuk berbagi catatan atau anggaran dengan pasangan, keluarga, atau tim.
+          </p>
+          <SharedSpacesPanel />
+        </div>
       </div>
 
       <div className="pt-2">
