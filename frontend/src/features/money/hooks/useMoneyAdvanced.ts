@@ -71,11 +71,20 @@ export interface FixedInvestment {
   asset_type: 'bond' | 'deposit' | 'gold' | 'mutual_fund';
   principal_amount: string;
   annual_yield_percent: string;
+  tax_fee_percent: string;
+  admin_fee_monthly: string;
+  net_yield_percent: string;
   start_date: string;
   maturity_date: string | null;
   notes: string | null;
+  gross_monthly_return: string;
+  monthly_fee_deduction: string;
   estimated_monthly_return: string;
   estimated_annual_return: string;
+  days_held: number;
+  accrued_net_return: string;
+  current_value: string;
+  maturity_value: string | null;
 }
 
 export interface ReceiptScanResult {
@@ -342,6 +351,21 @@ export function useCreateFixedInvestment() {
     mutationFn: (payload: Record<string, unknown>) =>
       apiFetch<FixedInvestment>('/fixed-investments', {
         method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['fixed-investments'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateFixedInvestment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: number } & Record<string, unknown>) =>
+      apiFetch<FixedInvestment>(`/fixed-investments/${id}`, {
+        method: 'PATCH',
         body: JSON.stringify(payload),
       }),
     onSuccess: () => {

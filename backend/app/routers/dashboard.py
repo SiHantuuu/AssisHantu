@@ -12,6 +12,7 @@ from app.core.security import get_current_user
 from app.models.money import FixedInvestment, Transaction, Wallet
 from app.models.productivity import CalendarEvent
 from app.models.system import User
+from app.routers.money_advanced import compute_fixed_investment_metrics
 from app.services.money_core import _month_bounds_utc
 from app.services.period import compute_period_prediction
 from app.services.stocks import build_watchlist_summary
@@ -35,14 +36,19 @@ def get_dashboard_summary(
         )
         or 0
     )
-    fixed_total = Decimal(
-        db.scalar(
-            select(func.coalesce(func.sum(FixedInvestment.principal_amount), 0)).where(
-                FixedInvestment.user_id == current_user.id
-            )
-        )
-        or 0
-    )
+    fixed_items = db.scalars(
+        select(FixedInvestment).where(FixedInvestment.user_id == current_user.id)
+    ).all()
+    fixed_principal = Decimal("0.00")
+    fixed_accrued = Decimal("0.00")
+    fixed_total = Decimal("0.00")
+    today_jkt = now_jkt.date()
+    for inv in fixed_items:
+        m = compute_fixed_investment_metrics(inv, today_jkt)
+        fixed_principal += Decimal(inv.principal_amount)
+        fixed_accrued += Decimal(str(m["accrued_net_return"]))
+        fixed_total += Decimal(str(m["current_value"]))
+
     stock_summary = build_watchlist_summary(db, current_user.id)
     stock_total = stock_summary.total_portfolio_idr
     net_worth = liquid_balance + fixed_total + stock_total
@@ -109,6 +115,8 @@ def get_dashboard_summary(
     return {
         "net_worth": str(net_worth),
         "liquid_balance": str(liquid_balance),
+        "fixed_investment_principal": str(fixed_principal),
+        "fixed_investment_return": str(fixed_accrued),
         "fixed_investment_total": str(fixed_total),
         "stock_portfolio_idr": str(stock_total),
         "monthly_income": str(monthly_income),

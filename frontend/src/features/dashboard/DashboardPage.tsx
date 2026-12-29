@@ -19,6 +19,8 @@ import { useUIStore } from '@/stores/uiStore';
 interface DashboardSummary {
   net_worth: string;
   liquid_balance: string;
+  fixed_investment_principal?: string;
+  fixed_investment_return?: string;
   fixed_investment_total: string;
   stock_portfolio_idr: string;
   monthly_income: string;
@@ -124,10 +126,15 @@ export function DashboardPage() {
                 to="/money?tab=investments"
                 className="rounded-lg p-2 -m-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
               >
-                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Aset Tetap</p>
+                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Aset Tetap (Obligasi)</p>
                 <p className="mt-0.5 font-semibold tabular-nums">
                   <PrivacyBlur>{formatIDR(data.fixed_investment_total)}</PrivacyBlur>
                 </p>
+                {Number(data.fixed_investment_return ?? 0) > 0 && (
+                  <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    <PrivacyBlur>+{formatIDR(data.fixed_investment_return!)}</PrivacyBlur>
+                  </p>
+                )}
               </Link>
             )}
             {flags.stocks && (

@@ -1,5 +1,7 @@
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
@@ -50,22 +52,112 @@ def _goal_to_response(g: SavingGoal) -> SavingGoalResponse:
     )
 
 
-def _fixed_to_response(inv: FixedInvestment) -> FixedInvestmentResponse:
-    annual = (inv.principal_amount * (inv.annual_yield_percent / Decimal("100"))).quantize(
+JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
+
+
+def compute_fixed_investment_metrics(inv: FixedInvestment, today=None) -> dict[str, Decimal | int | None]:
+    ref_today = today or datetime.now(JAKARTA_TZ).date()
+    principal = Decimal(inv.principal_amount)
+    yield_pct = Decimal(inv.annual_yield_percent or 0)
+    tax_pct = Decimal(getattr(inv, "tax_fee_percent", 0) or 0)
+    admin_monthly = Decimal(getattr(inv, "admin_fee_monthly", 0) or 0)
+
+    gross_annual = (principal * (yield_pct / Decimal("100"))).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
-    monthly = (annual / Decimal("12")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    gross_monthly = (gross_annual / Decimal("12")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+    tax_annual = (gross_annual * (tax_pct / Decimal("100"))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    admin_annual = (admin_monthly * Decimal("12")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    net_annual = max(Decimal("0.00"), gross_annual - tax_annual - admin_annual).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    net_monthly = (net_annual / Decimal("12")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    monthly_fee_deduction = max(Decimal("0.00"), gross_monthly - net_monthly).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    net_yield_pct = (
+        ((net_annual / principal) * Decimal("100")).quantize(
+            Decimal("0.001"), rounding=ROUND_HALF_UP
+        )
+        if principal > 0
+        else Decimal("0.000")
+    )
+
+    effective_end = (
+        min(ref_today, inv.maturity_date) if inv.maturity_date is not None else ref_today
+    )
+    days_held = max(0, (effective_end - inv.start_date).days)
+    accrued_net = (
+        (net_annual * Decimal(days_held) / Decimal("365")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        if days_held > 0 and net_annual > 0
+        else Decimal("0.00")
+    )
+    current_value = (principal + accrued_net).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+    maturity_value: Decimal | None = None
+    if inv.maturity_date is not None and inv.maturity_date >= inv.start_date:
+        total_days = (inv.maturity_date - inv.start_date).days
+        mat_return = (
+            (net_annual * Decimal(total_days) / Decimal("365")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            if total_days > 0 and net_annual > 0
+            else Decimal("0.00")
+        )
+        maturity_value = (principal + mat_return).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+
+    return {
+        "tax_fee_percent": tax_pct,
+        "admin_fee_monthly": admin_monthly,
+        "net_yield_percent": net_yield_pct,
+        "gross_monthly_return": gross_monthly,
+        "monthly_fee_deduction": monthly_fee_deduction,
+        "estimated_monthly_return": net_monthly,
+        "estimated_annual_return": net_annual,
+        "days_held": days_held,
+        "accrued_net_return": accrued_net,
+        "current_value": current_value,
+        "maturity_value": maturity_value,
+    }
+
+
+def _fixed_to_response(inv: FixedInvestment) -> FixedInvestmentResponse:
+    m = compute_fixed_investment_metrics(inv)
     return FixedInvestmentResponse(
         id=inv.id,
         name=inv.name,
         asset_type=inv.asset_type,
         principal_amount=inv.principal_amount,
         annual_yield_percent=inv.annual_yield_percent,
+        tax_fee_percent=m["tax_fee_percent"],  # type: ignore[arg-type]
+        admin_fee_monthly=m["admin_fee_monthly"],  # type: ignore[arg-type]
+        net_yield_percent=m["net_yield_percent"],  # type: ignore[arg-type]
         start_date=inv.start_date,
         maturity_date=inv.maturity_date,
         notes=inv.notes,
-        estimated_monthly_return=monthly,
-        estimated_annual_return=annual,
+        gross_monthly_return=m["gross_monthly_return"],  # type: ignore[arg-type]
+        monthly_fee_deduction=m["monthly_fee_deduction"],  # type: ignore[arg-type]
+        estimated_monthly_return=m["estimated_monthly_return"],  # type: ignore[arg-type]
+        estimated_annual_return=m["estimated_annual_return"],  # type: ignore[arg-type]
+        days_held=m["days_held"],  # type: ignore[arg-type]
+        accrued_net_return=m["accrued_net_return"],  # type: ignore[arg-type]
+        current_value=m["current_value"],  # type: ignore[arg-type]
+        maturity_value=m["maturity_value"],  # type: ignore[arg-type]
         created_at=inv.created_at,
     )
 

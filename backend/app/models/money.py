@@ -301,6 +301,12 @@ class FixedInvestment(Base):
     annual_yield_percent: Mapped[Decimal] = mapped_column(
         Numeric(6, 3), nullable=False, default=Decimal("0.000"), server_default="0"
     )
+    tax_fee_percent: Mapped[Decimal] = mapped_column(
+        Numeric(6, 3), nullable=False, default=Decimal("0.000"), server_default="0"
+    )
+    admin_fee_monthly: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     maturity_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

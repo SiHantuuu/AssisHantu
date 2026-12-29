@@ -186,7 +186,9 @@ class FixedInvestmentCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
     asset_type: Literal["bond", "deposit", "gold", "mutual_fund"]
     principal_amount: Decimal = Field(gt=0)
-    annual_yield_percent: Decimal = Field(default=Decimal("0"), ge=0)
+    annual_yield_percent: Decimal = Field(default=Decimal("0"), ge=0, le=500)
+    tax_fee_percent: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    admin_fee_monthly: Decimal = Field(default=Decimal("0"), ge=0)
     start_date: date
     maturity_date: date | None = None
     notes: str | None = None
@@ -196,7 +198,9 @@ class FixedInvestmentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
     asset_type: Literal["bond", "deposit", "gold", "mutual_fund"] | None = None
     principal_amount: Decimal | None = Field(default=None, gt=0)
-    annual_yield_percent: Decimal | None = Field(default=None, ge=0)
+    annual_yield_percent: Decimal | None = Field(default=None, ge=0, le=500)
+    tax_fee_percent: Decimal | None = Field(default=None, ge=0, le=100)
+    admin_fee_monthly: Decimal | None = Field(default=None, ge=0)
     start_date: date | None = None
     maturity_date: date | None = None
     notes: str | None = None
@@ -210,11 +214,20 @@ class FixedInvestmentResponse(BaseModel):
     asset_type: str
     principal_amount: Decimal
     annual_yield_percent: Decimal
+    tax_fee_percent: Decimal
+    admin_fee_monthly: Decimal
+    net_yield_percent: Decimal
     start_date: date
     maturity_date: date | None
     notes: str | None
+    gross_monthly_return: Decimal
+    monthly_fee_deduction: Decimal
     estimated_monthly_return: Decimal
     estimated_annual_return: Decimal
+    days_held: int
+    accrued_net_return: Decimal
+    current_value: Decimal
+    maturity_value: Decimal | None = None
     created_at: datetime
 
 
