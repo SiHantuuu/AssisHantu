@@ -8,7 +8,7 @@ import {
   Heart,
   Plus,
   Shuffle,
-  Sparkles,
+  ListChecks,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -429,7 +429,7 @@ export function RelationshipPage() {
                         <div className="min-w-0">
                           <p className="font-medium break-words">{n.content}</p>
                           {n.category && (
-                            <span className="text-[10px] text-[#5C5C57] dark:text-[#9B9B97]">
+                            <span className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
                               {n.category}
                             </span>
                           )}
@@ -486,7 +486,7 @@ export function RelationshipPage() {
                         <div className="min-w-0">
                           <p className="font-medium break-words">{n.content}</p>
                           {n.category && (
-                            <span className="text-[10px] text-[#5C5C57] dark:text-[#9B9B97]">
+                            <span className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
                               {n.category}
                             </span>
                           )}
@@ -716,7 +716,7 @@ export function RelationshipPage() {
           {pickedIdea && (
             <div className="rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/5 px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
-                <Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <ListChecks className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                 <span>
                   Pilihan acak: <strong>{pickedIdea.title}</strong> ({formatIDR(Number(pickedIdea.est_cost))})
                 </span>

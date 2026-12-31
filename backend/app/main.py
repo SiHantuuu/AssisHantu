@@ -26,6 +26,7 @@ from app.routers import (
     search,
     shared_spaces,
     stocks,
+    todos,
     uploads,
     workspace,
 )
@@ -100,6 +101,7 @@ app.include_router(push_settings.router, prefix="/api/v1")
 app.include_router(relationship.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(shared_spaces.router, prefix="/api/v1")
+app.include_router(todos.router, prefix="/api/v1")
 app.include_router(uploads.router, prefix="/api/v1")
 
 

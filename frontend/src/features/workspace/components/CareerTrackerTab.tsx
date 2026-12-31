@@ -460,10 +460,13 @@ export function CareerTrackerTab() {
         <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
           Menampilkan {items.length} lowongan
         </span>
-        <select
+        <SelectField
+          fieldSize="sm"
+          wrapperClassName="w-40"
+          aria-label="Filter tahap lamaran"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+          className="rounded-xl"
         >
           <option value="">Semua Tahap</option>
           {STAGES.map((s) => (
@@ -471,7 +474,7 @@ export function CareerTrackerTab() {
               {s.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       {isLoading && !data ? (
@@ -510,7 +513,7 @@ export function CareerTrackerTab() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <h3 className="font-bold text-sm truncate">{app.company_name}</h3>
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${
                           app.has_reached_out
                             ? 'bg-emerald-500/15 text-emerald-500'
                             : 'bg-amber-500/15 text-amber-500'
@@ -610,7 +613,10 @@ export function CareerTrackerTab() {
                     </button>
                   </div>
 
-                  <select
+                  <SelectField
+                    fieldSize="sm"
+                    wrapperClassName="w-32"
+                    aria-label={`Ubah tahap ${app.company_name}`}
                     value={app.application_stage}
                     onChange={(e) =>
                       void updateApp.mutateAsync({
@@ -618,14 +624,14 @@ export function CareerTrackerTab() {
                         application_stage: e.target.value,
                       })
                     }
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2 py-1 text-[11px] font-medium focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                    className="min-h-[30px] text-[11px]"
                   >
                     {STAGES.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.label}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
               </div>
             );

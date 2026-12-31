@@ -1,22 +1,28 @@
 import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Camera,
   ChevronRight,
   Landmark,
   LayoutGrid,
   PieChart,
   Plus,
+  Repeat,
   Smartphone,
+  Lightbulb,
+  Target,
   Trash2,
   Wallet as WalletIcon,
+  X,
 } from 'lucide-react';
+import { apiFetch } from '@/api/client';
 import { CurrencyInput, SelectField } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import { MoneyFeatureGrid } from '@/features/money/components/MoneyFeatureGrid';
 import { parseDigitalReceiptNote } from '@/features/money/digitalReceipt';
 import {
   useBudgets,
@@ -27,6 +33,7 @@ import {
 } from '@/features/money/hooks/useMoneyCore';
 import type { Wallet } from '@/features/money/types';
 import { currentMonthYear, formatDateID, formatIDR } from '@/lib/formatters';
+import { useUIStore } from '@/stores/uiStore';
 
 export type MoneySubTab =
   | 'overview'
@@ -52,9 +59,44 @@ export function MoneyOverviewTab({
   onNavigateTab,
 }: MoneyOverviewTabProps) {
   const [period, setPeriod] = useState<'monthly' | 'daily'>('monthly');
+  const flags = useUIStore((s) => s.featureFlags);
+  const appTemplate = useUIStore((s) => s.appTemplate);
+  const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
+  const [tipDismissed, setTipDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('assisthantu_money_focus_tip_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
   const { data, isLoading, isError, refetch } = useWallets(period);
   const { data: budgets } = useBudgets(currentMonthYear());
   const { data: recentTx } = useTransactions({});
+  const { data: subsData } = useQuery({
+    queryKey: ['subscriptions'],
+    queryFn: () => apiFetch<{ items: Array<{ is_active?: boolean; amount?: string }> }>('/subscriptions'),
+    enabled: flags.money_subscriptions,
+    staleTime: 60_000,
+  });
+  const { data: goalsData } = useQuery({
+    queryKey: ['saving-goals'],
+    queryFn: () => apiFetch<Array<{ id: number }>>('/goals'),
+    enabled: flags.money_goals,
+    staleTime: 60_000,
+  });
+  const { data: invData } = useQuery({
+    queryKey: ['fixed-investments'],
+    queryFn: () => apiFetch<{ total_current_value?: string; items?: Array<{ id: number }> }>('/investments/fixed'),
+    enabled: flags.money_investments,
+    staleTime: 60_000,
+  });
+  const { data: debtsData } = useQuery({
+    queryKey: ['debts'],
+    queryFn: () => apiFetch<Array<{ status?: string }>>('/debts'),
+    enabled: flags.money_split_debts,
+    staleTime: 60_000,
+  });
   const createWallet = useCreateWallet();
   const deleteWallet = useDeleteWallet();
 
@@ -188,7 +230,7 @@ export function MoneyOverviewTab({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onOpenNewTx}
@@ -196,14 +238,6 @@ export function MoneyOverviewTab({
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>Transaksi</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenScan}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/60 px-3 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition-all"
-          >
-            <Camera className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
-            <span>Scan Struk</span>
           </button>
           <button
             type="button"
@@ -215,6 +249,17 @@ export function MoneyOverviewTab({
           </button>
         </div>
       </div>
+
+      <MoneyFeatureGrid
+        onNavigateTab={(t) => onNavigateTab(t)}
+        onOpenScan={onOpenScan}
+        badges={{
+          subscriptions: (subsData?.items ?? []).filter((s) => s.is_active !== false).length,
+          goals: (goalsData ?? []).length,
+          debts: (debtsData ?? []).filter((d) => d.status !== 'paid').length,
+          investments: (invData?.items ?? []).length,
+        }}
+      />
 
       <button
         type="button"
@@ -347,6 +392,113 @@ export function MoneyOverviewTab({
           </div>
         )}
       </div>
+
+      {(flags.money_subscriptions || flags.money_goals || flags.money_investments) && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {flags.money_subscriptions && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('subscriptions')}
+              className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-3.5 text-left hover:border-[#2563EB]/40 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                  <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+                  Langganan
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#9B9B97]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-sm font-bold tabular-nums">
+                {(subsData?.items ?? []).filter((s) => s.is_active !== false).length} aktif
+              </p>
+              <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                Pantau tagihan rutin &amp; pengingat H-5
+              </p>
+            </button>
+          )}
+          {flags.money_goals && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('goals')}
+              className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-3.5 text-left hover:border-[#2563EB]/40 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  <Target className="h-3.5 w-3.5" aria-hidden="true" />
+                  Goals &amp; Planner
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#9B9B97]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-sm font-bold tabular-nums">
+                {(goalsData ?? []).length} target tabungan
+              </p>
+              <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                Atur target harian, mingguan, atau bulanan
+              </p>
+            </button>
+          )}
+          {flags.money_investments && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('investments')}
+              className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-3.5 text-left hover:border-[#2563EB]/40 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
+                  <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
+                  Investasi Tetap
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#9B9B97]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-sm font-bold tabular-nums">
+                <PrivacyBlur>
+                  {formatIDR(Number(invData?.total_current_value ?? 0))}
+                </PrivacyBlur>
+              </p>
+              <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                Obligasi, deposito &amp; aset berbunga
+              </p>
+            </button>
+          )}
+        </div>
+      )}
+
+      {appTemplate === 'all_in_one' && !tipDismissed && (
+        <div className="rounded-xl border border-[#2563EB]/25 bg-[#2563EB]/[0.06] px-3.5 py-3 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Lightbulb className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-xs text-[#1F1F1F] dark:text-[#ECECEC] leading-relaxed">
+                Sering pakai fitur keuangan? Kamu bisa ganti ke Template{' '}
+                <strong>Fokus Keuangan</strong> agar Dompet, Transaksi, Budget, Rencana, dan
+                Laporan langsung tampil di menu bawah.
+              </p>
+              <button
+                type="button"
+                onClick={() => setTemplateModalOpen(true)}
+                className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+              >
+                Coba Template Fokus Keuangan
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup tips"
+            onClick={() => {
+              setTipDismissed(true);
+              try {
+                localStorage.setItem('assisthantu_money_focus_tip_dismissed', '1');
+              } catch {
+                // ignore
+              }
+            }}
+            className="rounded-md p-1 text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {latestFive.length > 0 && (
         <div className="space-y-3">

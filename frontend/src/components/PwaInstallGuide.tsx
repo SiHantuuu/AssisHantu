@@ -6,7 +6,7 @@ import {
   PlusSquare,
   Share,
   Smartphone,
-  Sparkles,
+  Info,
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
@@ -108,7 +108,7 @@ export function PwaTutorialContent() {
       ) : (
         <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 text-xs space-y-1">
           <p className="font-semibold flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+            <Info className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
             Kenapa dipasang jadi PWA?
           </p>
           <p className="text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">

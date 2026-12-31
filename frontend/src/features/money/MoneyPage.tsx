@@ -193,7 +193,7 @@ export function MoneyPage() {
               className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Kembali</span>
+              <span>Money</span>
             </button>
             <span className="text-sm font-bold truncate">{currentTabLabel}</span>
             <button
@@ -201,7 +201,7 @@ export function MoneyPage() {
               onClick={() => setMenuSheetOpen(true)}
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold active:scale-95 transition-transform"
             >
-              <span>Menu</span>
+              <span>Pindah</span>
               <ChevronDown className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" />
             </button>
           </div>

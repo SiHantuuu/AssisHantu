@@ -155,10 +155,10 @@ export function SubscriptionsTab() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-semibold text-sm truncate">{sub.name}</p>
-                    <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-2 py-0.5 text-[10px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
+                    <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-2 py-0.5 text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
                       {CYCLE_LABEL[sub.billing_cycle] ?? sub.billing_cycle}
                     </span>
-                    <span className="rounded-md bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                    <span className="rounded-md bg-[#2563EB]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                       Pengingat H-{sub.reminder_days_before ?? 5}
                     </span>
                   </div>

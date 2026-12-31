@@ -286,7 +286,7 @@ export function GoalsPlannerTab() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold truncate">{g.name}</p>
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                           g.status === 'achieved'
                             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]'
@@ -459,7 +459,7 @@ export function GoalsPlannerTab() {
                   }`}
                 >
                   <p className="text-xs font-bold">{opt.label}</p>
-                  <p className="text-[10px] text-[#5C5C57] dark:text-[#9B9B97] mt-0.5">{opt.sub}</p>
+                  <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97] mt-0.5">{opt.sub}</p>
                 </button>
               ))}
             </div>
@@ -505,7 +505,7 @@ export function GoalsPlannerTab() {
             <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 space-y-2.5">
               <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
                 Mode fleksibel: kamu bebas setor kapan saja atau gunakan tombol{' '}
-                <strong>Acak 🎲</strong> di kartu target untuk memilih nominal kejutan.
+                <strong>Acak</strong> di kartu target untuk memilih nominal kejutan.
               </p>
               <div>
                 <label className="block text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1">

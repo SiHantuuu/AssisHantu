@@ -107,7 +107,7 @@ export function RecurringTransactionsPanel() {
         <div className="flex items-center gap-2 min-w-0">
           <Repeat className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
           <span className="text-xs font-semibold">Transaksi Berulang Otomatis</span>
-          <span className="rounded-md bg-[#F7F7F5] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[10px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+          <span className="rounded-md bg-[#F7F7F5] dark:bg-[#191919] border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
             {items.length} aktif
           </span>
         </div>

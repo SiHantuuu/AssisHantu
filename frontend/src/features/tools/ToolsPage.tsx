@@ -1,15 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Download, Heart, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Wrench } from 'lucide-react';
 
 const TOOLS = [
-  {
-    to: '/relationship',
-    title: 'For Relationship (Love)',
-    description:
-      'Catatan Do & Don\'t, hal penting tentang dia, tanggal spesial, ide kencan, budget nikah, dan kalkulator kehamilan.',
-    icon: Heart,
-    badge: 'Pribadi',
-  },
   {
     to: '/watermark-ktp',
     title: 'Watermark KTP (Lokal)',
@@ -17,14 +9,6 @@ const TOOLS = [
       'Tambahkan watermark tanggal & keperluan pada foto KTP langsung di perangkat Anda tanpa mengunggah ke server.',
     icon: ShieldCheck,
     badge: 'Lokal & Privat',
-  },
-  {
-    to: '/settings',
-    title: 'Ekspor, Impor CSV & Backup',
-    description:
-      'Unduh transaksi ke CSV, simpan backup JSON penuh, atau impor mutasi bank/e-wallet dengan pemetaan kolom.',
-    icon: Download,
-    badge: 'Data',
   },
 ];
 
@@ -38,7 +22,7 @@ export function ToolsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Tools</h1>
           <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-            Kumpulan alat bantu lokal dan utilitas cepat di desktop maupun HP.
+            Kumpulan alat bantu utilitas lokal yang berjalan langsung di perangkat Anda.
           </p>
         </div>
       </div>

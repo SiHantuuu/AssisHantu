@@ -13,7 +13,7 @@ import {
   Receipt,
   Repeat,
   ShieldCheck,
-  Sparkles,
+  CalendarCheck,
   Target,
   TrendingUp,
   Users,
@@ -358,7 +358,7 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
         items: [{ to: '/', label: 'Home', icon: Home, matchPath: '/' }],
       },
       {
-        label: 'Workspace',
+        label: 'Aktivitas',
         items: [
           {
             to: '/workspace?tab=notes',
@@ -450,7 +450,7 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
     description:
       'Menu bersih berisi pencatatan uang harian, langganan, target tabungan, kalender libur & siklus haid, serta catatan cepat.',
     brandBadge: 'Daily',
-    icon: Sparkles,
+    icon: CalendarCheck,
     defaultRoute: '/',
     featureFlags: {
       money: true,
@@ -577,7 +577,7 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
           },
           {
             to: '/workspace',
-            label: 'Workspace',
+            label: 'Aktivitas',
             icon: FolderKanban,
             matchPath: '/workspace',
             requiresFlag: 'workspace',
@@ -604,7 +604,7 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
       },
       {
         to: '/workspace',
-        label: 'Workspace',
+        label: 'Aktivitas',
         icon: FolderKanban,
         matchPath: '/workspace',
         requiresFlag: 'workspace',
@@ -613,8 +613,8 @@ export const APP_TEMPLATES: AppTemplateConfig[] = [
   },
 ];
 
-const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
-  label: 'Tools & Alat Lokal',
+const RELATIONSHIP_NAV_GROUP: TemplateNavGroup = {
+  label: 'Pribadi',
   items: [
     {
       to: '/relationship',
@@ -622,6 +622,12 @@ const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
       icon: Heart,
       matchPath: '/relationship',
     },
+  ],
+};
+
+const LOCAL_TOOLS_NAV_GROUP: TemplateNavGroup = {
+  label: 'Tools',
+  items: [
     {
       to: '/tools',
       label: 'Semua Tools',
@@ -641,7 +647,7 @@ export function getAppTemplateConfig(id: AppTemplateId): AppTemplateConfig {
   const base = APP_TEMPLATES.find((t) => t.id === id) ?? APP_TEMPLATES[APP_TEMPLATES.length - 1];
   return {
     ...base,
-    sidebarGroups: [...base.sidebarGroups, LOCAL_TOOLS_NAV_GROUP],
+    sidebarGroups: [...base.sidebarGroups, RELATIONSHIP_NAV_GROUP, LOCAL_TOOLS_NAV_GROUP],
   };
 }
 

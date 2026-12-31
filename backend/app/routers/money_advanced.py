@@ -495,6 +495,86 @@ def delete_fixed_investment(
     db.commit()
 
 
+# --- Live Precious Metal Spot Prices (Gold & Silver in IDR/gram) ---
+_METAL_CACHE: dict[str, object] = {"expires_at": 0.0, "data": None}
+_TROY_OZ_TO_GRAM = 31.1034768
+
+
+async def _fetch_metal_prices() -> dict[str, object]:
+    import asyncio
+    import time
+    from datetime import UTC, datetime
+
+    import httpx
+
+    gold_oz: float | None = None
+    silver_oz: float | None = None
+    usd_idr: float = 16200.0
+
+    async with httpx.AsyncClient(
+        timeout=8.0,
+        headers={"User-Agent": "AssistHantu/1.0", "Accept": "application/json"},
+    ) as client:
+        async def _get_json(url: str) -> dict[str, object] | None:
+            try:
+                resp = await client.get(url)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    return data if isinstance(data, dict) else None
+            except Exception:
+                return None
+            return None
+
+        xau_data, xag_data, fx_data = await asyncio.gather(
+            _get_json("https://api.gold-api.com/price/XAU"),
+            _get_json("https://api.gold-api.com/price/XAG"),
+            _get_json("https://open.er-api.com/v6/latest/USD"),
+        )
+
+    if xau_data and isinstance(xau_data.get("price"), (int, float)):
+        val = float(xau_data["price"])
+        if val > 0:
+            gold_oz = val
+
+    if xag_data and isinstance(xag_data.get("price"), (int, float)):
+        val = float(xag_data["price"])
+        if val > 0:
+            silver_oz = val
+
+    if fx_data and isinstance(fx_data.get("rates"), dict):
+        idr_val = fx_data["rates"].get("IDR")
+        if isinstance(idr_val, (int, float)) and float(idr_val) > 0:
+            usd_idr = float(idr_val)
+
+    gold_idr_g = round((gold_oz * usd_idr) / _TROY_OZ_TO_GRAM) if gold_oz else None
+    silver_idr_g = round((silver_oz * usd_idr) / _TROY_OZ_TO_GRAM) if silver_oz else None
+
+    result: dict[str, object] = {
+        "gold_idr_per_gram": gold_idr_g,
+        "silver_idr_per_gram": silver_idr_g,
+        "gold_usd_per_oz": round(gold_oz, 2) if gold_oz else None,
+        "silver_usd_per_oz": round(silver_oz, 2) if silver_oz else None,
+        "usd_idr": round(usd_idr),
+        "source": "gold-api.com",
+        "updated_at": datetime.now(UTC).isoformat(),
+    }
+    if gold_idr_g or silver_idr_g:
+        _METAL_CACHE["data"] = result
+        _METAL_CACHE["expires_at"] = time.time() + 600  # 10 min cache
+    return result
+
+
+@router.get("/fixed-investments/metal-prices")
+async def get_metal_prices(force: bool = False) -> dict[str, object]:
+    import time
+
+    cached = _METAL_CACHE.get("data")
+    expires_at = float(_METAL_CACHE.get("expires_at") or 0.0)
+    if not force and cached is not None and time.time() < expires_at:
+        return cached  # type: ignore[return-value]
+    return await _fetch_metal_prices()
+
+
 # --- Receipt Scan OCR ---
 @router.post("/receipts/scan", response_model=ReceiptScanResponse)
 async def scan_receipt(

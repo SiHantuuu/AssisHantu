@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { SelectField } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
@@ -158,10 +159,13 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
             onChange={(e) => setMonth(e.target.value)}
             className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
-          <select
+          <SelectField
+            fieldSize="sm"
+            wrapperClassName="w-full md:w-auto min-w-[140px]"
+            aria-label="Filter dompet"
             value={walletFilter}
             onChange={(e) => setWalletFilter(e.target.value)}
-            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            className="min-h-[38px] rounded-xl"
           >
             <option value="">Semua Dompet</option>
             {(walletsData?.items ?? []).map((w) => (
@@ -169,17 +173,20 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                 {w.name}
               </option>
             ))}
-          </select>
-          <select
+          </SelectField>
+          <SelectField
+            fieldSize="sm"
+            wrapperClassName="w-full md:w-auto min-w-[132px]"
+            aria-label="Filter tipe transaksi"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full md:w-auto rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-2 text-xs sm:text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            className="min-h-[38px] rounded-xl"
           >
             <option value="">Semua Tipe</option>
             <option value="expense">Pengeluaran</option>
             <option value="income">Pemasukan</option>
             <option value="transfer">Transfer</option>
-          </select>
+          </SelectField>
         </div>
       </div>
 
@@ -237,7 +244,7 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                         {displayNote || catName || tx.type}
                       </p>
                       {catName && displayNote && (
-                        <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[10px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                        <span className="rounded-md bg-[#F7F7F5] dark:bg-[#202020] border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
                           {catName}
                         </span>
                       )}
@@ -245,7 +252,7 @@ export function TransactionsTab({ onOpenNewTx, initialWalletId }: TransactionsTa
                         <button
                           type="button"
                           onClick={() => setViewingReceipt({ tx, receipt })}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#2563EB]/10 hover:bg-[#2563EB]/20 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#2563EB]/10 hover:bg-[#2563EB]/20 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
                         >
                           <FileText className="h-3 w-3" />
                           Lihat Struk Digital ({receipt.items.length} item)

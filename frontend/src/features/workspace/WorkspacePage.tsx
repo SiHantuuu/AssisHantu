@@ -27,6 +27,7 @@ import { ConfirmModal, Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { CareerTrackerTab } from '@/features/workspace/components/CareerTrackerTab';
 import { JobListingsTab } from '@/features/workspace/components/JobListingsTab';
+import { TodoTab } from '@/features/workspace/components/TodoTab';
 import {
   computeNoteAutoSum,
   evaluateInlineMath,
@@ -64,11 +65,11 @@ interface IdeaItem {
 }
 
 const IDEA_STATUSES: Array<{ id: IdeaStatus; label: string }> = [
-  { id: 'backlog', label: 'Backlog' },
-  { id: 'exploring', label: 'Exploring' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'executed', label: 'Executed' },
-  { id: 'archived', label: 'Archived' },
+  { id: 'backlog', label: 'Ide Baru' },
+  { id: 'exploring', label: 'Sedang Diriset' },
+  { id: 'in_progress', label: 'Dikerjakan' },
+  { id: 'executed', label: 'Selesai' },
+  { id: 'archived', label: 'Arsip' },
 ];
 
 function InteractiveTableEditor({
@@ -106,9 +107,9 @@ function InteractiveTableEditor({
   const hasAnyNumericCol = colSums.some((s) => s !== null);
 
   return (
-    <div className="w-full max-w-full rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3 space-y-2.5">
+    <div className="w-full max-w-full rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-2.5 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
           <TableIcon className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
           Tabel #{tableNumber}
         </span>
@@ -206,7 +207,7 @@ function InteractiveTableEditor({
                         className="w-full min-h-[36px] rounded px-2 py-1 bg-transparent focus:bg-[#F7F7F5] dark:focus:bg-[#191919] border border-transparent focus:border-[#2563EB] tabular-nums"
                       />
                       {formulaVal !== null && (
-                        <span className="block px-2 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
+                        <span className="block px-2 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
                           = {formulaVal.toLocaleString('id-ID')}
                         </span>
                       )}
@@ -851,18 +852,18 @@ function NotesTab() {
                 className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed font-mono focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
               />
             ) : (
-              <div className="space-y-3">
+              <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5]/60 dark:bg-[#191919] p-3.5 sm:p-4 space-y-2 min-h-[240px]">
                 {parsedDoc.segments.length === 0 ? (
                   <textarea
                     ref={textareaRef}
                     value={draftContent}
                     onChange={(e) => setDraftContent(e.target.value)}
                     onKeyDown={(e) => applySmartKeyDown(e, draftContent, setDraftContent)}
-                    rows={8}
+                    rows={9}
                     placeholder={
-                      'Tulis catatan atau daftar bebas di sini...\nContoh:\n- Kopi susu 25.000\n- Makan siang 35rb\nAtau tekan "+ Tabel" di atas untuk langsung membuat tabel.'
+                      'Tulis catatan atau daftar bebas di sini...\nContoh:\n- Kopi susu 25.000\n- Makan siang 35rb\nAtau tekan "+ Tabel" di atas untuk menyisipkan tabel.'
                     }
-                    className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                    className="w-full bg-transparent border-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563EB] dark:focus-visible:outline-[#60A5FA] focus-visible:outline-offset-2 p-0 text-sm leading-relaxed resize-none"
                   />
                 ) : (
                   parsedDoc.segments.map((seg, segIdx) => {
@@ -884,10 +885,15 @@ function NotesTab() {
                       );
                     }
                     const textVal = seg.lines.join('\n');
-                    const rowsCount = Math.max(
-                      parsedDoc.tables.length === 0 ? 8 : 3,
-                      Math.min(18, seg.lines.length + 1),
-                    );
+                    const isEmpty = textVal.trim().length === 0;
+                    const rowsCount =
+                      parsedDoc.tables.length === 0
+                        ? Math.max(9, Math.min(20, seg.lines.length + 1))
+                        : isEmpty
+                          ? segIdx === parsedDoc.segments.length - 1
+                            ? 2
+                            : 1
+                          : Math.max(1, Math.min(18, seg.lines.length));
                     return (
                       <textarea
                         key={`txt-${segIdx}`}
@@ -904,10 +910,10 @@ function NotesTab() {
                         rows={rowsCount}
                         placeholder={
                           segIdx === 0
-                            ? 'Tulis catatan, list (- item 25.000), atau tekan "+ Tabel" di atas...'
-                            : 'Tulis lanjutan catatan di bawah tabel...'
+                            ? 'Tulis catatan di sini...'
+                            : 'Lanjutkan menulis di bawah tabel...'
                         }
-                        className="w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                        className="w-full bg-transparent border-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563EB] dark:focus-visible:outline-[#60A5FA] focus-visible:outline-offset-2 p-0 text-sm leading-relaxed resize-none"
                       />
                     );
                   })
@@ -1059,9 +1065,38 @@ function NotesTab() {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 p-12 text-center text-sm text-slate-500 dark:text-zinc-400">
-            Pilih catatan di sebelah kiri atau buat catatan baru untuk menulis list, tabel, dan
-            penjumlahan otomatis.
+          <div className="rounded-2xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-6 sm:p-8 space-y-5">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold">Mulai Menulis di Notes</h2>
+              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+                Pilih catatan di sebelah kiri atau mulai dari template. Tulis angka (misal{' '}
+                <code>Kopi 25.000</code>) untuk dijumlahkan otomatis, buat tabel visual, atau
+                hubungkan antar catatan dengan <code>[[Judul Catatan]]</code>.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {noteTemplates.map((tpl) => (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  onClick={() =>
+                    void createNote.mutateAsync({ title: tpl.title, content: tpl.content })
+                  }
+                  className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] p-3.5 text-left hover:border-[#2563EB] transition-colors space-y-1"
+                >
+                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
+                    + {tpl.label}
+                  </p>
+                  <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+                    {tpl.label === 'Rencana Belanja'
+                      ? 'Tabel barang & hitung total Rp otomatis'
+                      : tpl.label === 'Notulen Rapat'
+                        ? 'Agenda, keputusan & checklist tindak lanjut'
+                        : 'Catatan syukur, fokus & refleksi harian'}
+                  </p>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1088,7 +1123,8 @@ function NotesTab() {
 
 function IdeasTab() {
   const qc = useQueryClient();
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('list');
+  const [quickIdeaTitle, setQuickIdeaTitle] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<string>('');
   const [open, setOpen] = useState(false);
   const [editingIdea, setEditingIdea] = useState<IdeaItem | null>(null);
@@ -1178,18 +1214,62 @@ function IdeasTab() {
 
   return (
     <div className="space-y-4">
+      <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-3.5 sm:p-4 space-y-3">
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold">Simpan Ide Cepat</p>
+          <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
+            Tampung ide bisnis, konten, atau proyek di sini, lalu pantau tahapnya dari Ide Baru sampai Selesai.
+          </p>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const clean = quickIdeaTitle.trim();
+            if (!clean) return;
+            void createIdea
+              .mutateAsync({
+                title: clean,
+                description: '',
+                priority: 'medium',
+                status: 'backlog',
+                tags: [],
+              })
+              .then(() => setQuickIdeaTitle(''));
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text"
+            value={quickIdeaTitle}
+            onChange={(e) => setQuickIdeaTitle(e.target.value)}
+            placeholder="Tulis ide singkat lalu tekan Enter..."
+            className="flex-1 min-w-0 min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#F7F7F5] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+          />
+          <button
+            type="submit"
+            disabled={createIdea.isPending || !quickIdeaTitle.trim()}
+            className="min-h-[40px] shrink-0 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+          >
+            Simpan
+          </button>
+        </form>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <select
+          <SelectField
+            fieldSize="sm"
+            wrapperClassName="w-40"
+            aria-label="Filter prioritas ide"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+            className="rounded-xl"
           >
             <option value="">Semua Prioritas</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
+            <option value="high">Prioritas Tinggi</option>
+            <option value="medium">Prioritas Sedang</option>
+            <option value="low">Prioritas Rendah</option>
+          </SelectField>
           <div className="flex rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5">
             <button
               type="button"
@@ -1297,7 +1377,7 @@ function IdeasTab() {
                     )}
                     <div className="flex items-center justify-between pt-1">
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase ${
                           idea.priority === 'high'
                             ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                             : idea.priority === 'medium'
@@ -1307,7 +1387,10 @@ function IdeasTab() {
                       >
                         {idea.priority}
                       </span>
-                      <select
+                      <SelectField
+                        fieldSize="sm"
+                        wrapperClassName="w-32"
+                        aria-label={`Ubah status ide ${idea.title}`}
                         value={idea.status}
                         onChange={(e) =>
                           void updateIdea.mutateAsync({
@@ -1315,14 +1398,14 @@ function IdeasTab() {
                             status: e.target.value as IdeaStatus,
                           })
                         }
-                        className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-transparent px-1.5 py-0.5 text-[11px] focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                        className="min-h-[28px] text-[11px]"
                       >
                         {IDEA_STATUSES.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.label}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                     </div>
                   </div>
                 ))}
@@ -1356,7 +1439,10 @@ function IdeasTab() {
               </button>
 
               <div className="flex items-center gap-2 shrink-0">
-                <select
+                <SelectField
+                  fieldSize="sm"
+                  wrapperClassName="w-36"
+                  aria-label={`Ubah status ide ${idea.title}`}
                   value={idea.status}
                   onChange={(e) =>
                     void updateIdea.mutateAsync({
@@ -1364,14 +1450,14 @@ function IdeasTab() {
                       status: e.target.value as IdeaStatus,
                     })
                   }
-                  className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 px-2.5 py-1.5 text-xs focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
+                  className="rounded-xl"
                 >
                   {IDEA_STATUSES.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1498,22 +1584,33 @@ export function WorkspacePage() {
   const tabParam = searchParams.get('tab');
   const activeQuickAction = useUIStore((s) => s.activeQuickAction);
   const flags = useUIStore((s) => s.featureFlags);
-  const [tab, setTab] = useState<'notes' | 'ideas' | 'career' | 'listings'>(
-    tabParam === 'career' && flags.career_tracker
+  const [tab, setTab] = useState<'todos' | 'notes' | 'ideas' | 'career'>(
+    (tabParam === 'career' || tabParam === 'listings') && flags.career_tracker
       ? 'career'
-      : tabParam === 'listings' && flags.career_tracker
-        ? 'listings'
-        : tabParam === 'ideas' && flags.idea_vault
-          ? 'ideas'
-          : 'notes',
+      : tabParam === 'ideas' && flags.idea_vault
+        ? 'ideas'
+        : tabParam === 'notes'
+          ? 'notes'
+          : 'todos',
+  );
+  const [careerSubTab, setCareerSubTab] = useState<'tracker' | 'listings'>(
+    tabParam === 'listings' ? 'listings' : 'tracker',
   );
 
   useEffect(() => {
-    if (tabParam === 'career' && flags.career_tracker) setTab('career');
-    else if (tabParam === 'listings' && flags.career_tracker) setTab('listings');
-    else if (tabParam === 'ideas' && flags.idea_vault) setTab('ideas');
-    else if (tabParam === 'notes' || !tabParam) setTab('notes');
-    else setTab('notes');
+    if (tabParam === 'listings' && flags.career_tracker) {
+      setTab('career');
+      setCareerSubTab('listings');
+    } else if (tabParam === 'career' && flags.career_tracker) {
+      setTab('career');
+      setCareerSubTab('tracker');
+    } else if (tabParam === 'ideas' && flags.idea_vault) {
+      setTab('ideas');
+    } else if (tabParam === 'notes') {
+      setTab('notes');
+    } else {
+      setTab('todos');
+    }
   }, [tabParam, flags.career_tracker, flags.idea_vault]);
 
   useEffect(() => {
@@ -1523,27 +1620,49 @@ export function WorkspacePage() {
     }
     if (activeQuickAction === 'note') {
       setTab('notes');
-      setSearchParams({});
+      setSearchParams({ tab: 'notes' });
     }
   }, [activeQuickAction, flags.idea_vault, setSearchParams]);
 
-  const switchTab = (next: 'notes' | 'ideas' | 'career' | 'listings') => {
+  const switchTab = (next: 'todos' | 'notes' | 'ideas' | 'career') => {
     setTab(next);
-    setSearchParams(next === 'notes' ? {} : { tab: next });
+    if (next === 'todos') {
+      setSearchParams({});
+    } else if (next === 'career') {
+      setSearchParams({ tab: careerSubTab === 'listings' ? 'listings' : 'career' });
+    } else {
+      setSearchParams({ tab: next });
+    }
+  };
+
+  const switchCareerSub = (sub: 'tracker' | 'listings') => {
+    setCareerSubTab(sub);
+    setSearchParams({ tab: sub === 'listings' ? 'listings' : 'career' }, { replace: true });
   };
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Workspace</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Aktivitas</h1>
         <p className="text-sm text-slate-500 dark:text-zinc-400">
-          Catatan Pintar (Tabel, List &amp; Hitung Otomatis)
+          To-Do Harian (Matriks Prioritas 4 Kuadran), Notes
           {flags.idea_vault ? ', Idea Vault' : ''}
-          {flags.career_tracker ? ' & Career Tracker' : ''}
+          {flags.career_tracker ? ' & Karier' : ''}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => switchTab('todos')}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+            tab === 'todos'
+              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+              : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+          }`}
+        >
+          To-Do
+        </button>
         <button
           type="button"
           onClick={() => switchTab('notes')}
@@ -1569,43 +1688,61 @@ export function WorkspacePage() {
           </button>
         )}
         {flags.career_tracker && (
-          <>
+          <button
+            type="button"
+            onClick={() => switchTab('career')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+              tab === 'career'
+                ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+            }`}
+          >
+            Karier
+          </button>
+        )}
+      </div>
+
+      {tab === 'todos' ? (
+        <TodoTab />
+      ) : tab === 'notes' ? (
+        <NotesTab />
+      ) : tab === 'ideas' && flags.idea_vault ? (
+        <IdeasTab />
+      ) : tab === 'career' && flags.career_tracker ? (
+        <div className="space-y-4">
+          <div className="inline-flex rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-1">
             <button
               type="button"
-              onClick={() => switchTab('career')}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                tab === 'career'
-                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
-                  : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+              onClick={() => switchCareerSub('tracker')}
+              className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                careerSubTab === 'tracker'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
               }`}
             >
               Career Tracker
             </button>
             <button
               type="button"
-              onClick={() => switchTab('listings')}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                tab === 'listings'
+              onClick={() => switchCareerSub('listings')}
+              className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                careerSubTab === 'listings'
                   ? 'bg-emerald-700 text-white'
-                  : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
+                  : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
               }`}
             >
               List Loker
             </button>
-          </>
-        )}
-      </div>
+          </div>
 
-      {tab === 'notes' ? (
-        <NotesTab />
-      ) : tab === 'ideas' && flags.idea_vault ? (
-        <IdeasTab />
-      ) : tab === 'listings' && flags.career_tracker ? (
-        <JobListingsTab onMovedToTracker={() => switchTab('career')} />
-      ) : tab === 'career' && flags.career_tracker ? (
-        <CareerTrackerTab />
+          {careerSubTab === 'listings' ? (
+            <JobListingsTab onMovedToTracker={() => switchCareerSub('tracker')} />
+          ) : (
+            <CareerTrackerTab />
+          )}
+        </div>
       ) : (
-        <NotesTab />
+        <TodoTab />
       )}
     </div>
   );

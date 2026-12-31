@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Check, Sparkles } from 'lucide-react';
+import { Check, LayoutGrid } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { Modal } from '@/components/Modal';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
@@ -51,6 +51,9 @@ export function TemplateOnboardingModal({ open, onClose }: TemplateOnboardingMod
       void qc.invalidateQueries({ queryKey: ['app-settings'] });
       onClose();
       navigate(cfg.defaultRoute, { replace: true });
+      if (!useUIStore.getState().tourCompleted) {
+        window.setTimeout(() => useUIStore.getState().startTour(), 350);
+      }
     },
     onError: () => {
       onClose();
@@ -74,7 +77,7 @@ export function TemplateOnboardingModal({ open, onClose }: TemplateOnboardingMod
     >
       <div className="space-y-4">
         <div className="flex items-start gap-2.5 rounded-xl border border-[#2563EB]/25 dark:border-[#60A5FA]/25 bg-[#2563EB]/5 p-3">
-          <Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
+          <LayoutGrid className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
           <p className="text-xs text-[#1F1F1F] dark:text-[#ECECEC] leading-relaxed">
             Menu navigasi bawah, sidebar, dan fitur akan langsung menyesuaikan fokus yang Anda
             pilih. Anda bisa ganti template atau atur fitur manual kapan saja di{' '}

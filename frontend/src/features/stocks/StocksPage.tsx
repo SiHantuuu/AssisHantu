@@ -403,7 +403,7 @@ function StockChart({
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
               {/* Google Finance style floating timestamp pill */}
               <div
-                className="absolute top-0 -translate-x-1/2 rounded-md bg-[#1F1F1F] dark:bg-[#ECECEC] text-[#FFFFFF] dark:text-[#191919] px-2 py-0.5 text-[10px] font-semibold tabular-nums whitespace-nowrap shadow-sm"
+                className="absolute top-0 -translate-x-1/2 rounded-md bg-[#1F1F1F] dark:bg-[#ECECEC] text-[#FFFFFF] dark:text-[#191919] px-2 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shadow-sm"
                 style={{
                   left: `${Math.max(46, Math.min((containerRef.current?.clientWidth ?? 300) - 46, scrubCoord.x))}px`,
                 }}
@@ -432,7 +432,7 @@ function StockChart({
       )}
 
       {inspected && (
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 px-2.5 py-1 text-[10px] sm:text-[11px] tabular-nums text-slate-500 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg bg-slate-50 dark:bg-zinc-950/70 px-2.5 py-1 text-[11px] sm:text-[11px] tabular-nums text-slate-500 dark:text-zinc-400">
           <span className="font-semibold text-slate-700 dark:text-zinc-200">
             {isScrubbing ? formatPointTime(inspected.time) : 'Tekan & geser grafik untuk cek titik harga'}
           </span>
@@ -487,7 +487,7 @@ function StockChart({
               key={t.id}
               type="button"
               onClick={() => setChartType(t.id)}
-              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                 chartType === t.id
                   ? 'bg-white dark:bg-zinc-900 text-[#2563EB] dark:text-[#60A5FA] shadow-xs'
                   : 'text-slate-500 dark:text-zinc-400'
@@ -768,18 +768,18 @@ function IdxDirectoryTab({
                       <div className="flex flex-wrap items-center gap-1">
                         <span className="font-semibold text-sm">{item.code}</span>
                         {item.is_syariah && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                             <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
                             Syariah
                           </span>
                         )}
                         {item.is_lq45 && (
-                          <span className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-1.5 py-0.5 text-[10px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
+                          <span className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] px-1.5 py-0.5 text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
                             LQ45
                           </span>
                         )}
                         {isFCA && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-rose-600/10 dark:bg-rose-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-rose-600/10 dark:bg-rose-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
                             <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
                             FCA
                           </span>
@@ -1391,7 +1391,7 @@ export function StocksPage() {
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="font-semibold text-sm">{item.symbol}</span>
-                              <span className="rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              <span className="rounded bg-emerald-700/10 dark:bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                 Whitelist
                               </span>
                               {item.alert_enabled && (

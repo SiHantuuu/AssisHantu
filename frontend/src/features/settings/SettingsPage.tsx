@@ -1,33 +1,32 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Bell,
   Calendar,
   Check,
   ChevronDown,
+  Compass,
   Download,
   FolderKanban,
   LayoutGrid,
   Lock,
   LogOut,
-  Moon,
   Plus,
   RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
-  Sparkles,
-  Sun,
+  Megaphone,
   TrendingUp,
-  Users,
   Wallet,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { SelectField, ToggleSwitch } from '@/components/FormControls';
+import { Modal } from '@/components/Modal';
 import { PwaTutorialContent } from '@/components/PwaInstallGuide';
+import { BottomNavCustomizer } from '@/features/settings/BottomNavCustomizer';
 import { CsvImportPanel } from '@/features/settings/CsvImportPanel';
-import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
+import { getAppTemplateConfig } from '@/lib/appTemplates';
 import { APP_VERSION } from '@/lib/changelog';
 import { signOutFirebase } from '@/lib/firebase';
 import { useAuthStore } from '@/stores/authStore';
@@ -69,16 +68,6 @@ interface AppSettingsResponse {
 
 type PushTestScenario = 'general' | 'daily_finance' | 'subscription' | 'stock' | 'career';
 type SectionKey = 'template' | 'features' | 'notifications' | 'appearance' | 'fab' | 'security' | 'pwa';
-
-const ALL_SECTIONS: SectionKey[] = [
-  'template',
-  'features',
-  'notifications',
-  'appearance',
-  'fab',
-  'security',
-  'pwa',
-];
 
 const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   daily_finance_enabled: true,
@@ -285,6 +274,8 @@ export function SettingsPage() {
 
   const theme = useUIStore((s) => s.theme);
   const toggleTheme = useUIStore((s) => s.toggleTheme);
+  const privacyBlur = useUIStore((s) => s.privacyBlur);
+  const togglePrivacyBlur = useUIStore((s) => s.togglePrivacyBlur);
   const setPinLocked = useUIStore((s) => s.setPinLocked);
   const fabMode = useUIStore((s) => s.fabMode);
   const setFabMode = useUIStore((s) => s.setFabMode);
@@ -292,7 +283,6 @@ export function SettingsPage() {
   const setFabLayout = useUIStore((s) => s.setFabLayout);
   const fabActions = useUIStore((s) => s.fabActions);
   const toggleFabAction = useUIStore((s) => s.toggleFabAction);
-  const setFabActions = useUIStore((s) => s.setFabActions);
   const featureFlags = useUIStore((s) => s.featureFlags);
   const setFeatureFlag = useUIStore((s) => s.setFeatureFlag);
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
@@ -310,6 +300,9 @@ export function SettingsPage() {
     pwa: false,
   });
 
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pwaModalOpen, setPwaModalOpen] = useState(false);
+  const [showAdvancedTests, setShowAdvancedTests] = useState(false);
   const [pin, setPin] = useState('');
   const [currentPin, setCurrentPin] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -321,7 +314,6 @@ export function SettingsPage() {
   const [backupStatus, setBackupStatus] = useState('');
   const [downloadingBackup, setDownloadingBackup] = useState<'csv' | 'json' | null>(null);
   const [testingScenario, setTestingScenario] = useState<PushTestScenario | null>(null);
-  const [templateSavedMsg, setTemplateSavedMsg] = useState('');
   const [featureSavedMsg, setFeatureSavedMsg] = useState('');
   const [notifSavedMsg, setNotifSavedMsg] = useState('');
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
@@ -349,32 +341,6 @@ export function SettingsPage() {
       setPrefsHydrated(true);
     }
   }, [appSettings, prefsHydrated, setFeatureFlags, setAppTemplate]);
-
-  const applyTemplateMutation = useMutation({
-    mutationFn: async (tplId: AppTemplateId) => {
-      const cfg = getAppTemplateConfig(tplId);
-      setAppTemplate(cfg.id, true);
-      setFeatureFlags(cfg.featureFlags);
-      setFabActions(cfg.recommendedFabActions);
-      await apiFetch<AppSettingsResponse>('/settings', {
-        method: 'PUT',
-        body: JSON.stringify({
-          app_template: { id: cfg.id, onboarded: true },
-          feature_flags: cfg.featureFlags,
-        }),
-      });
-      return cfg;
-    },
-    onSuccess: (cfg) => {
-      setTemplateSavedMsg(
-        `Template "${cfg.name}" aktif! Navigasi bawah, sidebar, dan fitur langsung menyesuaikan.`,
-      );
-      void qc.invalidateQueries({ queryKey: ['app-settings'] });
-    },
-    onError: (err) => {
-      setTemplateSavedMsg(err instanceof Error ? err.message : 'Gagal menerapkan template.');
-    },
-  });
 
   const saveFeatureFlagsMutation = useMutation({
     mutationFn: (nextFlags: FeatureFlags) =>
@@ -414,20 +380,6 @@ export function SettingsPage() {
 
   const toggleSection = (key: SectionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const anySectionOpen = ALL_SECTIONS.some((k) => openSections[k]);
-  const handleToggleAllSections = () => {
-    const nextState = !anySectionOpen;
-    setOpenSections({
-      template: nextState,
-      features: nextState,
-      notifications: nextState,
-      appearance: nextState,
-      fab: nextState,
-      security: nextState,
-      pwa: nextState,
-    });
   };
 
   const handleToggleFeature = (key: FeatureFlagKey, enabled: boolean) => {
@@ -598,6 +550,19 @@ export function SettingsPage() {
         : 'Disembunyikan';
 
   const activeTemplateCfg = getAppTemplateConfig(appTemplate);
+  const startTour = useUIStore((s) => s.startTour);
+  const userProfile = useUIStore((s) => s.userProfile);
+  const setProfileModalOpen = useUIStore((s) => s.setProfileModalOpen);
+  const [searchParams, setSearchParams] = useSearchParams();
+  type SettingsTab = 'ui' | 'notif' | 'data' | 'account';
+  const rawTab = searchParams.get('tab');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(
+    rawTab === 'notif' || rawTab === 'data' || rawTab === 'account' ? rawTab : 'ui',
+  );
+  const changeSettingsTab = (next: SettingsTab) => {
+    setSettingsTab(next);
+    setSearchParams({ tab: next }, { replace: true });
+  };
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -626,114 +591,93 @@ export function SettingsPage() {
 
         <button
           type="button"
-          onClick={handleToggleAllSections}
-          className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
-        >
-          {anySectionOpen ? 'Tutup Semua' : 'Buka Semua'}
-        </button>
+          onClick={() => setTemplateModalOpen(true)}
+          className="hidden"
+          aria-hidden="true"
+        />
       </div>
 
-      {/* Group 1: Fitur & Notifikasi */}
-      <div className="space-y-2.5">
-        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
-          Fitur &amp; Notifikasi
-        </h2>
+      {/* Settings Tabs */}
+      <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-1">
+        {(
+          [
+            { id: 'ui', label: 'Tampilan' },
+            { id: 'notif', label: 'Notifikasi' },
+            { id: 'data', label: 'Data' },
+            { id: 'account', label: 'Akun' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => changeSettingsTab(t.id)}
+            className={`min-h-[40px] flex-1 sm:flex-none rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              settingsTab === t.id
+                ? 'bg-[#2563EB] text-white'
+                : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-        <CollapsibleSection
-          id="template"
-          icon={<Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
-          title="Template Fokus Aplikasi"
-          badge={activeTemplateCfg.shortName}
-          badgeTone="accent"
-          summary={`Navigasi aktif: ${activeTemplateCfg.navPreview.join(' · ')}`}
-          isOpen={openSections.template}
-          onToggle={() => toggleSection('template')}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
-              Pilih template agar BottomNav, Sidebar, dan fitur otomatis berubah sesuai fokus Anda.
-              Data lama tetap aman saat berganti template.
-            </p>
+      {settingsTab === 'ui' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]">
+                <Megaphone className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Mode: {activeTemplateCfg.name}</p>
+                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] truncate">
+                  {activeTemplateCfg.tagline}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => setTemplateModalOpen(true)}
-              className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
+              className="min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
             >
-              Buka Pop-up Pilihan
+              Ganti Template
             </button>
           </div>
 
-          <div className="space-y-2.5">
-            {APP_TEMPLATES.map((tpl) => {
-              const Icon = tpl.icon;
-              const isSelected = appTemplate === tpl.id;
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  disabled={applyTemplateMutation.isPending}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setTemplateSavedMsg('');
-                    applyTemplateMutation.mutate(tpl.id);
-                  }}
-                  className={`w-full text-left rounded-xl border p-3.5 transition-colors disabled:opacity-60 ${
-                    isSelected
-                      ? 'border-[#2563EB] dark:border-[#60A5FA] bg-[#2563EB]/[0.06] dark:bg-[#2563EB]/15'
-                      : 'border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919] hover:border-[#D4D4D0] dark:hover:border-[#404040]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span
-                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
-                          isSelected
-                            ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                            : 'bg-[#FFFFFF] dark:bg-[#202020] border-[#E9E9E7] dark:border-[#2F2F2F] text-[#2563EB] dark:text-[#60A5FA]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">
-                            {tpl.name}
-                          </span>
-                          {isSelected && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-700/20 dark:border-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                              <Check className="h-3 w-3" aria-hidden="true" />
-                              Aktif
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] mt-0.5 leading-relaxed">
-                          {tpl.description}
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {tpl.navPreview.map((tabLabel) => (
-                            <span
-                              key={tabLabel}
-                              className="inline-flex items-center rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-2 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]"
-                            >
-                              {tabLabel}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
+            <div className="pb-2">
+              <ToggleSwitch
+                checked={theme === 'dark'}
+                onChange={() => toggleTheme()}
+                label="Mode Gelap (Dark Mode)"
+                description="Sesuaikan tampilan terang atau gelap"
+              />
+            </div>
+            <div className="pt-2">
+              <ToggleSwitch
+                checked={privacyBlur}
+                onChange={() => togglePrivacyBlur()}
+                label="Samarkan Angka (Privasi)"
+                description="Sembunyikan nominal saldo dan transaksi sensitif"
+              />
+            </div>
           </div>
 
-          {templateSavedMsg && (
-            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              {templateSavedMsg}
-            </p>
-          )}
-        </CollapsibleSection>
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <LayoutGrid className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold">Atur Menu Bawah (Bottom Nav)</h3>
+            </div>
+            <BottomNavCustomizer />
+          </div>
+        </div>
+      )}
 
+      {/* Group 1: Fitur & Notifikasi */}
+      <div className={`space-y-2.5 ${settingsTab === 'ui' || settingsTab === 'notif' ? '' : 'hidden'}`}>
+
+        {settingsTab === 'ui' && (
         <CollapsibleSection
           id="features"
           icon={<LayoutGrid className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
@@ -816,7 +760,9 @@ export function SettingsPage() {
             </p>
           )}
         </CollapsibleSection>
+        )}
 
+        {settingsTab === 'notif' && (
         <CollapsibleSection
           id="notifications"
           icon={<Bell className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />}
@@ -868,7 +814,7 @@ export function SettingsPage() {
                   </p>
                 </div>
                 {!featureFlags.money && (
-                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                     Modul Money nonaktif
                   </span>
                 )}
@@ -1019,7 +965,7 @@ export function SettingsPage() {
                   </p>
                 </div>
                 {!featureFlags.stocks && (
-                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                     Modul Stocks nonaktif
                   </span>
                 )}
@@ -1108,7 +1054,7 @@ export function SettingsPage() {
                   </p>
                 </div>
                 {(!featureFlags.workspace || !featureFlags.career_tracker) && (
-                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                  <span className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-700/30 dark:border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                     Career Tracker nonaktif
                   </span>
                 )}
@@ -1172,43 +1118,51 @@ export function SettingsPage() {
 
           {!(isIOS && !isStandalone) && (
             <div className="pt-3 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-2.5">
-              <p className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-                Uji Tampilan Notifikasi Interaktif di Perangkat Ini
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   disabled={testingScenario !== null}
                   onClick={() => void handleTestPush('daily_finance', 'Catat Harian')}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                  className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-xs font-semibold hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
                 >
-                  {testingScenario === 'daily_finance' ? 'Mengirim...' : 'Tes Harian Keuangan'}
+                  {testingScenario === 'daily_finance' ? 'Mengirim...' : 'Kirim Tes Notifikasi'}
                 </button>
                 <button
                   type="button"
-                  disabled={testingScenario !== null}
-                  onClick={() => void handleTestPush('subscription', 'Langganan H-5')}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                  onClick={() => setShowAdvancedTests((v) => !v)}
+                  className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
                 >
-                  {testingScenario === 'subscription' ? 'Mengirim...' : 'Tes Langganan H-5'}
-                </button>
-                <button
-                  type="button"
-                  disabled={testingScenario !== null}
-                  onClick={() => void handleTestPush('stock', 'Saham Watchlist')}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
-                >
-                  {testingScenario === 'stock' ? 'Mengirim...' : 'Tes Saham Watchlist'}
-                </button>
-                <button
-                  type="button"
-                  disabled={testingScenario !== null}
-                  onClick={() => void handleTestPush('career', 'Loker Baru')}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
-                >
-                  {testingScenario === 'career' ? 'Mengirim...' : 'Tes Notif Loker'}
+                  {showAdvancedTests ? 'Tutup tes lanjutan' : 'Tes skenario lain'}
                 </button>
               </div>
+              {showAdvancedTests && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={testingScenario !== null}
+                    onClick={() => void handleTestPush('subscription', 'Langganan H-5')}
+                    className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                  >
+                    {testingScenario === 'subscription' ? 'Mengirim...' : 'Tes Langganan H-5'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={testingScenario !== null}
+                    onClick={() => void handleTestPush('stock', 'Saham Watchlist')}
+                    className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                  >
+                    {testingScenario === 'stock' ? 'Mengirim...' : 'Tes Saham Watchlist'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={testingScenario !== null}
+                    onClick={() => void handleTestPush('career', 'Loker Baru')}
+                    className="min-h-[40px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-2 text-xs font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] disabled:opacity-50 transition-colors"
+                  >
+                    {testingScenario === 'career' ? 'Mengirim...' : 'Tes Notif Loker'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -1218,51 +1172,11 @@ export function SettingsPage() {
             </p>
           )}
         </CollapsibleSection>
+        )}
       </div>
 
-      {/* Group 2: Tampilan & Navigasi */}
-      <div className="space-y-2.5">
-        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
-          Tampilan &amp; Navigasi
-        </h2>
-
-        <CollapsibleSection
-          id="appearance"
-          icon={
-            theme === 'dark' ? (
-              <Moon className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            ) : (
-              <Sun className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            )
-          }
-          title="Tampilan & Tema"
-          badge={theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-          summary="Ubah mode terang atau gelap sesuai kenyamanan mata"
-          isOpen={openSections.appearance}
-          onToggle={() => toggleSection('appearance')}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">Tema Aplikasi</p>
-              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-                Pilih tema terang atau gelap sesuai kenyamanan mata
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-2 text-sm font-medium hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-              {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-            </button>
-          </div>
-        </CollapsibleSection>
-
+      {/* Group 2: Tombol Aksi Cepat */}
+      <div className={`space-y-2.5 ${settingsTab === 'ui' ? '' : 'hidden'}`}>
         <CollapsibleSection
           id="fab"
           icon={
@@ -1395,170 +1309,103 @@ export function SettingsPage() {
       </div>
 
       {/* Group 3: Keamanan & Aplikasi */}
-      <div className="space-y-2.5">
-        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5C57] dark:text-[#9B9B97]">
-          Keamanan &amp; Aplikasi
-        </h2>
-
-        <CollapsibleSection
-          id="security"
-          icon={<Lock className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />}
-          title="Kunci PIN Keamanan"
-          badge={hasPin ? 'PIN Aktif' : 'Belum aktif'}
-          badgeTone={hasPin ? 'positive' : 'neutral'}
-          summary="Lindungi data keuangan dengan kunci PIN 4 sampai 6 digit"
-          isOpen={openSections.security}
-          onToggle={() => toggleSection('security')}
-        >
-          {hasPin && (
-            <div className="flex justify-end">
+      <div className={`space-y-3 ${settingsTab === 'account' || settingsTab === 'data' ? '' : 'hidden'}`}>
+        {settingsTab === 'account' && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">Nama Panggilan</p>
+                <p className="text-sm font-semibold truncate">
+                  {userProfile.nickname || 'Belum diatur'}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setPinLocked(true)}
-                className="min-h-[40px] rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
+                onClick={() => setProfileModalOpen(true)}
+                className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3.5 py-1.5 text-xs font-semibold hover:border-[#2563EB] transition-colors"
               >
-                Kunci Layar Sekarang
+                Edit Nama
               </button>
             </div>
-          )}
 
-          <form onSubmit={(e) => void handleSavePin(e, false)} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="settings-pin"
-                  className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
-                >
-                  PIN Baru (4-6 digit)
-                </label>
-                <input
-                  id="settings-pin"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="\d{4,6}"
-                  maxLength={6}
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Contoh: 123456"
-                  className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-                />
+            <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#191919]">
+                  <Lock className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">
+                    Kunci PIN Keamanan{' '}
+                    <span className="ml-1 rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                      {hasPin ? 'Aktif' : 'Belum aktif'}
+                    </span>
+                  </p>
+                  <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                    Lindungi data keuangan dengan PIN 4-6 digit
+                  </p>
+                </div>
               </div>
-              {!isGoogleUser && (
-                <div>
-                  <label
-                    htmlFor="settings-password"
-                    className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+              <div className="flex flex-wrap gap-2">
+                {hasPin && (
+                  <button
+                    type="button"
+                    onClick={() => setPinLocked(true)}
+                    className="min-h-[38px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-3 py-1.5 text-xs font-semibold"
                   >
-                    Password Akun Saat Ini
-                  </label>
-                  <input
-                    id="settings-password"
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Konfirmasi password akun"
-                    className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-                  />
-                </div>
-              )}
-              {isGoogleUser && hasPin && (
-                <div>
-                  <label
-                    htmlFor="settings-current-pin"
-                    className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
-                  >
-                    PIN Saat Ini (Wajib untuk Ubah/Hapus)
-                  </label>
-                  <input
-                    id="settings-current-pin"
-                    type="password"
-                    inputMode="numeric"
-                    pattern="\d{4,6}"
-                    maxLength={6}
-                    required
-                    value={currentPin}
-                    onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Masukkan PIN lama"
-                    className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
-                  />
-                </div>
-              )}
-            </div>
-
-            {pinMsg && (
-              <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                {pinMsg}
-              </p>
-            )}
-            {pinErr && (
-              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                {pinErr}
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                disabled={
-                  savingPin ||
-                  pin.length < 4 ||
-                  (isGoogleUser && hasPin && currentPin.length < 4)
-                }
-                className="min-h-[44px] md:min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white disabled:opacity-40 transition-colors"
-              >
-                {hasPin ? 'Ubah PIN' : 'Aktifkan PIN'}
-              </button>
-              {hasPin && (
+                    Kunci Sekarang
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={
-                    savingPin ||
-                    (!isGoogleUser && !currentPassword) ||
-                    (isGoogleUser && currentPin.length < 4)
-                  }
-                  onClick={(e) => void handleSavePin(e, true)}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 disabled:opacity-40"
+                  onClick={() => setPinModalOpen(true)}
+                  className="min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
                 >
-                  Nonaktifkan PIN
+                  {hasPin ? 'Ubah PIN' : 'Atur PIN'}
                 </button>
-              )}
+              </div>
             </div>
-          </form>
-        </CollapsibleSection>
 
-        <CollapsibleSection
-          id="pwa"
-          icon={
-            <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-          }
-          title="Pasang Aplikasi PWA (Android & iPhone)"
-          badge={isStandalone ? 'Terpasang' : 'Panduan'}
-          badgeTone={isStandalone ? 'positive' : 'neutral'}
-          summary="Cara menambah AssistHantu ke Home Screen agar seperti aplikasi native"
-          isOpen={openSections.pwa}
-          onToggle={() => toggleSection('pwa')}
-        >
-          <PwaTutorialContent />
-        </CollapsibleSection>
-
-        <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-            <h3 className="text-sm font-semibold">Watermark KTP (Lokal)</h3>
+            <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
+              <button
+                type="button"
+                onClick={() => setPwaModalOpen(true)}
+                className="w-full min-h-[52px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F7F5] dark:hover:bg-[#262626] transition-colors rounded-t-xl"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  Pasang sebagai Aplikasi (PWA)
+                </span>
+                <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
+                  {isStandalone ? 'Terpasang' : 'Panduan'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => startTour()}
+                className="w-full min-h-[52px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F7F5] dark:hover:bg-[#262626] transition-colors"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Compass className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  Putar Ulang Panduan Fitur
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('assisthantu:open-whats-new'))}
+                className="w-full min-h-[52px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F7F5] dark:hover:bg-[#262626] transition-colors rounded-b-xl"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Megaphone className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  Lihat Update Terbaru
+                </span>
+                <span className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">v{APP_VERSION}</span>
+              </button>
+            </div>
           </div>
-          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-            Tambahkan teks verifikasi dan tanggal pada foto KTP. Diproses 100% di browser tanpa upload ke server.
-          </p>
-          <Link
-            to="/watermark-ktp"
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#F7F7F5] dark:bg-[#191919] px-3.5 py-2 text-xs font-semibold hover:border-[#2563EB] dark:hover:border-[#60A5FA] transition-colors"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Buka Watermark KTP
-          </Link>
-        </div>
+        )}
 
+        {settingsTab === 'data' && (
+        <>
         <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Download className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
@@ -1594,49 +1441,143 @@ export function SettingsPage() {
           )}
           <CsvImportPanel />
         </div>
+        </>
+        )}
+      </div>
 
-        <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-            <h3 className="text-sm font-semibold">Ruang Bersama (Shared Space)</h3>
-          </div>
-          <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-            Pengaturan berbagi &amp; hapus ruang bersama sekarang dipindahkan ke menu <strong>For Relationship</strong> agar kamu bisa mencentang bagian mana saja yang ingin dibagikan.
-          </p>
-          <Link
-            to="/relationship?tab=berbagi"
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+      {settingsTab === 'account' && (
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              void apiFetch('/auth/logout', { method: 'POST' })
+                .catch(() => undefined)
+                .finally(() => {
+                  void signOutFirebase().catch(() => undefined);
+                  logout();
+                });
+            }}
+            className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
           >
-            Kelola Ruang Bersama di Love
-          </Link>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Keluar dari Akun
+          </button>
         </div>
-      </div>
+      )}
 
-      <div className="pt-2 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event('assisthantu:open-whats-new'))}
-          className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-4 py-2 text-sm font-medium hover:border-[#2563EB] transition-colors"
-        >
-          <Sparkles className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-          Lihat Update Baru (v{APP_VERSION})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            void apiFetch('/auth/logout', { method: 'POST' })
-              .catch(() => undefined)
-              .finally(() => {
-                void signOutFirebase().catch(() => undefined);
-                logout();
-              });
-          }}
-          className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-rose-600/40 dark:border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          Keluar dari Akun
-        </button>
-      </div>
+      <Modal
+        open={pinModalOpen}
+        onClose={() => setPinModalOpen(false)}
+        title={hasPin ? 'Ubah PIN Keamanan' : 'Atur PIN Keamanan'}
+      >
+        <form onSubmit={(e) => void handleSavePin(e, false)} className="space-y-3">
+          <div>
+            <label
+              htmlFor="settings-pin"
+              className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+            >
+              PIN Baru (4-6 digit)
+            </label>
+            <input
+              id="settings-pin"
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4,6}"
+              maxLength={6}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="Contoh: 123456"
+              className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+            />
+          </div>
+          {!isGoogleUser && (
+            <div>
+              <label
+                htmlFor="settings-password"
+                className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+              >
+                Password Akun Saat Ini
+              </label>
+              <input
+                id="settings-password"
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Konfirmasi password akun"
+                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+              />
+            </div>
+          )}
+          {isGoogleUser && hasPin && (
+            <div>
+              <label
+                htmlFor="settings-current-pin"
+                className="block text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] mb-1"
+              >
+                PIN Saat Ini
+              </label>
+              <input
+                id="settings-current-pin"
+                type="password"
+                inputMode="numeric"
+                pattern="\d{4,6}"
+                maxLength={6}
+                required
+                value={currentPin}
+                onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ''))}
+                placeholder="Masukkan PIN lama"
+                className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm"
+              />
+            </div>
+          )}
+          {pinMsg && (
+            <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              {pinMsg}
+            </p>
+          )}
+          {pinErr && (
+            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              {pinErr}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="submit"
+              disabled={
+                savingPin ||
+                pin.length < 4 ||
+                (isGoogleUser && hasPin && currentPin.length < 4)
+              }
+              className="min-h-[40px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+            >
+              {hasPin ? 'Ubah PIN' : 'Aktifkan PIN'}
+            </button>
+            {hasPin && (
+              <button
+                type="button"
+                disabled={
+                  savingPin ||
+                  (!isGoogleUser && !currentPassword) ||
+                  (isGoogleUser && currentPin.length < 4)
+                }
+                onClick={(e) => void handleSavePin(e, true)}
+                className="min-h-[40px] rounded-lg border border-rose-600/40 px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 disabled:opacity-40"
+              >
+                Nonaktifkan PIN
+              </button>
+            )}
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={pwaModalOpen}
+        onClose={() => setPwaModalOpen(false)}
+        title="Pasang Aplikasi PWA (Android & iPhone)"
+      >
+        <PwaTutorialContent />
+      </Modal>
     </div>
   );
 }

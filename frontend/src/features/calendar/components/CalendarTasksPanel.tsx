@@ -109,7 +109,7 @@ export function CalendarTasksPanel() {
                     {task.title}
                   </p>
                   {task.due_date && (
-                    <p className="text-[10px] text-[#5C5C57] dark:text-[#9B9B97]">
+                    <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
                       Tenggat: {formatDateID(task.due_date)}
                     </p>
                   )}

@@ -83,6 +83,7 @@ class SettingsUpdateRequest(BaseModel):
     feature_flags: dict[str, bool] | None = None
     notification_prefs: dict[str, Any] | None = None
     app_template: dict[str, Any] | None = None
+    user_profile: dict[str, Any] | None = None
 
 
 def _fmt_idr(val: object) -> str:
@@ -297,6 +298,12 @@ def get_app_settings(
         "id": tpl_id if tpl_id in VALID_APP_TEMPLATES else "all_in_one",
         "onboarded": bool(raw_tpl.get("onboarded", False)),
     }
+    raw_prof = data.get("user_profile") or {}
+    data["user_profile"] = {
+        "nickname": str(raw_prof.get("nickname") or "").strip()[:60],
+        "bio": str(raw_prof.get("bio") or "").strip()[:160],
+        "onboarded": bool(raw_prof.get("onboarded", False)),
+    }
     return data
 
 
@@ -325,6 +332,16 @@ def update_app_settings(
                 "id": raw_id if raw_id in VALID_APP_TEMPLATES else "all_in_one",
                 "onboarded": bool(value.get("onboarded", True)),
             }
+        elif key == "user_profile" and isinstance(value, dict):
+            nick = str(value.get("nickname") or "").strip()[:60]
+            bio = str(value.get("bio") or "").strip()[:160]
+            value = {
+                "nickname": nick,
+                "bio": bio,
+                "onboarded": bool(value.get("onboarded", True)),
+            }
+            if nick:
+                current_user.display_name = nick
         stmt = (
             pg_insert(AppSetting)
             .values(user_id=current_user.id, key=key, value=value, updated_at=datetime.now(UTC))
@@ -347,5 +364,11 @@ def update_app_settings(
     out["app_template"] = {
         "id": out_tpl_id if out_tpl_id in VALID_APP_TEMPLATES else "all_in_one",
         "onboarded": bool(raw_out_tpl.get("onboarded", False)),
+    }
+    raw_out_prof = out.get("user_profile") or {}
+    out["user_profile"] = {
+        "nickname": str(raw_out_prof.get("nickname") or "").strip()[:60],
+        "bio": str(raw_out_prof.get("bio") or "").strip()[:160],
+        "onboarded": bool(raw_out_prof.get("onboarded", False)),
     }
     return out

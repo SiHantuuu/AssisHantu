@@ -21,6 +21,9 @@ const SettingsPage = lazy(() =>
 const StocksPage = lazy(() =>
   import('@/features/stocks/StocksPage').then((m) => ({ default: m.StocksPage })),
 );
+const FeaturesPage = lazy(() =>
+  import('@/features/features/FeaturesPage').then((m) => ({ default: m.FeaturesPage })),
+);
 const RelationshipPage = lazy(() =>
   import('@/features/relationship/RelationshipPage').then((m) => ({
     default: m.RelationshipPage,
@@ -107,6 +110,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <WorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/features"
+        element={
+          <ProtectedRoute>
+            <FeaturesPage />
           </ProtectedRoute>
         }
       />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Megaphone } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { APP_VERSION, CHANGELOG_ENTRIES, markUpdateSeen } from '@/lib/changelog';
 
@@ -28,7 +28,7 @@ export function WhatsNewModal({ open, onClose }: WhatsNewModalProps) {
           <div key={entry.version} className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <Megaphone className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
                 <p className="text-sm font-semibold">{entry.title}</p>

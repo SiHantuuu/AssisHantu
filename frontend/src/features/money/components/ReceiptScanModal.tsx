@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Camera, FileSpreadsheet, ImagePlus, Plus, Receipt, Sparkles, Trash2, Users } from 'lucide-react';
+import { Camera, FileSpreadsheet, ImagePlus, Loader2, Plus, Receipt, Trash2, Users } from 'lucide-react';
 import { CurrencyInput } from '@/components/FormControls';
 import { Modal } from '@/components/Modal';
 import {
@@ -287,7 +287,7 @@ export function ReceiptScanModal({
 
         {scan.isPending && (
           <div className="rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/[0.06] p-4 flex items-center gap-3">
-            <Sparkles className="h-5 w-5 text-[#2563EB] dark:text-[#60A5FA] animate-pulse shrink-0" />
+            <Loader2 className="h-5 w-5 text-[#2563EB] dark:text-[#60A5FA] animate-spin shrink-0" aria-hidden="true" />
             <div className="text-xs space-y-0.5">
               <p className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 AI sedang membaca &amp; menyusun daftar barang...
@@ -313,7 +313,7 @@ export function ReceiptScanModal({
                 <span className="text-xs font-bold uppercase tracking-wider">Struk Digital</span>
               </div>
               {result?.engine_used && (
-                <span className="rounded-md bg-[#2563EB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                <span className="rounded-md bg-[#2563EB]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                   {result.engine_used}
                 </span>
               )}
@@ -410,7 +410,7 @@ export function ReceiptScanModal({
 
                     <div className="grid grid-cols-3 gap-2 pl-7">
                       <div>
-                        <label className="block text-[10px] text-[#5C5C57] dark:text-[#9B9B97] mb-0.5">
+                        <label className="block text-[11px] text-[#5C5C57] dark:text-[#9B9B97] mb-0.5">
                           Qty
                         </label>
                         <input
@@ -429,7 +429,7 @@ export function ReceiptScanModal({
                         />
                       </div>
                       <div className="col-span-2">
-                        <label className="block text-[10px] text-[#5C5C57] dark:text-[#9B9B97] mb-0.5">
+                        <label className="block text-[11px] text-[#5C5C57] dark:text-[#9B9B97] mb-0.5">
                           Subtotal Barang
                         </label>
                         <CurrencyInput

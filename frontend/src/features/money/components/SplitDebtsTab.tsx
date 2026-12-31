@@ -183,7 +183,7 @@ export function SplitDebtsTab({ prefillData, onConsumePrefill }: SplitDebtsTabPr
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase ${
                           d.type === 'receivable'
                             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'

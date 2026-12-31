@@ -774,7 +774,7 @@ export function CalendarPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{ev.title}</span>
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] uppercase font-semibold ${badge.cls}`}
+                        className={`rounded-md px-2 py-0.5 text-[11px] uppercase font-semibold ${badge.cls}`}
                       >
                         {badge.label}
                       </span>
@@ -848,7 +848,7 @@ export function CalendarPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{ev.title}</span>
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] uppercase font-semibold ${badge.cls}`}
+                        className={`rounded-md px-2 py-0.5 text-[11px] uppercase font-semibold ${badge.cls}`}
                       >
                         {badge.label}
                       </span>

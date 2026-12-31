@@ -186,7 +186,7 @@ export function PerspectiveCropper({
                   onPointerUp={(e) => handlePointerUp(index, e)}
                   onPointerCancel={(e) => handlePointerUp(index, e)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
-                  className="cursor-grab active:cursor-grabbing focus:outline-none"
+                  className="cursor-grab active:cursor-grabbing focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2563EB]"
                 >
                   <circle cx={p.x} cy={p.y} r={hitRadius} fill="transparent" />
                   <circle

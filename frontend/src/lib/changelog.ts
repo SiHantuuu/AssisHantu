@@ -5,10 +5,47 @@ export interface ChangelogEntry {
   highlights: string[];
 }
 
-export const APP_VERSION = '2026.12.29.3';
+export const APP_VERSION = '2027.01.01.2';
 export const SEEN_VERSION_KEY = 'assisthantu_seen_version';
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    version: '2027.01.01.2',
+    date: '1 Jan 2027',
+    title: 'Home Command Center Adaptif, Emas/Perak Live & Dropdown Custom',
+    highlights: [
+      'Home (Dashboard) diperbarui jadi Command Center padat yang otomatis menyesuaikan template aktif (All-in-One, Keuangan, Wealth, Workspace, Harian) lengkap dengan KPI, bar arus kas, alokasi aset, To-Do hari ini, watchlist saham, target tabungan, langganan, agenda, dan karier.',
+      'Harga Emas & Perak Dunia live (gold-api.com + kurs USD/IDR real-time) langsung tampil di Home dan tab Investasi dengan hitung otomatis untung/rugi (P/L) per gram.',
+      'Form tambah/edit Investasi kini adaptif sesuai jenis aset (Emas, Perak, Obligasi, Deposito, Reksadana) dan Emas/Perak otomatis dinamai dari berat gram tanpa perlu ketik nama.',
+      'Seluruh dropdown di aplikasi diganti custom dropdown setema Light/Dark (portal, auto-flip di modal, dukungan keyboard penuh).',
+      'Profil & sapaan pribadi sekarang fokus menanyakan nama panggilan saja (bisa diedit kapan saja di Home atau Settings), serta efek blur privasi dibuat lebih lembut.',
+      'Audit UI menyeluruh: hapus sisa ikon generik & emoji dekoratif, tambah indikator fokus keyboard, dan naikkan ukuran teks metadata minimal 11px agar nyaman dibaca di HP.',
+      'Career Tracker dan List Loker disatukan dalam satu tab Karier di halaman Aktivitas.',
+    ],
+  },
+  {
+    version: '2027.01.01',
+    date: '1 Jan 2027',
+    title: 'Profil Pribadi, Aktivitas & To-Do 4 Kuadran, serta UI Lebih Ringkas',
+    highlights: [
+      'Profil & Sapaan Pribadi: atur nama panggilan di Beranda (bisa diedit kapan saja).',
+      'Workspace berubah jadi Aktivitas dengan tab To-Do Harian (Matriks Prioritas 4 Kuadran otomatis + koreksi manual) dan progres X/Y Selesai.',
+      'Halaman Money kini menampilkan grid 4x2 Semua Fitur Keuangan agar Langganan, Goals, Split/Utang, dan Investasi langsung terlihat.',
+      'Header mobile diringkas menjadi Search dan Menu Cepat, serta Settings dibagi 4 tab ringkas dengan kustomisasi Menu Bawah (Bottom Nav).',
+      'Notes disatukan dalam satu lembar catatan utuh dan Idea Vault lebih ramah pengguna baru.',
+    ],
+  },
+  {
+    version: '2026.12.31',
+    date: '31 Des 2026',
+    title: 'UI Lebih Ringkas, Kustomisasi Menu Bawah & Panduan Interaktif',
+    highlights: [
+      'Header atas diringkas menjadi Search dan Menu Cepat agar tidak ramai.',
+      'Menu Bawah HP (Bottom Nav) kini bisa dipilih (2-5 tab) dan diurutkan sendiri di Settings -> Kustomisasi UI.',
+      'Panduan interaktif (Spotlight Tour) menjelaskan fungsi tiap bagian aplikasi dan bisa diputar ulang kapan saja.',
+      'Halaman Settings dirapikan menjadi 4 tab: Kustomisasi UI, Notifikasi, Data & Backup, dan Akun & Aplikasi.',
+    ],
+  },
   {
     version: '2026.12.29.3',
     date: '29 Des 2026',

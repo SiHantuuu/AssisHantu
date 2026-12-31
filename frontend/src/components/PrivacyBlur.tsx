@@ -10,8 +10,8 @@ export function PrivacyBlur({ children, className = '' }: PrivacyBlurProps) {
   const privacyBlur = useUIStore((s) => s.privacyBlur);
   return (
     <span
-      className={`inline-block transition-[filter] duration-200 ${
-        privacyBlur ? 'blur-md select-none' : ''
+      className={`inline-block transition-[filter,opacity] duration-200 ${
+        privacyBlur ? 'blur-[4.5px] opacity-80 select-none' : ''
       } ${className}`}
     >
       {children}

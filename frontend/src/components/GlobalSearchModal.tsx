@@ -46,6 +46,7 @@ const QUICK_COMMANDS = [
   { label: 'Buka Budget Bulanan', url: '/money?tab=budgets' },
   { label: 'Buka Obligasi & Aset Tetap', url: '/money?tab=investments' },
   { label: 'Buka Notes Pintar', url: '/workspace?tab=notes' },
+  { label: 'Semua Fitur', url: '/features' },
   { label: 'For Relationship (Love)', url: '/relationship' },
   { label: 'Tools (Alat Lokal)', url: '/tools' },
   { label: 'Watermark KTP (Lokal)', url: '/watermark-ktp' },
@@ -160,7 +161,7 @@ export function GlobalSearchModal({
                       {item.subtitle}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-2 py-0.5 text-[10px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
+                  <span className="shrink-0 rounded-md border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-2 py-0.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
                     {meta.label}
                   </span>
                 </button>

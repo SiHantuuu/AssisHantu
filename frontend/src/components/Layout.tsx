@@ -11,16 +11,19 @@ import {
   Search,
   Settings,
   Sun,
-  Wrench,
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { GlobalSearchModal } from '@/components/GlobalSearchModal';
+import { HeaderQuickMenu } from '@/components/HeaderQuickMenu';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { OnboardingTour } from '@/components/OnboardingTour';
 import { PinLockModal } from '@/components/PinLockModal';
+import { ProfileOnboardingModal } from '@/components/ProfileOnboardingModal';
 import { QUICK_ACTION_META, QuickActionSheet } from '@/components/QuickActionSheet';
 import { TemplateOnboardingModal } from '@/components/TemplateOnboardingModal';
 import { WhatsNewModal } from '@/components/WhatsNewModal';
 import { hasUnseenUpdate } from '@/lib/changelog';
+import { resolveCustomNavItems } from '@/lib/customNav';
 import {
   getAppTemplateConfig,
   isTemplateNavItemActive,
@@ -31,6 +34,7 @@ import {
   type AppTemplateId,
   type FeatureFlags,
   type QuickActionKey,
+  type UserProfile,
 } from '@/stores/uiStore';
 
 interface LayoutSettingsResponse {
@@ -39,6 +43,7 @@ interface LayoutSettingsResponse {
     id?: AppTemplateId;
     onboarded?: boolean;
   };
+  user_profile?: Partial<UserProfile>;
 }
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -61,10 +66,18 @@ export function Layout({ children }: { children: ReactNode }) {
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
   const appTemplate = useUIStore((s) => s.appTemplate);
   const setAppTemplate = useUIStore((s) => s.setAppTemplate);
+  const templateOnboarded = useUIStore((s) => s.templateOnboarded);
   const templateModalOpen = useUIStore((s) => s.templateModalOpen);
   const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
+  const customMobileNav = useUIStore((s) => s.customMobileNav);
+  const tourCompleted = useUIStore((s) => s.tourCompleted);
+  const startTour = useUIStore((s) => s.startTour);
+  const setUserProfile = useUIStore((s) => s.setUserProfile);
+  const profileModalOpen = useUIStore((s) => s.profileModalOpen);
+  const setProfileModalOpen = useUIStore((s) => s.setProfileModalOpen);
 
   const [autoPromptedThisSession, setAutoPromptedThisSession] = useState(false);
+  const [profilePromptedThisSession, setProfilePromptedThisSession] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(() => hasUnseenUpdate());
 
@@ -100,11 +113,27 @@ export function Layout({ children }: { children: ReactNode }) {
     if (serverSettings.app_template?.id) {
       setAppTemplate(serverSettings.app_template.id, Boolean(serverSettings.app_template.onboarded));
     }
+    if (serverSettings.user_profile) {
+      setUserProfile({
+        nickname: serverSettings.user_profile.nickname ?? '',
+        bio: serverSettings.user_profile.bio ?? '',
+        onboarded: Boolean(serverSettings.user_profile.onboarded),
+      });
+    }
     if (
+      serverSettings.user_profile &&
+      !serverSettings.user_profile.onboarded &&
+      !profilePromptedThisSession &&
+      !pinLocked
+    ) {
+      setProfilePromptedThisSession(true);
+      setProfileModalOpen(true);
+    } else if (
       serverSettings.app_template &&
       !serverSettings.app_template.onboarded &&
       !autoPromptedThisSession &&
-      !pinLocked
+      !pinLocked &&
+      !profileModalOpen
     ) {
       setAutoPromptedThisSession(true);
       setTemplateModalOpen(true);
@@ -112,11 +141,23 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [
     serverSettings,
     autoPromptedThisSession,
+    profilePromptedThisSession,
     pinLocked,
+    profileModalOpen,
     setFeatureFlags,
     setAppTemplate,
     setTemplateModalOpen,
+    setUserProfile,
+    setProfileModalOpen,
   ]);
+
+  useEffect(() => {
+    if (tourCompleted || !templateOnboarded || templateModalOpen || pinLocked) return;
+    const timer = window.setTimeout(() => {
+      startTour();
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [tourCompleted, templateOnboarded, templateModalOpen, pinLocked, startTour]);
 
   const templateConfig = getAppTemplateConfig(appTemplate);
 
@@ -132,7 +173,10 @@ export function Layout({ children }: { children: ReactNode }) {
     }))
     .filter((group) => group.items.length > 0);
 
-  const visibleMobileNavItems = templateConfig.mobileNavItems.filter(isNavItemVisible);
+  const baseMobileNavItems = customMobileNav
+    ? resolveCustomNavItems(customMobileNav)
+    : templateConfig.mobileNavItems;
+  const visibleMobileNavItems = baseMobileNavItems.filter(isNavItemVisible);
 
   const isQuickActionAllowed = (key: QuickActionKey): boolean => {
     if (key === 'transaction' || key === 'receipt') return featureFlags.money;
@@ -199,7 +243,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 />
                 <span className="text-sm font-semibold tracking-tight truncate">AssistHantu</span>
                 {templateConfig.brandBadge && (
-                  <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
+                  <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                     {templateConfig.brandBadge}
                   </span>
                 )}
@@ -223,6 +267,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <button
             type="button"
+            data-tour="tour-fab"
             onClick={() => setQuickActionMenuOpen(true)}
             aria-label="Aksi Cepat"
             title="Aksi Cepat"
@@ -234,6 +279,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <button
             type="button"
+            data-tour="tour-header-search"
             onClick={() => setSearchOpen(true)}
             aria-label="Cari global (Ctrl+K)"
             title="Cari (Ctrl+K)"
@@ -246,13 +292,13 @@ export function Layout({ children }: { children: ReactNode }) {
               {!sidebarCollapsed && <span>Cari...</span>}
             </span>
             {!sidebarCollapsed && (
-              <kbd className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[10px]">
+              <kbd className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[11px]">
                 Ctrl K
               </kbd>
             )}
           </button>
 
-          <nav className="space-y-4">
+          <nav data-tour="tour-bottom-nav" className="space-y-4">
             {visibleNavGroups.map((group) => (
               <div key={group.label} className="space-y-1">
                 {!sidebarCollapsed && (
@@ -267,6 +313,7 @@ export function Layout({ children }: { children: ReactNode }) {
                     <Link
                       key={`${item.to}-${item.label}`}
                       to={item.to}
+                      data-tour={`tour-nav-${item.to}`}
                       aria-label={item.label}
                       aria-current={isActive ? 'page' : undefined}
                       title={sidebarCollapsed ? item.label : undefined}
@@ -336,6 +383,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <NavLink
             to="/settings"
+            data-tour="tour-header-menu"
             aria-label="Settings"
             title={sidebarCollapsed ? 'Settings' : undefined}
             className={({ isActive }) =>
@@ -376,7 +424,7 @@ export function Layout({ children }: { children: ReactNode }) {
             />
             <span className="text-sm font-semibold tracking-tight truncate">AssistHantu</span>
             {templateConfig.brandBadge && (
-              <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
+              <span className="rounded-md bg-[#2563EB]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                 {templateConfig.brandBadge}
               </span>
             )}
@@ -384,63 +432,14 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-1">
             <button
               type="button"
+              data-tour="tour-header-search"
               onClick={() => setSearchOpen(true)}
               aria-label="Pencarian global"
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15"
             >
               <Search className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
-            <NavLink
-              to="/tools"
-              aria-label="Tools"
-              className={({ isActive }) =>
-                `inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#2563EB] dark:text-[#60A5FA]'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10'
-                }`
-              }
-            >
-              <Wrench className="h-[18px] w-[18px]" aria-hidden="true" />
-            </NavLink>
-            <button
-              type="button"
-              onClick={togglePrivacyBlur}
-              aria-label={privacyBlur ? 'Nonaktifkan samarkan angka' : 'Samarkan angka sensitif'}
-              aria-pressed={privacyBlur}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15"
-            >
-              {privacyBlur ? (
-                <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
-              ) : (
-                <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Ubah ke Light Mode' : 'Ubah ke Dark Mode'}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
-              ) : (
-                <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
-              )}
-            </button>
-            <NavLink
-              to="/settings"
-              aria-label="Settings"
-              className={({ isActive }) =>
-                `inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#2563EB] dark:text-[#60A5FA]'
-                    : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10'
-                }`
-              }
-            >
-              <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
-            </NavLink>
+            <HeaderQuickMenu />
           </div>
         </header>
 
@@ -457,6 +456,7 @@ export function Layout({ children }: { children: ReactNode }) {
           return (
             <button
               type="button"
+              data-tour="tour-fab"
               onClick={() => triggerAction(meta.id)}
               aria-label={meta.label}
               className="md:hidden fixed right-4 bottom-[calc(4.375rem_+_max(0.75rem,env(safe-area-inset-bottom)))] z-40 h-12 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center gap-2 text-xs font-semibold transition-colors"
@@ -491,6 +491,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {(mobileActions.length >= 3 || (mobileActions.length === 2 && fabLayout === 'sheet')) && (
         <button
           type="button"
+          data-tour="tour-fab"
           onClick={() => setQuickActionMenuOpen(true)}
           aria-label="Aksi Cepat"
           className="md:hidden fixed right-4 bottom-[calc(4.375rem_+_max(0.75rem,env(safe-area-inset-bottom)))] z-40 h-12 w-12 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white shadow-md flex items-center justify-center transition-colors"
@@ -502,6 +503,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {visibleMobileNavItems.length > 0 && (
         <nav
           aria-label="Navigasi bawah"
+          data-tour="tour-bottom-nav"
           className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] pb-safe px-2"
         >
           <div
@@ -517,6 +519,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <Link
                   key={`${item.to}-${item.label}`}
                   to={item.to}
+                  data-tour={`tour-nav-${item.to}`}
                   aria-current={isActive ? 'page' : undefined}
                   className={`relative flex flex-col items-center justify-center min-h-[48px] py-1.5 text-[11px] transition-colors ${
                     isActive
@@ -547,8 +550,13 @@ export function Layout({ children }: { children: ReactNode }) {
         open={templateModalOpen}
         onClose={() => setTemplateModalOpen(false)}
       />
+      <ProfileOnboardingModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <WhatsNewModal open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
+      <OnboardingTour />
     </div>
   );
 }

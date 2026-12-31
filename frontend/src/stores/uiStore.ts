@@ -22,6 +22,22 @@ export type AppTemplateId =
   | 'productivity_career'
   | 'daily_life';
 
+export type CustomNavItemId =
+  | 'home'
+  | 'money'
+  | 'stocks'
+  | 'calendar'
+  | 'workspace'
+  | 'tools'
+  | 'relationship'
+  | 'settings';
+
+export interface UserProfile {
+  nickname: string;
+  bio: string;
+  onboarded: boolean;
+}
+
 export interface FeatureFlags {
   money: boolean;
   stocks: boolean;
@@ -66,6 +82,11 @@ interface UIState {
   appTemplate: AppTemplateId;
   templateOnboarded: boolean;
   templateModalOpen: boolean;
+  customMobileNav: CustomNavItemId[] | null;
+  tourCompleted: boolean;
+  tourActive: boolean;
+  userProfile: UserProfile;
+  profileModalOpen: boolean;
   toggleTheme: () => void;
   togglePrivacyBlur: () => void;
   setPinLocked: (locked: boolean) => void;
@@ -80,6 +101,12 @@ interface UIState {
   setFeatureFlags: (flags: Partial<FeatureFlags>) => void;
   setAppTemplate: (template: AppTemplateId, onboarded?: boolean) => void;
   setTemplateModalOpen: (open: boolean) => void;
+  setCustomMobileNav: (items: CustomNavItemId[] | null) => void;
+  setTourCompleted: (completed: boolean) => void;
+  startTour: () => void;
+  stopTour: (markCompleted?: boolean) => void;
+  setUserProfile: (profile: Partial<UserProfile>) => void;
+  setProfileModalOpen: (open: boolean) => void;
 }
 
 function applyThemeToDom(theme: 'dark' | 'light') {
@@ -108,6 +135,11 @@ export const useUIStore = create<UIState>()(
       appTemplate: 'all_in_one',
       templateOnboarded: false,
       templateModalOpen: false,
+      customMobileNav: null,
+      tourCompleted: false,
+      tourActive: false,
+      userProfile: { nickname: '', bio: '', onboarded: false },
+      profileModalOpen: false,
       toggleTheme: () =>
         set((state) => {
           const next = state.theme === 'dark' ? 'light' : 'dark';
@@ -148,6 +180,19 @@ export const useUIStore = create<UIState>()(
           templateOnboarded: onboarded !== undefined ? onboarded : state.templateOnboarded,
         })),
       setTemplateModalOpen: (templateModalOpen) => set({ templateModalOpen }),
+      setCustomMobileNav: (customMobileNav) => set({ customMobileNav }),
+      setTourCompleted: (tourCompleted) => set({ tourCompleted }),
+      startTour: () => set({ tourActive: true }),
+      stopTour: (markCompleted = true) =>
+        set((state) => ({
+          tourActive: false,
+          tourCompleted: markCompleted ? true : state.tourCompleted,
+        })),
+      setUserProfile: (profile) =>
+        set((state) => ({
+          userProfile: { ...state.userProfile, ...profile },
+        })),
+      setProfileModalOpen: (profileModalOpen) => set({ profileModalOpen }),
     }),
     {
       name: 'assisthantu-ui',
@@ -161,6 +206,9 @@ export const useUIStore = create<UIState>()(
         featureFlags: state.featureFlags,
         appTemplate: state.appTemplate,
         templateOnboarded: state.templateOnboarded,
+        customMobileNav: state.customMobileNav,
+        tourCompleted: state.tourCompleted,
+        userProfile: state.userProfile,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
