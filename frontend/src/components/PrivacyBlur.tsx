@@ -11,7 +11,9 @@ export function PrivacyBlur({ children, className = '' }: PrivacyBlurProps) {
   return (
     <span
       className={`inline-block transition-[filter,opacity] duration-200 ${
-        privacyBlur ? 'blur-[4.5px] opacity-80 select-none' : ''
+        privacyBlur
+          ? 'blur-[9px] opacity-30 dark:opacity-25 select-none pointer-events-none'
+          : ''
       } ${className}`}
     >
       {children}
