@@ -1,7 +1,16 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute } from 'workbox-precaching';
+import { clientsClaim } from 'workbox-core';
+import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 
 declare let self: ServiceWorkerGlobalScope;
+
+// Ensure new Service Worker activates immediately and clears stale precaches
+// so installed mobile PWAs pick up fresh deployments without reinstalling.
+self.addEventListener('install', () => {
+  void self.skipWaiting();
+});
+clientsClaim();
+cleanupOutdatedCaches();
 
 precacheAndRoute(self.__WB_MANIFEST);
 
