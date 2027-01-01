@@ -183,7 +183,7 @@ export function OnboardingTour() {
       role="dialog"
       aria-modal="true"
       aria-label="Panduan Fitur AssistHantu"
-      className="fixed inset-0 z-[70]"
+      className="fixed inset-0 z-[90]"
     >
       <div
         className="fixed inset-0 bg-transparent"

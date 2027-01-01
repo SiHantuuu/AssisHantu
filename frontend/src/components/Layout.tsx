@@ -71,6 +71,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
   const customMobileNav = useUIStore((s) => s.customMobileNav);
   const tourCompleted = useUIStore((s) => s.tourCompleted);
+  const tourActive = useUIStore((s) => s.tourActive);
   const startTour = useUIStore((s) => s.startTour);
   const setUserProfile = useUIStore((s) => s.setUserProfile);
   const profileModalOpen = useUIStore((s) => s.profileModalOpen);
@@ -152,12 +153,29 @@ export function Layout({ children }: { children: ReactNode }) {
   ]);
 
   useEffect(() => {
-    if (tourCompleted || !templateOnboarded || templateModalOpen || pinLocked) return;
+    if (
+      tourCompleted ||
+      !templateOnboarded ||
+      templateModalOpen ||
+      profileModalOpen ||
+      searchOpen ||
+      pinLocked
+    ) {
+      return;
+    }
     const timer = window.setTimeout(() => {
       startTour();
-    }, 500);
+    }, 450);
     return () => window.clearTimeout(timer);
-  }, [tourCompleted, templateOnboarded, templateModalOpen, pinLocked, startTour]);
+  }, [
+    tourCompleted,
+    templateOnboarded,
+    templateModalOpen,
+    profileModalOpen,
+    searchOpen,
+    pinLocked,
+    startTour,
+  ]);
 
   const templateConfig = getAppTemplateConfig(appTemplate);
 
@@ -555,7 +573,19 @@ export function Layout({ children }: { children: ReactNode }) {
         onClose={() => setProfileModalOpen(false)}
       />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <WhatsNewModal open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
+      {/* Keep navigation tour and onboarding ahead of Update Baru so nothing covers the tour */}
+      <WhatsNewModal
+        open={
+          whatsNewOpen &&
+          !pinLocked &&
+          !tourActive &&
+          !profileModalOpen &&
+          !templateModalOpen &&
+          !searchOpen &&
+          tourCompleted
+        }
+        onClose={() => setWhatsNewOpen(false)}
+      />
       <OnboardingTour />
     </div>
   );
