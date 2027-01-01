@@ -30,22 +30,24 @@ import { SubscriptionsTab } from '@/features/money/components/SubscriptionsTab';
 import { TransactionModal } from '@/features/money/components/TransactionModal';
 import { TransactionsTab } from '@/features/money/components/TransactionsTab';
 import type { DigitalReceiptData } from '@/features/money/digitalReceipt';
+import { useT, type I18nKey } from '@/lib/i18n';
 import { useUIStore } from '@/stores/uiStore';
 
-const TABS: Array<{ id: MoneySubTab; label: string; desc: string; icon: typeof Wallet }> = [
-  { id: 'overview', label: 'Overview & Dompet', desc: 'Ringkasan saldo & per dompet', icon: Wallet },
-  { id: 'transactions', label: 'Riwayat Transaksi', desc: 'Semua pemasukan & pengeluaran', icon: Receipt },
-  { id: 'budgets', label: 'Budget Bulanan', desc: 'Batas anggaran per kategori', icon: PieChart },
-  { id: 'split', label: 'Split & Utang', desc: 'Bagi tagihan & piutang', icon: Users },
-  { id: 'subscriptions', label: 'Langganan', desc: 'Tagihan rutin & sinkron Kalender', icon: Repeat },
-  { id: 'goals', label: 'Goals & Planner', desc: 'Target harian/mingguan/bulanan/acak', icon: Target },
-  { id: 'investments', label: 'Investasi Tetap', desc: 'SBN, deposito, emas', icon: Landmark },
-  { id: 'reports', label: 'Laporan & Grafik', desc: 'Cashflow & savings rate', icon: BarChart3 },
+const TABS: Array<{ id: MoneySubTab; labelKey: I18nKey; descKey: I18nKey; icon: typeof Wallet }> = [
+  { id: 'overview', labelKey: 'money.tab.overview', descKey: 'money.tab.overviewDesc', icon: Wallet },
+  { id: 'transactions', labelKey: 'money.tab.transactions', descKey: 'money.tab.transactionsDesc', icon: Receipt },
+  { id: 'budgets', labelKey: 'money.tab.budgets', descKey: 'money.tab.budgetsDesc', icon: PieChart },
+  { id: 'split', labelKey: 'money.tab.split', descKey: 'money.tab.splitDesc', icon: Users },
+  { id: 'subscriptions', labelKey: 'money.tab.subscriptions', descKey: 'money.tab.subscriptionsDesc', icon: Repeat },
+  { id: 'goals', labelKey: 'money.tab.goals', descKey: 'money.tab.goalsDesc', icon: Target },
+  { id: 'investments', labelKey: 'money.tab.investments', descKey: 'money.tab.investmentsDesc', icon: Landmark },
+  { id: 'reports', labelKey: 'money.tab.reports', descKey: 'money.tab.reportsDesc', icon: BarChart3 },
 ];
 
 const VALID_TABS = new Set<string>(TABS.map((t) => t.id));
 
 export function MoneyPage() {
+  const { t } = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const flags = useUIStore((s) => s.featureFlags);
   const tabParam = searchParams.get('tab') ?? 'overview';
@@ -127,15 +129,16 @@ export function MoneyPage() {
     }
   }, [activeQuickAction, openQuickAction]);
 
-  const currentTabLabel = TABS.find((t) => t.id === activeTab)?.label ?? 'Money & Wealth';
+  const activeTabDef = TABS.find((tabItem) => tabItem.id === activeTab);
+  const currentTabLabel = activeTabDef ? t(activeTabDef.labelKey) : t('money.title');
 
   return (
     <div className="space-y-5">
       <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Money &amp; Wealth</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('money.title')}</h1>
           <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-            Kelola dompet, transaksi terintegrasi, struk digital, langganan, dan target tabungan
+            {t('money.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -145,7 +148,7 @@ export function MoneyPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] px-3.5 py-2 text-xs font-semibold hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] transition-colors"
           >
             <Camera className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            Import / Scan Struk
+            {t('money.scanReceipt')}
           </button>
           <button
             type="button"
@@ -153,24 +156,24 @@ export function MoneyPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Transaksi
+            {t('money.addTx')}
           </button>
         </div>
       </div>
 
       <div className="hidden md:flex flex-wrap gap-1.5">
-        {visibleTabs.map((t) => (
+        {visibleTabs.map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
-            onClick={() => setActiveTab(t.id)}
+            onClick={() => setActiveTab(tabItem.id)}
             className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-              activeTab === t.id
+              activeTab === tabItem.id
                 ? 'bg-[#2563EB] text-white'
                 : 'border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
             }`}
           >
-            {t.label}
+            {t(tabItem.labelKey)}
           </button>
         ))}
       </div>
@@ -179,10 +182,10 @@ export function MoneyPage() {
         {activeTab === 'overview' ? (
           <div>
             <p className="text-2xl font-semibold tracking-tight" role="heading" aria-level={1}>
-              Money &amp; Wealth
+              {t('money.title')}
             </p>
             <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-              Ringkasan saldo, arus kas, dan dompet
+              {t('money.subtitleMobile')}
             </p>
           </div>
         ) : (
@@ -242,15 +245,15 @@ export function MoneyPage() {
         title="Menu Keuangan"
       >
         <div className="grid grid-cols-1 gap-2">
-          {visibleTabs.map((t) => {
-            const isSelected = activeTab === t.id;
-            const Icon = t.icon;
+          {visibleTabs.map((tabItem) => {
+            const isSelected = activeTab === tabItem.id;
+            const Icon = tabItem.icon;
             return (
               <button
-                key={t.id}
+                key={tabItem.id}
                 type="button"
                 onClick={() => {
-                  setActiveTab(t.id);
+                  setActiveTab(tabItem.id);
                   setMenuSheetOpen(false);
                 }}
                 className={`flex items-center justify-between rounded-2xl px-3.5 py-3 text-left transition-all active:scale-[0.98] ${
@@ -270,9 +273,9 @@ export function MoneyPage() {
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{t.label}</p>
+                    <p className="text-sm font-semibold truncate">{t(tabItem.labelKey)}</p>
                     <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                      {t.desc}
+                      {t(tabItem.descKey)}
                     </p>
                   </div>
                 </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Megaphone } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { APP_VERSION, CHANGELOG_ENTRIES, markUpdateSeen } from '@/lib/changelog';
+import { useT } from '@/lib/i18n';
 
 interface WhatsNewModalProps {
   open: boolean;
@@ -10,6 +11,7 @@ interface WhatsNewModalProps {
 
 export function WhatsNewModal({ open, onClose }: WhatsNewModalProps) {
   const [showOlder, setShowOlder] = useState(false);
+  const { t } = useT();
 
   const handleDismiss = () => {
     markUpdateSeen();
@@ -22,7 +24,7 @@ export function WhatsNewModal({ open, onClose }: WhatsNewModalProps) {
   const visibleEntries = showOlder ? CHANGELOG_ENTRIES : latest ? [latest] : [];
 
   return (
-    <Modal open={open} onClose={handleDismiss} title={`Update Baru (v${APP_VERSION})`}>
+    <Modal open={open} onClose={handleDismiss} title={`${t('whatsNew.title')} (v${APP_VERSION})`}>
       <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
         {visibleEntries.map((entry) => (
           <div key={entry.version} className="space-y-2">
@@ -54,12 +56,12 @@ export function WhatsNewModal({ open, onClose }: WhatsNewModalProps) {
             {showOlder ? (
               <>
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                Sembunyikan riwayat lama
+                {t('whatsNew.hideOlder')}
               </>
             ) : (
               <>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                Lihat riwayat sebelumnya ({older.length})
+                {t('whatsNew.showOlder')} ({older.length})
               </>
             )}
           </button>
@@ -71,7 +73,7 @@ export function WhatsNewModal({ open, onClose }: WhatsNewModalProps) {
             onClick={handleDismiss}
             className="min-h-[42px] w-full sm:w-auto rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2 text-sm font-semibold text-white transition-colors"
           >
-            Mengerti
+            {t('whatsNew.understood')}
           </button>
         </div>
       </div>

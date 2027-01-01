@@ -5,6 +5,7 @@ import { Check, LayoutGrid } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { Modal } from '@/components/Modal';
 import { APP_TEMPLATES, getAppTemplateConfig } from '@/lib/appTemplates';
+import { useT } from '@/lib/i18n';
 import { useUIStore, type AppTemplateId, type FeatureFlags } from '@/stores/uiStore';
 
 interface TemplateOnboardingModalProps {
@@ -19,6 +20,7 @@ export function TemplateOnboardingModal({ open, onClose }: TemplateOnboardingMod
   const setAppTemplate = useUIStore((s) => s.setAppTemplate);
   const setFeatureFlags = useUIStore((s) => s.setFeatureFlags);
   const setFabActions = useUIStore((s) => s.setFabActions);
+  const { t } = useT();
 
   const [selectedId, setSelectedId] = useState<AppTemplateId>(currentTemplate);
 
@@ -72,7 +74,7 @@ export function TemplateOnboardingModal({ open, onClose }: TemplateOnboardingMod
     <Modal
       open={open}
       onClose={handleSkip}
-      title="Pilih Fokus Aplikasi Anda"
+      title={t('template.title')}
       maxWidthClass="md:max-w-xl"
     >
       <div className="space-y-4">

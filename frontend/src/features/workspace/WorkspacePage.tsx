@@ -25,6 +25,7 @@ import { apiFetch } from '@/api/client';
 import { SelectField } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
+import { useT } from '@/lib/i18n';
 import { CareerTrackerTab } from '@/features/workspace/components/CareerTrackerTab';
 import { JobListingsTab } from '@/features/workspace/components/JobListingsTab';
 import { TodoTab } from '@/features/workspace/components/TodoTab';
@@ -1580,6 +1581,7 @@ function IdeasTab() {
 }
 
 export function WorkspacePage() {
+  const { t } = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const activeQuickAction = useUIStore((s) => s.activeQuickAction);
@@ -1643,11 +1645,11 @@ export function WorkspacePage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Aktivitas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('workspace.title')}</h1>
         <p className="text-sm text-slate-500 dark:text-zinc-400">
-          To-Do Harian (Matriks Prioritas 4 Kuadran), Notes
-          {flags.idea_vault ? ', Idea Vault' : ''}
-          {flags.career_tracker ? ' & Karier' : ''}
+          {t('workspace.subtitleBase')}
+          {flags.idea_vault ? `, ${t('workspace.tab.ideas')}` : ''}
+          {flags.career_tracker ? ` & ${t('workspace.tab.career')}` : ''}
         </p>
       </div>
 
@@ -1661,7 +1663,7 @@ export function WorkspacePage() {
               : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
           }`}
         >
-          To-Do
+          {t('workspace.tab.todos')}
         </button>
         <button
           type="button"
@@ -1672,7 +1674,7 @@ export function WorkspacePage() {
               : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
           }`}
         >
-          Notes
+          {t('workspace.tab.notes')}
         </button>
         {flags.idea_vault && (
           <button
@@ -1684,7 +1686,7 @@ export function WorkspacePage() {
                 : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
             }`}
           >
-            Idea Vault
+            {t('workspace.tab.ideas')}
           </button>
         )}
         {flags.career_tracker && (
@@ -1697,7 +1699,7 @@ export function WorkspacePage() {
                 : 'border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800'
             }`}
           >
-            Karier
+            {t('workspace.tab.career')}
           </button>
         )}
       </div>

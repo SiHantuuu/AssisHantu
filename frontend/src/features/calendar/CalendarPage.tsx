@@ -28,6 +28,7 @@ import { apiFetch } from '@/api/client';
 import { ToggleSwitch } from '@/components/FormControls';
 import { ConfirmModal, Modal } from '@/components/Modal';
 import { PrivacyBlur } from '@/components/PrivacyBlur';
+import { useT } from '@/lib/i18n';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/StateViews';
 import { CalendarTasksPanel } from '@/features/calendar/components/CalendarTasksPanel';
 import { PeriodDailyLogPanel } from '@/features/calendar/components/PeriodDailyLogPanel';
@@ -87,6 +88,7 @@ function moneyRouteForSource(source: EventSource): string | null {
 }
 
 export function CalendarPage() {
+  const { t } = useT();
   const qc = useQueryClient();
   const [searchParams] = useSearchParams();
   const [cursorMonth, setCursorMonth] = useState(() => new Date());
@@ -478,9 +480,9 @@ export function CalendarPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Calendar</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('calendar.title')}</h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400">
-            Agenda, libur nasional ({viewedYear}), tagihan keuangan, dan siklus haid simpel
+            {t('calendar.subtitle')} ({viewedYear})
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -495,7 +497,7 @@ export function CalendarPage() {
               }`}
             >
               <Wallet className="h-3.5 w-3.5" />
-              Tagihan Money
+              {t('calendar.moneyBills')}
             </button>
           )}
           <button
@@ -505,7 +507,7 @@ export function CalendarPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#202020] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] px-3 py-2 text-xs font-semibold transition-colors"
           >
             <CalendarDays className="h-4 w-4 text-rose-500" />
-            {seedHolidays.isPending ? 'Memuat...' : `Muat Libur ${viewedYear}`}
+            {seedHolidays.isPending ? t('common.loading') : `${t('calendar.loadHolidays')} ${viewedYear}`}
           </button>
           <button
             type="button"
@@ -513,7 +515,7 @@ export function CalendarPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors"
           >
             <Plus className="h-4 w-4" />
-            Acara
+            {t('calendar.addEvent')}
           </button>
           {periodEnabled && (
             <button

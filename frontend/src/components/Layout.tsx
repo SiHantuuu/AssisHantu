@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Globe,
   Moon,
   Plus,
   Search,
@@ -24,6 +25,7 @@ import { TemplateOnboardingModal } from '@/components/TemplateOnboardingModal';
 import { WhatsNewModal } from '@/components/WhatsNewModal';
 import { hasUnseenUpdate } from '@/lib/changelog';
 import { resolveCustomNavItems } from '@/lib/customNav';
+import { localizeNavLabel, useT } from '@/lib/i18n';
 import {
   getAppTemplateConfig,
   isTemplateNavItemActive,
@@ -51,6 +53,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
   const theme = useUIStore((s) => s.theme);
+  const language = useUIStore((s) => s.language);
+  const setLanguage = useUIStore((s) => s.setLanguage);
+  const { t } = useT();
   const toggleTheme = useUIStore((s) => s.toggleTheme);
   const privacyBlur = useUIStore((s) => s.privacyBlur);
   const togglePrivacyBlur = useUIStore((s) => s.togglePrivacyBlur);
@@ -292,22 +297,22 @@ export function Layout({ children }: { children: ReactNode }) {
             className="w-full h-10 flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] px-3 text-sm font-medium text-white transition-colors"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!sidebarCollapsed && <span>Aksi Cepat</span>}
+            {!sidebarCollapsed && <span>{t('nav.quickAction')}</span>}
           </button>
 
           <button
             type="button"
             data-tour="tour-header-search"
             onClick={() => setSearchOpen(true)}
-            aria-label="Cari global (Ctrl+K)"
-            title="Cari (Ctrl+K)"
+            aria-label={t('nav.globalSearch')}
+            title={`${t('common.search')} (Ctrl+K)`}
             className={`w-full h-9 flex items-center ${
               sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'
             } rounded-lg border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#191919] text-xs text-[#5C5C57] dark:text-[#9B9B97] hover:border-[#2563EB]/40 transition-colors`}
           >
             <span className="inline-flex items-center gap-2">
               <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {!sidebarCollapsed && <span>Cari...</span>}
+              {!sidebarCollapsed && <span>{t('common.search')}...</span>}
             </span>
             {!sidebarCollapsed && (
               <kbd className="rounded border border-[#E9E9E7] dark:border-[#2F2F2F] px-1.5 py-0.5 text-[11px]">
@@ -321,20 +326,21 @@ export function Layout({ children }: { children: ReactNode }) {
               <div key={group.label} className="space-y-1">
                 {!sidebarCollapsed && (
                   <p className="px-2.5 text-[11px] font-medium text-[#5C5C57] dark:text-[#9B9B97]">
-                    {group.label}
+                    {localizeNavLabel(group.label, language)}
                   </p>
                 )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const itemLabel = localizeNavLabel(item.label, language);
                   const isActive = isTemplateNavItemActive(item, location.pathname, location.search);
                   return (
                     <Link
                       key={`${item.to}-${item.label}`}
                       to={item.to}
                       data-tour={`tour-nav-${item.to}`}
-                      aria-label={item.label}
+                      aria-label={itemLabel}
                       aria-current={isActive ? 'page' : undefined}
-                      title={sidebarCollapsed ? item.label : undefined}
+                      title={sidebarCollapsed ? itemLabel : undefined}
                       className={`relative flex items-center ${
                         sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
                       } h-10 rounded-lg text-sm transition-colors ${
@@ -350,7 +356,7 @@ export function Layout({ children }: { children: ReactNode }) {
                         />
                       )}
                       <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                      {!sidebarCollapsed && <span className="truncate">{itemLabel}</span>}
                     </Link>
                   );
                 })}
@@ -362,10 +368,25 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="p-3 border-t border-[#E9E9E7] dark:border-[#2F2F2F] space-y-1">
           <button
             type="button"
+            onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
+            aria-label={language === 'id' ? 'Ganti ke English' : 'Switch to Bahasa Indonesia'}
+            title={sidebarCollapsed ? (language === 'id' ? 'Bahasa: ID' : 'Language: EN') : undefined}
+            className={`w-full h-10 flex items-center ${
+              sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+            } rounded-lg text-sm text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] transition-colors`}
+          >
+            <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!sidebarCollapsed && (
+              <span className="truncate">{language === 'id' ? 'Bahasa: ID' : 'Language: EN'}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={togglePrivacyBlur}
-            aria-label={privacyBlur ? 'Nonaktifkan samarkan angka' : 'Samarkan angka sensitif'}
+            aria-label={privacyBlur ? t('nav.privacyShow') : t('nav.privacyHide')}
             aria-pressed={privacyBlur}
-            title={privacyBlur ? 'Privasi Aktif' : 'Samarkan Angka'}
+            title={privacyBlur ? t('nav.privacyShow') : t('nav.privacyHide')}
             className={`w-full h-10 flex items-center ${
               sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
             } rounded-lg text-sm text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] transition-colors`}
@@ -376,15 +397,17 @@ export function Layout({ children }: { children: ReactNode }) {
               <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
             {!sidebarCollapsed && (
-              <span className="truncate">{privacyBlur ? 'Privasi Aktif' : 'Samarkan Angka'}</span>
+              <span className="truncate">
+                {privacyBlur ? t('nav.privacyShow') : t('nav.privacyHide')}
+              </span>
             )}
           </button>
 
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Ubah ke Light Mode' : 'Ubah ke Dark Mode'}
-            title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            aria-label={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
+            title={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
             className={`w-full h-10 flex items-center ${
               sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
             } rounded-lg text-sm text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] transition-colors`}
@@ -395,15 +418,17 @@ export function Layout({ children }: { children: ReactNode }) {
               <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
             {!sidebarCollapsed && (
-              <span className="truncate">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              <span className="truncate">
+                {theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
+              </span>
             )}
           </button>
 
           <NavLink
             to="/settings"
             data-tour="tour-header-menu"
-            aria-label="Settings"
-            title={sidebarCollapsed ? 'Settings' : undefined}
+            aria-label={t('nav.settings')}
+            title={sidebarCollapsed ? t('nav.settings') : undefined}
             className={({ isActive }) =>
               `relative flex items-center ${
                 sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
@@ -423,7 +448,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   />
                 )}
                 <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {!sidebarCollapsed && <span className="truncate">Settings</span>}
+                {!sidebarCollapsed && <span className="truncate">{t('nav.settings')}</span>}
               </>
             )}
           </NavLink>
@@ -552,7 +577,9 @@ export function Layout({ children }: { children: ReactNode }) {
                     />
                   )}
                   <Icon className="h-5 w-5 mb-0.5" aria-hidden="true" />
-                  <span className="truncate max-w-full px-0.5">{item.label}</span>
+                  <span className="truncate max-w-full px-0.5">
+                    {localizeNavLabel(item.label, language)}
+                  </span>
                 </Link>
               );
             })}

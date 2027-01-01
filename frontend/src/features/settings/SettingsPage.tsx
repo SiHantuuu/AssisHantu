@@ -582,7 +582,7 @@ export function SettingsPage() {
             />
           )}
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{t('settings.title')}</h1>
             <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97] truncate">
               Akun aktif:{' '}
               <span className="font-medium text-[#1F1F1F] dark:text-[#ECECEC]">

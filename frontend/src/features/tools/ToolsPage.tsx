@@ -1,18 +1,19 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Wrench } from 'lucide-react';
-
-const TOOLS = [
-  {
-    to: '/watermark-ktp',
-    title: 'Watermark KTP (Lokal)',
-    description:
-      'Tambahkan watermark tanggal & keperluan pada foto KTP langsung di perangkat Anda tanpa mengunggah ke server.',
-    icon: ShieldCheck,
-    badge: 'Lokal & Privat',
-  },
-];
+import { useT } from '@/lib/i18n';
 
 export function ToolsPage() {
+  const { t } = useT();
+  const TOOLS = [
+    {
+      to: '/watermark-ktp',
+      title: t('tools.ktpTitle'),
+      description: t('tools.ktpDesc'),
+      icon: ShieldCheck,
+      badge: t('tools.ktpBadge'),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
@@ -20,9 +21,9 @@ export function ToolsPage() {
           <Wrench className="h-5 w-5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tools</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('tools.title')}</h1>
           <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-            Kumpulan alat bantu utilitas lokal yang berjalan langsung di perangkat Anda.
+            {t('tools.subtitle')}
           </p>
         </div>
       </div>
@@ -55,7 +56,7 @@ export function ToolsPage() {
                 </div>
               </div>
               <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
-                Buka Alat
+                {t('tools.openTool')}
                 <ArrowRight
                   className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"

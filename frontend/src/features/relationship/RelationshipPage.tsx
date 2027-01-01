@@ -17,6 +17,7 @@ import { CurrencyInput, SelectField } from '@/components/FormControls';
 import { ConfirmModal } from '@/components/Modal';
 import { EmptyState } from '@/components/StateViews';
 import { formatDateID, formatIDR } from '@/lib/formatters';
+import { useT } from '@/lib/i18n';
 import { SharedSpacesPanel } from '@/features/settings/SharedSpacesPanel';
 
 type RelationshipTab = 'pacaran' | 'kencan' | 'menikah' | 'hamil' | 'berbagi';
@@ -79,6 +80,7 @@ interface WeddingTask {
 }
 
 export function RelationshipPage() {
+  const { t } = useT();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab');
@@ -321,11 +323,11 @@ export function RelationshipPage() {
   };
 
   const tabs: Array<{ id: RelationshipTab; label: string }> = [
-    { id: 'pacaran', label: 'Pacaran' },
-    { id: 'kencan', label: 'Ide Kencan' },
-    { id: 'menikah', label: 'Menikah' },
-    { id: 'hamil', label: 'Hamil' },
-    { id: 'berbagi', label: 'Berbagi' },
+    { id: 'pacaran', label: t('rel.tab.dating') },
+    { id: 'kencan', label: t('rel.tab.ideas') },
+    { id: 'menikah', label: t('rel.tab.wedding') },
+    { id: 'hamil', label: t('rel.tab.pregnancy') },
+    { id: 'berbagi', label: t('rel.tab.share') },
   ];
 
   const budgetItems = weddingBudget?.items ?? [];
@@ -338,9 +340,9 @@ export function RelationshipPage() {
             <Heart className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">For Relationship</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{t('rel.title')}</h1>
             <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-              Catatan pribadi hubungan, Do &amp; Don&apos;t, rencana menikah, dan kalkulator kehamilan.
+              {t('rel.subtitle')}
             </p>
           </div>
         </div>

@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { MoneySubTab } from '@/features/money/components/MoneyOverviewTab';
+import { useT } from '@/lib/i18n';
 import { useUIStore } from '@/stores/uiStore';
 
 interface MoneyFeatureGridProps {
@@ -38,11 +39,12 @@ export function MoneyFeatureGrid({
   badges,
 }: MoneyFeatureGridProps) {
   const flags = useUIStore((s) => s.featureFlags);
+  const { t } = useT();
 
   const items: GridAction[] = [
     {
       id: 'transactions',
-      label: 'Riwayat',
+      label: t('money.grid.history'),
       icon: Receipt,
       colorClass: 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]',
       onClick: () => onNavigateTab('transactions'),
@@ -50,7 +52,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'budgets',
-      label: 'Budget',
+      label: t('money.grid.budget'),
       icon: PieChart,
       colorClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
       onClick: () => onNavigateTab('budgets'),
@@ -58,7 +60,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'goals',
-      label: 'Goals',
+      label: t('money.grid.goals'),
       icon: Target,
       colorClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
       badge: badges?.goals,
@@ -67,7 +69,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'reports',
-      label: 'Laporan',
+      label: t('money.grid.reports'),
       icon: BarChart3,
       colorClass: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
       onClick: () => onNavigateTab('reports'),
@@ -75,7 +77,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'subscriptions',
-      label: 'Langganan',
+      label: t('money.grid.subscriptions'),
       icon: Repeat,
       colorClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
       badge: badges?.subscriptions,
@@ -84,7 +86,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'split',
-      label: 'Split/Utang',
+      label: t('money.grid.split'),
       icon: Users,
       colorClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
       badge: badges?.debts,
@@ -93,7 +95,7 @@ export function MoneyFeatureGrid({
     },
     {
       id: 'investments',
-      label: 'Investasi',
+      label: t('money.grid.investments'),
       icon: Landmark,
       colorClass: 'bg-teal-500/10 text-teal-700 dark:text-teal-400',
       badge: badges?.investments,

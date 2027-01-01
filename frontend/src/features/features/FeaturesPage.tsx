@@ -8,12 +8,13 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { useT, type I18nKey } from '@/lib/i18n';
 import { useUIStore, type FeatureFlagKey } from '@/stores/uiStore';
 
 interface FeatureEntry {
   to: string;
   title: string;
-  description: string;
+  descKey: I18nKey;
   icon: typeof Heart;
   flag?: FeatureFlagKey;
 }
@@ -22,45 +23,41 @@ const FEATURES: FeatureEntry[] = [
   {
     to: '/relationship',
     title: 'For Relationship (Love)',
-    description:
-      'Catatan Do & Don\'t, hal penting tentang dia, tanggal spesial, ide kencan, rencana nikah, dan berbagi.',
+    descKey: 'features.relDesc',
     icon: Heart,
   },
   {
     to: '/money',
     title: 'Money & Wealth',
-    description:
-      'Dompet, transaksi cepat, scan struk, budget bulanan, langganan, goals, dan laporan Net Worth.',
+    descKey: 'features.moneyDesc',
     icon: Wallet,
     flag: 'money',
   },
   {
     to: '/stocks',
     title: 'Stocks & IDX',
-    description:
-      'Pantau saham, grafik interaktif, catatan transaksi beli/jual, dan dividen.',
+    descKey: 'features.stocksDesc',
     icon: TrendingUp,
     flag: 'stocks',
   },
   {
     to: '/calendar',
-    title: 'Calendar & Siklus',
-    description:
-      'Jadwal acara, hari libur, tugas kalender, serta pelacak siklus & log harian.',
+    title: 'Calendar',
+    descKey: 'features.calendarDesc',
     icon: CalendarDays,
     flag: 'calendar',
   },
   {
     to: '/workspace',
-    title: 'Aktivitas',
-    description:
-      'To-Do harian dengan matriks prioritas 4 kuadran, Notes tabel otomatis, Idea Vault, dan Karier.',
+    title: 'Aktivitas / Activity',
+    descKey: 'features.workspaceDesc',
     icon: FolderKanban,
     flag: 'workspace',
   },
 ];
 
 export function FeaturesPage() {
+  const { t } = useT();
   const featureFlags = useUIStore((s) => s.featureFlags);
   const visibleFeatures = FEATURES.filter((f) => !f.flag || featureFlags[f.flag]);
 
@@ -71,9 +68,9 @@ export function FeaturesPage() {
           <LayoutGrid className="h-5 w-5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
         </span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Fitur</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('features.title')}</h1>
           <p className="text-sm text-[#5C5C57] dark:text-[#9B9B97]">
-            Akses semua modul dan fitur utama AssistHantu dari satu tempat.
+            {t('features.subtitle')}
           </p>
         </div>
       </div>
@@ -96,12 +93,12 @@ export function FeaturesPage() {
                     {feat.title}
                   </h2>
                   <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] mt-1 leading-relaxed">
-                    {feat.description}
+                    {t(feat.descKey)}
                   </p>
                 </div>
               </div>
               <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
-                Buka Fitur
+                {t('features.openFeature')}
                 <ArrowRight
                   className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"

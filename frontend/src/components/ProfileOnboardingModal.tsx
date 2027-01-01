@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserRound } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { Modal } from '@/components/Modal';
+import { useT } from '@/lib/i18n';
 import { useUIStore, type UserProfile } from '@/stores/uiStore';
 
 interface ProfileOnboardingModalProps {
@@ -14,6 +15,7 @@ export function ProfileOnboardingModal({ open, onClose }: ProfileOnboardingModal
   const qc = useQueryClient();
   const userProfile = useUIStore((s) => s.userProfile);
   const setUserProfile = useUIStore((s) => s.setUserProfile);
+  const { t } = useT();
 
   const [nickname, setNickname] = useState('');
 
@@ -63,27 +65,21 @@ export function ProfileOnboardingModal({ open, onClose }: ProfileOnboardingModal
     <Modal
       open={open}
       onClose={isFirstTime ? handleSkip : onClose}
-      title={isFirstTime ? 'Kenalan Dulu Yuk!' : 'Edit Nama Panggilan'}
+      title={isFirstTime ? t('profile.firstTitle') : t('profile.editTitle')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-start gap-2.5 rounded-xl border border-[#2563EB]/25 bg-[#2563EB]/[0.06] p-3">
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]">
-            {isFirstTime ? (
-              <UserRound className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <UserRound className="h-4 w-4" aria-hidden="true" />
-            )}
+            <UserRound className="h-4 w-4" aria-hidden="true" />
           </span>
           <p className="text-xs text-[#1F1F1F] dark:text-[#ECECEC] leading-relaxed">
-            {isFirstTime
-              ? 'Kamu mau dipanggil siapa di aplikasi ini? Nama panggilan bisa diubah kapan saja di Settings.'
-              : 'Ubah nama panggilan yang ditampilkan di halaman Beranda.'}
+            {isFirstTime ? t('profile.firstDesc') : t('profile.editDesc')}
           </p>
         </div>
 
         <div className="space-y-1">
           <label htmlFor="profile-nickname" className="block text-xs font-semibold">
-            Nama Panggilan
+            {t('profile.nicknameLabel')}
           </label>
           <input
             id="profile-nickname"
@@ -93,7 +89,7 @@ export function ProfileOnboardingModal({ open, onClose }: ProfileOnboardingModal
             maxLength={60}
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
-            placeholder="Ketik nama panggilanmu..."
+            placeholder={t('profile.nicknamePlaceholder')}
             className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] px-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
           />
         </div>

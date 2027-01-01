@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/api/client';
 import { Modal } from '@/components/Modal';
+import { useT } from '@/lib/i18n';
 
 interface SearchResultItem {
   type: 'transaction' | 'note' | 'idea' | 'career' | 'job_listing' | 'event' | 'stock';
@@ -61,6 +62,7 @@ export function GlobalSearchModal({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
+  const { t } = useT();
   const [input, setInput] = useState('');
   const [submittedQ, setSubmittedQ] = useState('');
 
@@ -89,7 +91,7 @@ export function GlobalSearchModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Pencarian Global" maxWidthClass="md:max-w-lg">
+    <Modal open={open} onClose={onClose} title={t('nav.globalSearch')} maxWidthClass="md:max-w-lg">
       <div className="space-y-4">
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
@@ -102,7 +104,7 @@ export function GlobalSearchModal({
               autoFocus
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Cari transaksi, note, ide, loker, acara, saham..."
+              placeholder={t('search.placeholder')}
               className="w-full min-h-[42px] rounded-lg border border-[#D4D4D0] dark:border-[#404040] bg-[#FFFFFF] dark:bg-[#191919] pl-9 pr-3 py-2 text-sm focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
@@ -110,7 +112,7 @@ export function GlobalSearchModal({
             type="submit"
             className="min-h-[42px] shrink-0 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
           >
-            Cari
+            {t('common.search')}
           </button>
         </form>
 

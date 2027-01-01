@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useT } from '@/lib/i18n';
 import {
   createChart,
   ColorType,
@@ -862,6 +863,7 @@ function IdxDirectoryTab({
 }
 
 export function StocksPage() {
+  const { t } = useT();
   const qc = useQueryClient();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<'watchlist' | 'whitelist' | 'idx'>('watchlist');
@@ -1097,9 +1099,9 @@ export function StocksPage() {
     <div className="space-y-4 pb-24">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Stocks & IDX</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('stocks.title')}</h1>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Ketuk IHSG, USD/IDR, atau emiten untuk melihat grafik
+            {t('stocks.subtitle')}
           </p>
         </div>
         <div className="flex gap-1.5">
@@ -1110,7 +1112,7 @@ export function StocksPage() {
             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-zinc-700 px-2.5 py-2 text-xs font-medium cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshMutation.isPending ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">{t('stocks.refresh')}</span>
           </button>
           <button
             type="button"
@@ -1118,7 +1120,7 @@ export function StocksPage() {
             className="inline-flex items-center gap-1 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Emiten
+            {t('stocks.addSymbol')}
           </button>
         </div>
       </div>
