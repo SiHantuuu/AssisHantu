@@ -67,7 +67,9 @@ export function formatUSD(value: number | string | null | undefined): string {
 export function formatDateID(iso: string | Date): string {
   const d = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
+  const locale =
+    typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-US' : 'id-ID';
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -77,7 +79,9 @@ export function formatDateID(iso: string | Date): string {
 export function formatDateTimeID(iso: string | Date): string {
   const d = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
+  const locale =
+    typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-US' : 'id-ID';
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

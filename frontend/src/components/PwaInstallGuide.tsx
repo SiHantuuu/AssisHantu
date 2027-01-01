@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
+import { useT } from '@/lib/i18n';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -299,6 +300,7 @@ export function PwaInstallModal({
 const BANNER_DISMISSED_KEY = 'assisthantu_pwa_banner_dismissed_v1';
 
 export function PwaInstallBanner() {
+  const { t } = useT();
   const { isStandalone, canPromptInstall, triggerNativeInstall } = usePwaInstallState();
   const [dismissed, setDismissed] = useState<boolean>(() => {
     try {
@@ -322,46 +324,46 @@ export function PwaInstallBanner() {
 
   return (
     <>
-      <section className="rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/[0.06] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+      <section className="relative rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/[0.06] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1 pr-8 sm:pr-0">
           <div className="rounded-xl bg-[#2563EB] p-2 text-white shrink-0">
             <Smartphone className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold">
-              Pasang AssistHantu Jadi Aplikasi di HP (Android &amp; iPhone)
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs sm:text-sm font-semibold leading-snug">
+              {t('pwa.bannerTitle')}
             </p>
-            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">
-              Buka lebih cepat langsung dari layar utama tanpa bar browser &amp; aktifkan pengingat.
+            <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97] leading-relaxed">
+              {t('pwa.bannerDesc')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 sm:shrink-0">
           {canPromptInstall && (
             <button
               type="button"
               onClick={() => void triggerNativeInstall()}
-              className="min-h-[36px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+              className="flex-1 sm:flex-none min-h-[38px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
             >
-              Instal Langsung
+              {t('pwa.installNow')}
             </button>
           )}
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="min-h-[36px] rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#FFFFFF] dark:bg-[#202020] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+            className="flex-1 sm:flex-none min-h-[38px] rounded-lg border border-[#2563EB]/40 dark:border-[#60A5FA]/40 bg-[#FFFFFF] dark:bg-[#202020] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A] px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] transition-colors"
           >
-            Lihat Tutorial
+            {t('pwa.viewGuide')}
           </button>
           <button
             type="button"
             onClick={handleDismiss}
-            aria-label="Sembunyikan banner panduan PWA"
-            title="Sembunyikan (tetap bisa dibuka di Settings)"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10"
+            aria-label={t('pwa.hideBanner')}
+            title={t('pwa.hideBanner')}
+            className="absolute top-2.5 right-2.5 sm:static inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </section>

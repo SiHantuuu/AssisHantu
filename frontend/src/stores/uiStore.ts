@@ -15,6 +15,8 @@ export type QuickActionKey = Exclude<QuickActionType, null>;
 export type FabMode = 'contextual' | 'home_only' | 'hidden';
 export type FabLayout = 'auto' | 'dual' | 'sheet';
 
+export type AppLanguage = 'id' | 'en';
+
 export type AppTemplateId =
   | 'all_in_one'
   | 'finance_focus'
@@ -70,6 +72,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
 
 interface UIState {
   theme: 'dark' | 'light';
+  language: AppLanguage;
   privacyBlur: boolean;
   pinLocked: boolean;
   sidebarCollapsed: boolean;
@@ -88,6 +91,7 @@ interface UIState {
   userProfile: UserProfile;
   profileModalOpen: boolean;
   toggleTheme: () => void;
+  setLanguage: (language: AppLanguage) => void;
   togglePrivacyBlur: () => void;
   setPinLocked: (locked: boolean) => void;
   toggleSidebar: () => void;
@@ -119,10 +123,16 @@ function applyThemeToDom(theme: 'dark' | 'light') {
   }
 }
 
+function applyLanguageToDom(language: AppLanguage) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = language === 'en' ? 'en' : 'id';
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
       theme: 'dark',
+      language: 'id',
       privacyBlur: false,
       pinLocked: false,
       sidebarCollapsed: false,
@@ -146,6 +156,10 @@ export const useUIStore = create<UIState>()(
           applyThemeToDom(next);
           return { theme: next };
         }),
+      setLanguage: (language) => {
+        applyLanguageToDom(language);
+        set({ language });
+      },
       togglePrivacyBlur: () => set((state) => ({ privacyBlur: !state.privacyBlur })),
       setPinLocked: (pinLocked) => set({ pinLocked }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -198,6 +212,7 @@ export const useUIStore = create<UIState>()(
       name: 'assisthantu-ui',
       partialize: (state) => ({
         theme: state.theme,
+        language: state.language,
         privacyBlur: state.privacyBlur,
         sidebarCollapsed: state.sidebarCollapsed,
         fabMode: state.fabMode,
@@ -213,9 +228,13 @@ export const useUIStore = create<UIState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyThemeToDom(state.theme);
+          applyLanguageToDom(state.language ?? 'id');
           state.featureFlags = { ...DEFAULT_FEATURE_FLAGS, ...(state.featureFlags ?? {}) };
           if (!state.appTemplate) {
             state.appTemplate = 'all_in_one';
+          }
+          if (!state.language) {
+            state.language = 'id';
           }
         }
       },

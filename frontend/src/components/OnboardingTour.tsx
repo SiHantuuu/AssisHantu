@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { useUIStore, type AppTemplateId } from '@/stores/uiStore';
 
 interface TourStepDef {
@@ -95,6 +96,7 @@ export function OnboardingTour() {
   const tourActive = useUIStore((s) => s.tourActive);
   const stopTour = useUIStore((s) => s.stopTour);
   const appTemplate = useUIStore((s) => s.appTemplate);
+  const { t } = useT();
 
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -182,7 +184,7 @@ export function OnboardingTour() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Panduan Fitur AssistHantu"
+      aria-label={t('tour.aria')}
       className="fixed inset-0 z-[90]"
     >
       <div
@@ -219,13 +221,13 @@ export function OnboardingTour() {
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <span className="text-[11px] font-semibold text-[#5C5C57] dark:text-[#9B9B97]">
-              Panduan {stepIdx + 1} / {activeSteps.length}
+              {t('tour.stepLabel')} {stepIdx + 1} / {activeSteps.length}
             </span>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Tutup panduan"
+            aria-label={t('common.close')}
             className="rounded-md p-1 text-[#5C5C57] dark:text-[#9B9B97] hover:bg-black/5 dark:hover:bg-white/10"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -247,7 +249,7 @@ export function OnboardingTour() {
             onClick={handleClose}
             className="text-xs font-medium text-[#5C5C57] dark:text-[#9B9B97] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC] px-1 py-1"
           >
-            Lewati
+            {t('common.skip')}
           </button>
           <div className="flex items-center gap-1.5">
             {!isFirst && (
@@ -257,7 +259,7 @@ export function OnboardingTour() {
                 className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#D4D4D0] dark:border-[#404040] px-2.5 py-1 text-xs font-medium"
               >
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Kembali
+                {t('common.back')}
               </button>
             )}
             <button

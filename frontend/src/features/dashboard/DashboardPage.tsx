@@ -24,6 +24,7 @@ import { PwaInstallBanner } from '@/components/PwaInstallGuide';
 import { CardSkeleton, ErrorState } from '@/components/StateViews';
 import { getAppTemplateConfig } from '@/lib/appTemplates';
 import { formatDateID, formatIDR, formatUSD } from '@/lib/formatters';
+import { useT } from '@/lib/i18n';
 import { useUIStore } from '@/stores/uiStore';
 
 interface DashboardSummary {
@@ -142,18 +143,19 @@ export function DashboardPage() {
   const setTemplateModalOpen = useUIStore((s) => s.setTemplateModalOpen);
   const userProfile = useUIStore((s) => s.userProfile);
   const setProfileModalOpen = useUIStore((s) => s.setProfileModalOpen);
+  const { t } = useT();
 
   const templateCfg = getAppTemplateConfig(appTemplate);
   const greetingName = userProfile.nickname.trim();
   const hour = new Date().getHours();
   const timeGreeting =
     hour < 11
-      ? 'Selamat Pagi'
+      ? t('greeting.morning')
       : hour < 15
-        ? 'Selamat Siang'
+        ? t('greeting.afternoon')
         : hour < 19
-          ? 'Selamat Sore'
-          : 'Selamat Malam';
+          ? t('greeting.evening')
+          : t('greeting.night');
 
   const today = todayISO();
 
@@ -260,7 +262,7 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <CheckSquare className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
-          <h2 className="text-xs font-semibold truncate">To-Do Hari Ini</h2>
+          <h2 className="text-xs font-semibold truncate">{t('home.todoToday')}</h2>
           <span className="text-[11px] font-semibold tabular-nums text-[#5C5C57] dark:text-[#9B9B97]">
             {todoDone}/{todoTotal}
           </span>
@@ -269,7 +271,7 @@ export function DashboardPage() {
           to="/workspace?tab=todos"
           className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline shrink-0"
         >
-          Buka
+          {t('common.open')}
         </Link>
       </div>
       {todoTotal > 0 && (
@@ -300,7 +302,7 @@ export function DashboardPage() {
               >
                 <span className="truncate font-medium">{item.title}</span>
                 <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] border font-medium ${q.cls}`}>
-                  {q.label}
+                  {t(`home.quadrant.${item.quadrant}`)}
                 </span>
               </Link>
             );
@@ -315,17 +317,17 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-xs font-semibold">Agenda Terdekat</h2>
+          <h2 className="text-xs font-semibold">{t('home.agenda')}</h2>
         </div>
         <Link
           to="/calendar"
           className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
         >
-          Kalender
+          {t('nav.calendar')}
         </Link>
       </div>
       {data.upcoming_events.length === 0 ? (
-        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">Belum ada agenda mendatang.</p>
+        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">{t('home.noAgenda')}</p>
       ) : (
         <div className="divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
           {data.upcoming_events.slice(0, 4).map((ev) => (
@@ -355,17 +357,17 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <TrendingUp className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-xs font-semibold">Watchlist Saham</h2>
+          <h2 className="text-xs font-semibold">{t('home.watchlist')}</h2>
         </div>
         <Link
           to="/stocks"
           className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
         >
-          Stocks
+          {t('nav.stocks')}
         </Link>
       </div>
       {data.mini_watchlist.length === 0 ? (
-        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">Watchlist masih kosong.</p>
+        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">{t('home.noWatchlist')}</p>
       ) : (
         <div className="divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
           {data.mini_watchlist.slice(0, 5).map((s) => {
@@ -409,7 +411,7 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Target className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-xs font-semibold">Target Tabungan</h2>
+          <h2 className="text-xs font-semibold">{t('home.goals')}</h2>
         </div>
         <Link
           to="/money?tab=goals"
@@ -419,7 +421,7 @@ export function DashboardPage() {
         </Link>
       </div>
       {activeGoals.length === 0 ? (
-        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">Belum ada target aktif.</p>
+        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">{t('home.noGoals')}</p>
       ) : (
         <div className="space-y-2.5">
           {activeGoals.map((g) => (
@@ -455,10 +457,10 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Repeat className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97] shrink-0" aria-hidden="true" />
-          <h2 className="text-xs font-semibold truncate">Langganan</h2>
+          <h2 className="text-xs font-semibold truncate">{t('home.subscriptions')}</h2>
           {subscriptions && (
             <span className="text-[11px] font-semibold tabular-nums text-[#5C5C57] dark:text-[#9B9B97]">
-              <PrivacyBlur>{formatIDR(subscriptions.monthly_equivalent_total)}/bln</PrivacyBlur>
+              <PrivacyBlur>{formatIDR(subscriptions.monthly_equivalent_total)}/mo</PrivacyBlur>
             </span>
           )}
         </div>
@@ -466,11 +468,11 @@ export function DashboardPage() {
           to="/money?tab=subscriptions"
           className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline shrink-0"
         >
-          Kelola
+          {t('common.manage')}
         </Link>
       </div>
       {upcomingSubs.length === 0 ? (
-        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">Belum ada langganan aktif.</p>
+        <p className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">{t('home.noSubs')}</p>
       ) : (
         <div className="divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
           {upcomingSubs.map((s) => (
@@ -500,13 +502,13 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Briefcase className="h-3.5 w-3.5 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-          <h2 className="text-xs font-semibold">Karier &amp; Lamaran</h2>
+          <h2 className="text-xs font-semibold">{t('home.career')}</h2>
         </div>
         <Link
           to="/workspace?tab=career"
           className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
         >
-          Semua
+          {t('common.all')}
         </Link>
       </div>
       <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
@@ -557,7 +559,7 @@ export function DashboardPage() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight truncate">
-            {greetingName ? `${timeGreeting}, ${greetingName}` : 'Ringkasan'}
+            {greetingName ? `${timeGreeting}, ${greetingName}` : t('greeting.default')}
           </h1>
           <button
             type="button"
@@ -663,7 +665,7 @@ export function DashboardPage() {
             className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] p-3.5 space-y-1.5 hover:border-[#2563EB]/40 transition-colors"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
-              <span className="truncate font-medium">Kekayaan Bersih</span>
+              <span className="truncate font-medium">{t('home.netWorth')}</span>
               <span className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
                 <PrivacyBlur>{data.savings_rate_percent}%</PrivacyBlur>
               </span>
@@ -686,7 +688,7 @@ export function DashboardPage() {
             className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] p-3.5 space-y-1.5 hover:border-[#2563EB]/40 transition-colors"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
-              <span className="truncate font-medium">Arus Kas Bulan Ini</span>
+              <span className="truncate font-medium">{t('home.cashflowMonth')}</span>
               <span className="tabular-nums shrink-0">{cashflowRatio}%</span>
             </div>
             <p
@@ -717,7 +719,7 @@ export function DashboardPage() {
             className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] p-3.5 space-y-1.5 hover:border-[#2563EB]/40 transition-colors"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
-              <span className="truncate font-medium">Saldo Likuid</span>
+              <span className="truncate font-medium">{t('home.liquidBalance')}</span>
               <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </div>
             <p className="text-lg sm:text-xl font-bold tracking-tight tabular-nums truncate">
@@ -738,7 +740,7 @@ export function DashboardPage() {
               className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#F7F7F5] dark:bg-[#202020] p-3.5 space-y-1.5 hover:border-[#2563EB]/40 transition-colors"
             >
               <div className="flex items-center justify-between gap-1 text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
-                <span className="truncate font-medium">Portofolio Saham</span>
+                <span className="truncate font-medium">{t('home.stockPortfolio')}</span>
                 <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </div>
               <p className="text-lg sm:text-xl font-bold tracking-tight tabular-nums truncate">
@@ -933,22 +935,22 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {!isProductivityMode && totalAlloc > 0 && (
             <div className="md:col-span-2 rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-              <span className="font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">Alokasi Aset</span>
+              <span className="font-semibold text-[#1F1F1F] dark:text-[#ECECEC]">{t('home.allocation')}</span>
               <div className="flex flex-wrap items-center gap-3 text-[#5C5C57] dark:text-[#9B9B97]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[#2563EB]" aria-hidden="true" />
-                  Likuid {liquidPct.toFixed(0)}%
+                  {t('home.alloc.liquid')} {liquidPct.toFixed(0)}%
                 </span>
                 {flags.money_investments && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-                    Investasi {fixedPct.toFixed(0)}%
+                    {t('home.alloc.invest')} {fixedPct.toFixed(0)}%
                   </span>
                 )}
                 {flags.stocks && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                    Saham {stockPct.toFixed(0)}%
+                    {t('home.alloc.stocks')} {stockPct.toFixed(0)}%
                   </span>
                 )}
               </div>

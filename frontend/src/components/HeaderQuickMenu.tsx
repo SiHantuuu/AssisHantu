@@ -4,22 +4,27 @@ import {
   Compass,
   Eye,
   EyeOff,
+  Globe,
   LayoutGrid,
   Moon,
   Settings,
   Sun,
   Wrench,
 } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { useUIStore } from '@/stores/uiStore';
 
 export function HeaderQuickMenu() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const theme = useUIStore((s) => s.theme);
+  const language = useUIStore((s) => s.language);
+  const setLanguage = useUIStore((s) => s.setLanguage);
   const privacyBlur = useUIStore((s) => s.privacyBlur);
   const toggleTheme = useUIStore((s) => s.toggleTheme);
   const togglePrivacyBlur = useUIStore((s) => s.togglePrivacyBlur);
   const startTour = useUIStore((s) => s.startTour);
+  const { t } = useT();
 
   useEffect(() => {
     const onTourToggle = (e: Event) => {
@@ -58,7 +63,7 @@ export function HeaderQuickMenu() {
         type="button"
         data-tour="tour-header-menu"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Menu cepat"
+        aria-label={t('nav.quickMenu')}
         aria-expanded={open}
         aria-haspopup="menu"
         className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
@@ -88,7 +93,7 @@ export function HeaderQuickMenu() {
               ) : (
                 <Eye className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
               )}
-              Samarkan Angka
+              {privacyBlur ? t('nav.privacyShow') : t('nav.privacyHide')}
             </span>
             <span
               className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
@@ -97,7 +102,7 @@ export function HeaderQuickMenu() {
                   : 'bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97]'
               }`}
             >
-              {privacyBlur ? 'Aktif' : 'Mati'}
+              {privacyBlur ? 'ON' : 'OFF'}
             </span>
           </button>
 
@@ -113,10 +118,25 @@ export function HeaderQuickMenu() {
               ) : (
                 <Moon className="h-4 w-4 text-[#5C5C57]" aria-hidden="true" />
               )}
-              Tampilan Tema
+              {theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
             </span>
             <span className="text-[11px] text-[#5C5C57] dark:text-[#9B9B97]">
               {theme === 'dark' ? 'Dark' : 'Light'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
+            className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
+          >
+            <span className="flex items-center gap-2.5">
+              <Globe className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+              {t('lang.label')}
+            </span>
+            <span className="rounded-md bg-[#F7F7F5] dark:bg-[#191919] px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[#5C5C57] dark:text-[#9B9B97]">
+              {language}
             </span>
           </button>
 
@@ -129,7 +149,7 @@ export function HeaderQuickMenu() {
             className="w-full min-h-[42px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
           >
             <Compass className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-            Fitur
+            {t('nav.features')}
           </Link>
 
           <Link
@@ -139,7 +159,7 @@ export function HeaderQuickMenu() {
             className="w-full min-h-[42px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
           >
             <Wrench className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            Tools
+            {t('nav.tools')}
           </Link>
 
           <button
@@ -152,7 +172,7 @@ export function HeaderQuickMenu() {
             className="w-full min-h-[42px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
           >
             <Compass className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-            Panduan Fitur
+            {t('nav.guide')}
           </button>
 
           <div className="my-1 border-t border-[#E9E9E7] dark:border-[#2F2F2F]" />
@@ -164,7 +184,7 @@ export function HeaderQuickMenu() {
             className="w-full min-h-[42px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECEC] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]"
           >
             <Settings className="h-4 w-4 text-[#5C5C57] dark:text-[#9B9B97]" aria-hidden="true" />
-            Settings
+            {t('nav.settings')}
           </Link>
         </div>
       )}

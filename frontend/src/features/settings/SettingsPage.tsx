@@ -29,6 +29,7 @@ import { CsvImportPanel } from '@/features/settings/CsvImportPanel';
 import { getAppTemplateConfig } from '@/lib/appTemplates';
 import { APP_VERSION } from '@/lib/changelog';
 import { signOutFirebase } from '@/lib/firebase';
+import { useT } from '@/lib/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import {
   DEFAULT_FEATURE_FLAGS,
@@ -551,6 +552,9 @@ export function SettingsPage() {
 
   const activeTemplateCfg = getAppTemplateConfig(appTemplate);
   const startTour = useUIStore((s) => s.startTour);
+  const language = useUIStore((s) => s.language);
+  const setLanguage = useUIStore((s) => s.setLanguage);
+  const { t } = useT();
   const userProfile = useUIStore((s) => s.userProfile);
   const setProfileModalOpen = useUIStore((s) => s.setProfileModalOpen);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -601,23 +605,23 @@ export function SettingsPage() {
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-1">
         {(
           [
-            { id: 'ui', label: 'Tampilan' },
-            { id: 'notif', label: 'Notifikasi' },
-            { id: 'data', label: 'Data' },
-            { id: 'account', label: 'Akun' },
+            { id: 'ui', label: t('settings.tab.appearance') },
+            { id: 'notif', label: t('settings.tab.notifications') },
+            { id: 'data', label: t('settings.tab.data') },
+            { id: 'account', label: t('settings.tab.account') },
           ] as const
-        ).map((t) => (
+        ).map((tab) => (
           <button
-            key={t.id}
+            key={tab.id}
             type="button"
-            onClick={() => changeSettingsTab(t.id)}
+            onClick={() => changeSettingsTab(tab.id)}
             className={`min-h-[40px] flex-1 sm:flex-none rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-              settingsTab === t.id
+              settingsTab === tab.id
                 ? 'bg-[#2563EB] text-white'
                 : 'text-[#5C5C57] dark:text-[#9B9B97] hover:bg-[#F7F7F5] dark:hover:bg-[#2A2A2A]'
             }`}
           >
-            {t.label}
+            {tab.label}
           </button>
         ))}
       </div>
@@ -643,6 +647,34 @@ export function SettingsPage() {
             >
               Ganti Template
             </button>
+          </div>
+
+          <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 space-y-3">
+            <div>
+              <p className="text-sm font-semibold">{t('lang.label')}</p>
+              <p className="text-xs text-[#5C5C57] dark:text-[#9B9B97]">{t('lang.desc')}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'id', label: t('lang.id') },
+                  { id: 'en', label: t('lang.en') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setLanguage(opt.id)}
+                  className={`min-h-[40px] rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                    language === opt.id
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                      : 'bg-[#F7F7F5] dark:bg-[#191919] text-[#5C5C57] dark:text-[#9B9B97] border-[#E9E9E7] dark:border-[#2F2F2F] hover:text-[#1F1F1F] dark:hover:text-[#ECECEC]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-xl border border-[#E9E9E7] dark:border-[#2F2F2F] bg-[#FFFFFF] dark:bg-[#202020] p-4 sm:p-5 divide-y divide-[#E9E9E7] dark:divide-[#2F2F2F]">
